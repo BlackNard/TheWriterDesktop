@@ -1,5 +1,8 @@
-import type { WriterApi } from '@shared/ipc'
-import type { AppSettings, Project } from '@shared/types'
+import { getBlueprint } from '@shared/blueprints'
+import { WriterError, type WriterApi } from '@shared/ipc'
+import { BUILT_IN_TEMPLATES } from '@shared/templates'
+import type { AppSettings, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
+import { addModule } from '@shared/workspace'
 import { vi } from 'vitest'
 
 export function fakeProject(id: string, title: string, patch: Partial<Project> = {}): Project {
@@ -21,6 +24,47 @@ function unused() {
   })
 }
 
+function fakeWorkspace(projects: Project[]) {
+  const layouts = new Map<string, WorkspaceLayout>()
+  let templates: LayoutTemplate[] = structuredClone(BUILT_IN_TEMPLATES)
+  let created = 0
+  const current = (projectId: string): WorkspaceLayout => {
+    const project = projects.find((candidate) => candidate.id === projectId)
+    if (!project) throw new WriterError('not_found', `Unknown project: ${projectId}`)
+    return structuredClone(layouts.get(projectId) ?? getBlueprint(project.blueprintId).layout)
+  }
+  const store = (projectId: string, layout: WorkspaceLayout): WorkspaceLayout => {
+    layouts.set(projectId, structuredClone(layout))
+    return structuredClone(layout)
+  }
+  return {
+    get: vi.fn<WriterApi['workspace']['get']>(async (projectId) => current(projectId)),
+    save: vi.fn<WriterApi['workspace']['save']>(async (projectId, layout) =>
+      store(projectId, layout)
+    ),
+    enableModule: vi.fn<WriterApi['workspace']['enableModule']>(async (projectId, moduleId) =>
+      store(projectId, addModule(current(projectId), moduleId))
+    ),
+    listTemplates: vi.fn<WriterApi['workspace']['listTemplates']>(async () =>
+      structuredClone(templates)
+    ),
+    saveTemplate: vi.fn<WriterApi['workspace']['saveTemplate']>(async (projectId, name) => {
+      created += 1
+      const template = { id: `user-${created}`, name, builtIn: false, layout: current(projectId) }
+      templates = [...templates, template]
+      return structuredClone(template)
+    }),
+    deleteTemplate: vi.fn<WriterApi['workspace']['deleteTemplate']>(async (id) => {
+      templates = templates.filter((template) => template.id !== id)
+    }),
+    applyTemplate: vi.fn<WriterApi['workspace']['applyTemplate']>(async (projectId, id) => {
+      const template = templates.find((candidate) => candidate.id === id)
+      if (!template) throw new WriterError('not_found', `Unknown template: ${id}`)
+      return store(projectId, template.layout)
+    })
+  }
+}
+
 export function fakeApi(projects: Project[] = []) {
   let settings: AppSettings = { language: 'en', theme: 'system' }
   return {
@@ -33,15 +77,7 @@ export function fakeApi(projects: Project[] = []) {
       rename: vi.fn<WriterApi['projects']['rename']>(async (id, title) => fakeProject(id, title)),
       delete: vi.fn<WriterApi['projects']['delete']>(async () => {})
     },
-    workspace: {
-      get: unused(),
-      save: unused(),
-      enableModule: unused(),
-      listTemplates: unused(),
-      saveTemplate: unused(),
-      deleteTemplate: unused(),
-      applyTemplate: unused()
-    },
+    workspace: fakeWorkspace(projects),
     settings: {
       get: vi.fn<WriterApi['settings']['get']>(async () => settings),
       set: vi.fn<WriterApi['settings']['set']>(async (patch) => {
@@ -49,7 +85,11 @@ export function fakeApi(projects: Project[] = []) {
         return settings
       })
     },
-    backups: { runNow: unused(), list: unused(), openFolder: unused() },
-    startup: { warnings: unused() }
+    backups: {
+      runNow: vi.fn<WriterApi['backups']['runNow']>(async () => ({ ok: true, file: 'backup.db' })),
+      list: vi.fn<WriterApi['backups']['list']>(async () => []),
+      openFolder: vi.fn<WriterApi['backups']['openFolder']>(async () => {})
+    },
+    startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) }
   } satisfies WriterApi
 }

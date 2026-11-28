@@ -1,4 +1,10 @@
 import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
+  LayoutTemplate,
+  SlidersHorizontal,
   BookA,
   BookMarked,
   BookOpen,
@@ -27,6 +33,12 @@ import {
 } from 'lucide-react'
 
 const ICONS: Record<string, LucideIcon> = {
+  'arrow-down': ArrowDown,
+  'arrow-up': ArrowUp,
+  eye: Eye,
+  'eye-off': EyeOff,
+  'layout-template': LayoutTemplate,
+  'sliders-horizontal': SlidersHorizontal,
   'book-a': BookA,
   'book-marked': BookMarked,
   'book-open': BookOpen,

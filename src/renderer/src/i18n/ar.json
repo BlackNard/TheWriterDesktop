@@ -45,7 +45,53 @@
     "confirm": "حذف المشروع"
   },
   "workspace": {
-    "title": "مساحة العمل"
+    "title": "مساحة العمل",
+    "modules": "الأقسام",
+    "comingSoon": "قريبًا.",
+    "customize": "تخصيص",
+    "templates": "القوالب",
+    "emptyTitle": "لا يوجد ما يُعرض",
+    "emptyHint": "استخدم «تخصيص» لإضافة قسم أو إظهاره.",
+    "loadFailed": "تعذّر فتح هذا المشروع.",
+    "saveFailed": "لم يُحفظ تغييرك."
+  },
+  "customize": {
+    "heading": "تخصيص مساحة العمل",
+    "modulesHeading": "الأقسام",
+    "nameFor": "اسم {{name}}",
+    "groupFor": "مجموعة {{name}}",
+    "noGroup": "بلا مجموعة",
+    "moveUp": "نقل {{name}} إلى أعلى",
+    "moveDown": "نقل {{name}} إلى أسفل",
+    "hide": "إخفاء {{name}}",
+    "show": "إظهار {{name}}",
+    "remove": "إزالة {{name}}",
+    "addHeading": "إضافة قسم",
+    "add": "إضافة {{name}}",
+    "nothingToAdd": "كل الأقسام موجودة بالفعل في مساحة العمل هذه.",
+    "groupsHeading": "المجموعات",
+    "noGroups": "لا توجد مجموعات بعد.",
+    "groupName": "اسم المجموعة {{name}}",
+    "deleteGroup": "حذف المجموعة {{name}}",
+    "newGroup": "اسم المجموعة الجديدة",
+    "createGroup": "إنشاء مجموعة"
+  },
+  "templates": {
+    "heading": "قوالب التخطيط",
+    "apply": "تطبيق {{name}}",
+    "applyShort": "تطبيق",
+    "delete": "حذف {{name}}",
+    "nameLabel": "اسم القالب",
+    "save": "حفظ التخطيط الحالي",
+    "nameRequired": "أدخل اسمًا.",
+    "nameTooLong": "يجب ألا يزيد الاسم على ٢٠٠ حرف.",
+    "loadFailed": "تعذّر تحميل قوالبك.",
+    "applyHeading": "هل تريد تطبيق هذا القالب؟",
+    "applyWarning": "سيحل محل الشريط الجانبي الحالي، بما فيه الأسماء والمجموعات والأقسام المخفية. لن تُحذف كتاباتك.",
+    "applyConfirm": "تطبيق القالب",
+    "deleteHeading": "هل تريد حذف هذا القالب؟",
+    "deleteWarning": "سيُزال التخطيط المحفوظ. لن تتغير مشاريعك.",
+    "deleteConfirm": "حذف القالب"
   },
   "settings": {
     "title": "الإعدادات"

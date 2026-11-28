@@ -45,7 +45,53 @@
     "confirm": "Delete project"
   },
   "workspace": {
-    "title": "Workspace"
+    "title": "Workspace",
+    "modules": "Sections",
+    "comingSoon": "Coming soon.",
+    "customize": "Customize",
+    "templates": "Templates",
+    "emptyTitle": "Nothing to show",
+    "emptyHint": "Use Customize to add or show a section.",
+    "loadFailed": "This project could not be opened.",
+    "saveFailed": "Your change was not saved."
+  },
+  "customize": {
+    "heading": "Customize workspace",
+    "modulesHeading": "Sections",
+    "nameFor": "Name of {{name}}",
+    "groupFor": "Group of {{name}}",
+    "noGroup": "No group",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "hide": "Hide {{name}}",
+    "show": "Show {{name}}",
+    "remove": "Remove {{name}}",
+    "addHeading": "Add a section",
+    "add": "Add {{name}}",
+    "nothingToAdd": "Every section is already in this workspace.",
+    "groupsHeading": "Groups",
+    "noGroups": "No groups yet.",
+    "groupName": "Name of group {{name}}",
+    "deleteGroup": "Delete group {{name}}",
+    "newGroup": "New group name",
+    "createGroup": "Create group"
+  },
+  "templates": {
+    "heading": "Layout templates",
+    "apply": "Apply {{name}}",
+    "applyShort": "Apply",
+    "delete": "Delete {{name}}",
+    "nameLabel": "Template name",
+    "save": "Save current layout",
+    "nameRequired": "Enter a name.",
+    "nameTooLong": "The name can be at most 200 characters.",
+    "loadFailed": "Your templates could not be loaded.",
+    "applyHeading": "Apply this template?",
+    "applyWarning": "It replaces the current sidebar, including its names, groups and hidden sections. Your writing is not deleted.",
+    "applyConfirm": "Apply template",
+    "deleteHeading": "Delete this template?",
+    "deleteWarning": "The saved layout will be removed. Your projects are not changed.",
+    "deleteConfirm": "Delete template"
   },
   "settings": {
     "title": "Settings"
