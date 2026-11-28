@@ -38,9 +38,10 @@ export async function createBackup(
     mkdirSync(dir, { recursive: true })
     temporary = `${file}.${randomUUID()}.tmp`
     await db.backupTo(temporary)
+    if (!fileSize(temporary)) throw new Error(`The backup copy is missing or empty: ${temporary}`)
     makeSelfContained(temporary)
-    renameSync(temporary, file)
     for (const suffix of SIDECAR_SUFFIXES) rmSync(file + suffix, { force: true })
+    renameSync(temporary, file)
     return { ok: true, file }
   } catch (error) {
     if (temporary) discard(temporary)
@@ -66,15 +67,16 @@ export function preMigrationBackup(
   return createBackup(db, dir, 'premigrate', now, `v${info.from}-to-v${info.to}`)
 }
 
-export function pruneBackups(dir: string): void {
+export function pruneBackups(dir: string, now: Date = new Date()): void {
   let backups: BackupInfo[]
   try {
     backups = listBackups(dir)
   } catch {
     return
   }
+  const past = backups.filter((backup) => Date.parse(backup.createdAt) <= now.getTime())
   for (const kind of KINDS) {
-    const surplus = backups.filter((backup) => backup.kind === kind).slice(KEPT[kind])
+    const surplus = past.filter((backup) => backup.kind === kind).slice(KEPT[kind])
     for (const backup of surplus) removeIfPossible(backup.file)
   }
 }
@@ -86,7 +88,7 @@ export function listBackups(dir: string): BackupInfo[] {
       if (!parsed) return []
       const file = join(dir, name)
       const sizeBytes = fileSize(file)
-      if (sizeBytes === null) return []
+      if (!sizeBytes) return []
       const info: BackupInfo = { file, kind: parsed.kind, createdAt: parsed.createdAt, sizeBytes }
       return [{ info, order: parsed.order }]
     })

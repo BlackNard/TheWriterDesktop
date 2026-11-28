@@ -47,6 +47,8 @@ vi.mock('node:fs', async (importOriginal) => {
 const MORNING = new Date(2026, 10, 24, 9, 5, 7, 42)
 const EVENING = new Date(2026, 10, 24, 23, 59, 59, 999)
 const NEXT_DAY = new Date(2026, 10, 25, 0, 0, 0, 0)
+const AFTER_ALL = new Date(2027, 0, 1)
+const SIDECARS = ['-journal', '-wal', '-shm']
 
 let folder: string
 let backups: string
@@ -168,12 +170,22 @@ describe('createBackup', () => {
   })
 
   it('removes sidecar files left behind for the same name', async () => {
-    for (const suffix of ['-journal', '-wal', '-shm']) put(`${daily(24)}${suffix}`, 'stale')
+    for (const suffix of SIDECARS) put(`${daily(24)}${suffix}`, 'stale')
 
     await createBackup(db, backups, 'daily', MORNING)
 
     expect(names()).toEqual([daily(24)])
     expect(notesIn(join(backups, daily(24)))).toEqual(['مرحبا 😀'])
+  })
+
+  it.each(SIDECARS)('leaves the existing backup untouched when its %s file cannot be removed', async (suffix) => {
+    const existing = put(daily(24), 'good')
+    mkdirSync(existing + suffix)
+
+    await expect(createBackup(db, backups, 'daily', MORNING)).resolves.toMatchObject({ ok: false })
+
+    expect(readFileSync(existing, 'utf8')).toBe('good')
+    expect(names()).toEqual([daily(24), daily(24) + suffix])
   })
 
   it('is not disturbed by temporary files from an earlier crash', async () => {
@@ -223,6 +235,36 @@ describe('createBackup', () => {
 
     expect(readFileSync(existing, 'utf8')).toBe('good')
     expect(names()).toEqual([daily(24)])
+  })
+
+  it.each<[string, (target: string) => void]>([
+    ['no file', () => undefined],
+    ['an empty file', (target) => writeFileSync(target, '')]
+  ])('rejects a copy that leaves %s', async (_label, copy) => {
+    const existing = put(daily(24), 'good')
+    const hollow: Db = {
+      ...db,
+      async backupTo(target) {
+        copy(target)
+      }
+    }
+
+    await expect(createBackup(hollow, backups, 'daily', MORNING)).resolves.toEqual({
+      ok: false,
+      error: expect.stringContaining('empty')
+    })
+
+    expect(readFileSync(existing, 'utf8')).toBe('good')
+    expect(names()).toEqual([daily(24)])
+  })
+
+  it('backs up a database that has no tables yet', async () => {
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+
+    await expect(createBackup(fresh, backups, 'manual', MORNING)).resolves.toMatchObject({ ok: true })
+
+    fresh.close()
+    expect(listBackups(backups)).toHaveLength(1)
   })
 
   it('removes the temporary file when it cannot be renamed into place', async () => {
@@ -287,6 +329,20 @@ describe('ensureDailyBackup', () => {
 
   it('tries again after a failed backup on the same day', async () => {
     await expect(ensureDailyBackup(interrupted(), backups, MORNING)).resolves.toMatchObject({ ok: false })
+
+    await expect(ensureDailyBackup(db, backups, EVENING)).resolves.toEqual({
+      ok: true,
+      file: join(backups, daily(24))
+    })
+  })
+
+  it.each(SIDECARS)('does not count an attempt blocked by a %s file as the daily backup', async (suffix) => {
+    const blocked = join(backups, daily(24) + suffix)
+    mkdirSync(blocked, { recursive: true })
+
+    await expect(ensureDailyBackup(db, backups, MORNING)).resolves.toMatchObject({ ok: false })
+    expect(names()).toEqual([daily(24) + suffix])
+    rmSync(blocked, { recursive: true })
 
     await expect(ensureDailyBackup(db, backups, EVENING)).resolves.toEqual({
       ok: true,
@@ -388,6 +444,12 @@ describe('listBackups', () => {
     expect(listBackups(backups)).toEqual([])
   })
 
+  it('ignores empty files', () => {
+    put(daily(24), '')
+    put(stamped('manual', 1), '')
+    expect(listBackups(backups)).toEqual([])
+  })
+
   it('finds nothing when there is no folder', () => {
     expect(listBackups(backups)).toEqual([])
     expect(listBackups(blockedFolder())).toEqual([])
@@ -427,7 +489,7 @@ describe('pruneBackups', () => {
     const all = range(keep + 2).map(name)
     for (const entry of all) put(entry)
 
-    pruneBackups(backups)
+    pruneBackups(backups, AFTER_ALL)
 
     expect(names()).toEqual(all.slice(2))
   })
@@ -440,7 +502,7 @@ describe('pruneBackups', () => {
     ]
     for (const entry of all) put(entry)
 
-    pruneBackups(backups)
+    pruneBackups(backups, AFTER_ALL)
 
     expect(names()).toEqual([...all].sort())
   })
@@ -449,16 +511,78 @@ describe('pruneBackups', () => {
     const newest = range(5).map((index) => stamped('premigrate-v2-to-v3', index + 10))
     for (const entry of [...newest, stamped('premigrate-v9-to-v10', 1)]) put(entry)
 
-    pruneBackups(backups)
+    pruneBackups(backups, AFTER_ALL)
 
     expect(names()).toEqual(newest)
+  })
+
+  it('keeps the backups just created when future-dated files could fill the quota', async () => {
+    const future = [
+      ...range(7).map((index) => `daily-2027-01-0${index}.db`),
+      ...range(5).map((index) => `premigrate-v1-to-v2-20270101-10000${index}-000.db`)
+    ]
+    for (const entry of future) put(entry)
+    await ensureDailyBackup(db, backups, MORNING)
+    await preMigrationBackup(db, backups, { from: 1, to: 2 }, MORNING)
+
+    pruneBackups(backups, MORNING)
+
+    expect(names()).toEqual([...future, daily(24), 'premigrate-v1-to-v2-20261124-090507-042.db'].sort())
+  })
+
+  it('neither counts nor deletes future backups beyond the quota', () => {
+    const past = range(9).map(daily)
+    const future = range(9).map((index) => `daily-2027-01-0${index}.db`)
+    for (const entry of [...past, ...future]) put(entry)
+
+    pruneBackups(backups, EVENING)
+
+    expect(names()).toEqual([...past.slice(2), ...future])
+  })
+
+  it('counts the daily backup dated today', () => {
+    const all = range(8).map((index) => daily(index + 16))
+    for (const entry of all) put(entry)
+
+    pruneBackups(backups, new Date(2026, 10, 24))
+
+    expect(names()).toEqual(all.slice(1))
+  })
+
+  it('treats only a time later than now as future', () => {
+    const past = range(11).map((index) => stamped('manual', index))
+    const later = 'manual-20261124-100011-001.db'
+    for (const entry of [...past, later]) put(entry)
+
+    pruneBackups(backups, new Date(2026, 10, 24, 10, 0, 11, 0))
+
+    expect(names()).toEqual([...past.slice(1), later])
+  })
+
+  it('compares with the current time by default', () => {
+    const past = range(8).map((index) => `daily-2000-01-0${index}.db`)
+    const future = range(7).map((index) => `daily-9999-01-0${index}.db`)
+    for (const entry of [...past, ...future]) put(entry)
+
+    pruneBackups(backups)
+
+    expect(names()).toEqual([...past.slice(1), ...future])
+  })
+
+  it('neither counts nor deletes empty files', () => {
+    const all = range(9).map(daily)
+    for (const entry of all) put(entry, Number(entry.slice(-5, -3)) > 7 ? '' : 'x')
+
+    pruneBackups(backups, AFTER_ALL)
+
+    expect(names()).toEqual(all)
   })
 
   it('never deletes files it does not recognise', () => {
     const all = range(9).map(daily)
     for (const entry of [...all, ...foreignNames]) put(entry)
 
-    pruneBackups(backups)
+    pruneBackups(backups, AFTER_ALL)
 
     expect(names()).toEqual([...all.slice(2), ...foreignNames].sort())
   })
@@ -468,16 +592,16 @@ describe('pruneBackups', () => {
     for (const entry of all) put(entry)
     faults.undeletable = join(backups, daily(2))
 
-    expect(() => pruneBackups(backups)).not.toThrow()
+    expect(() => pruneBackups(backups, AFTER_ALL)).not.toThrow()
 
     expect(names()).toEqual(all.slice(1))
   })
 
   it('does nothing when there is no folder', () => {
-    expect(() => pruneBackups(backups)).not.toThrow()
+    expect(() => pruneBackups(backups, AFTER_ALL)).not.toThrow()
     expect(existsSync(backups)).toBe(false)
     const blocker = blockedFolder()
-    expect(() => pruneBackups(blocker)).not.toThrow()
+    expect(() => pruneBackups(blocker, AFTER_ALL)).not.toThrow()
     expect(readFileSync(blocker, 'utf8')).toBe('not a folder')
   })
 
@@ -486,7 +610,7 @@ describe('pruneBackups', () => {
     for (const entry of all) put(entry)
     faults.unreadable = backups
 
-    expect(() => pruneBackups(backups)).not.toThrow()
+    expect(() => pruneBackups(backups, AFTER_ALL)).not.toThrow()
 
     faults.unreadable = ''
     expect(names()).toEqual(all)
