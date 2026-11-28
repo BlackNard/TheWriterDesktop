@@ -4,7 +4,7 @@ import type { Db } from '../db/db'
 
 type SettingKey = keyof AppSettings
 
-const DEFAULT_SETTINGS: AppSettings = { language: 'en', theme: 'system' }
+export const DEFAULT_SETTINGS: AppSettings = { language: 'en', theme: 'system' }
 
 const ALLOWED: { [K in SettingKey]: readonly AppSettings[K][] } = {
   language: ['en', 'ar'],

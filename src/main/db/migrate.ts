@@ -18,7 +18,7 @@ export class NewerSchemaError extends Error {
   }
 }
 
-export function currentVersion(db: Db): number {
+export function currentVersion(db: Pick<Db, 'get'>): number {
   const table = db.get("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'schema_migrations'")
   if (!table) return 0
   const row = db.get<{ version: number | null }>('SELECT max(version) AS version FROM schema_migrations')

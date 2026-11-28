@@ -1,4 +1,4 @@
-import { CHANNELS, type Channel, type IpcResult } from '@shared/ipc'
+import { CHANNELS, INTERNAL_ERROR_MESSAGE, type Channel, type IpcResult } from '@shared/ipc'
 import type { BackupInfo, BackupResult, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -27,6 +27,7 @@ let backups: {
   openFolder: ReturnType<typeof vi.fn<() => Promise<void>>>
 }
 let handlers: ReturnType<typeof buildHandlers>
+let onInternalError: ReturnType<typeof vi.fn<(error: unknown) => void>>
 
 beforeEach(async () => {
   const database = await createTestDatabase()
@@ -39,12 +40,14 @@ beforeEach(async () => {
     list: vi.fn(() => [backupInfo]),
     openFolder: vi.fn(async () => {})
   }
+  onInternalError = vi.fn()
   handlers = buildHandlers({
     projects,
     workspace,
     settings,
     backups,
-    warnings: () => ['Backup failed']
+    warnings: () => ['Backup failed'],
+    onInternalError
   })
 })
 
@@ -178,6 +181,51 @@ describe('buildHandlers', () => {
     const result = await handlers[CHANNELS.backupsList]()
     expect(result).toMatchObject({ ok: false, error: { code: 'internal' } })
     expect(JSON.stringify(result)).not.toContain('secret')
+  })
+
+  it('hides the details of a backup that resolves as failed', async () => {
+    backups.runNow.mockResolvedValueOnce({ ok: false, error: 'ENOSPC: C:\\secret\\path' })
+    const result = await handlers[CHANNELS.backupsRunNow]()
+    expect(result).toEqual({
+      ok: true,
+      value: { ok: false, error: INTERNAL_ERROR_MESSAGE }
+    })
+    expect(JSON.stringify(result)).not.toContain('secret')
+    expect(onInternalError.mock.calls).toEqual([['ENOSPC: C:\\secret\\path']])
+  })
+
+  it('logs the original of every error it reports as internal', async () => {
+    const failure = new Error('boom')
+    vi.spyOn(projects, 'list').mockImplementation(() => {
+      throw failure
+    })
+    await handlers[CHANNELS.projectsList]()
+    backups.openFolder.mockRejectedValueOnce(failure)
+    await handlers[CHANNELS.backupsOpenFolder]()
+    expect(onInternalError.mock.calls).toEqual([[failure], [failure]])
+  })
+
+  it('does not log expected errors or successful calls', async () => {
+    await codeOf(CHANNELS.projectsGet, 'nope')
+    await codeOf(CHANNELS.projectsCreate, null)
+    await valueOf(CHANNELS.backupsRunNow)
+    expect(onInternalError).not.toHaveBeenCalled()
+  })
+
+  it('still answers when the logger throws', async () => {
+    onInternalError.mockImplementation(() => {
+      throw new Error('logger broke')
+    })
+    backups.openFolder.mockRejectedValueOnce(new Error('boom'))
+    await expect(codeOf(CHANNELS.backupsOpenFolder)).resolves.toBe('internal')
+    backups.runNow.mockResolvedValueOnce({ ok: false, error: 'boom' })
+    await expect(codeOf(CHANNELS.backupsRunNow)).resolves.toBe('ok')
+  })
+
+  it('works without a logger', async () => {
+    const quiet = buildHandlers({ projects, workspace, settings, backups, warnings: () => [] })
+    backups.openFolder.mockRejectedValueOnce(new Error('boom'))
+    await expect(quiet[CHANNELS.backupsOpenFolder]()).resolves.toMatchObject({ ok: false })
   })
 
   it('passes project calls through to the service', async () => {

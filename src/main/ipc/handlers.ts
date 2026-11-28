@@ -18,7 +18,10 @@ export interface HandlerDeps {
     openFolder(): Promise<void>
   }
   warnings: () => string[]
+  onInternalError?: (error: unknown) => void
 }
+
+type Report = (error: unknown) => void
 
 function requireText(value: unknown, name: string): string {
   if (typeof value !== 'string') throw new ValidationError(`${name} must be text`)
@@ -30,25 +33,45 @@ function requireRecord(value: unknown, name: string): Record<string, unknown> {
   return value
 }
 
-function toFailure(error: unknown): IpcResult<never> {
+function toFailure(error: unknown, report: Report): IpcResult<never> {
   if (error instanceof ValidationError || error instanceof NotFoundError) {
     return { ok: false, error: { code: error.code, message: error.message } }
   }
+  report(error)
   return { ok: false, error: { code: 'internal', message: INTERNAL_ERROR_MESSAGE } }
 }
 
-function handler(run: (...args: unknown[]) => unknown): IpcHandler {
-  return async (...args) => {
+function reporting(log: Report | undefined): Report {
+  return (error) => {
     try {
-      return { ok: true, value: await run(...args) }
-    } catch (error) {
-      return toFailure(error)
+      log?.(error)
+    } catch {
+      return
     }
   }
 }
 
+function handling(report: Report) {
+  return (run: (...args: unknown[]) => unknown): IpcHandler =>
+    async (...args) => {
+      try {
+        return { ok: true, value: await run(...args) }
+      } catch (error) {
+        return toFailure(error, report)
+      }
+    }
+}
+
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, workspace, settings, backups, warnings } = deps
+  const report = reporting(deps.onInternalError)
+  const handler = handling(report)
+  const runBackup = async (): Promise<BackupResult> => {
+    const result = await backups.runNow()
+    if (result.ok) return result
+    report(result.error)
+    return { ok: false, error: INTERNAL_ERROR_MESSAGE }
+  }
   const projectId = (value: unknown) => requireText(value, 'Project id')
   const templateId = (value: unknown) => requireText(value, 'Template id')
   return {
@@ -77,7 +100,7 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.settingsSet]: handler((patch) =>
       settings.set(requireRecord(patch, 'Settings') as Partial<AppSettings>)
     ),
-    [CHANNELS.backupsRunNow]: handler(() => backups.runNow()),
+    [CHANNELS.backupsRunNow]: handler(runBackup),
     [CHANNELS.backupsList]: handler(() => backups.list()),
     [CHANNELS.backupsOpenFolder]: handler(() => backups.openFolder()),
     [CHANNELS.startupWarnings]: handler(() => warnings())

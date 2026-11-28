@@ -1,9 +1,17 @@
-import { app, Menu, type BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, Menu, shell, type BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
+import { inspect } from 'node:util'
+import { createBackup, listBackups, pruneBackups } from './backup'
+import { bootstrap } from './bootstrap'
+import type { Db } from './db/db'
+import { buildHandlers, type HandlerDeps } from './ipc/handlers'
+import { registerIpc } from './ipc/register'
 import { getUserDataOverride, isHeadless } from './launchOptions'
-import { createMainWindow } from './window'
+import { createMainWindow, getAppUrl } from './window'
 
 let mainWindow: BrowserWindow | null = null
+let database: Db | null = null
+let quitting = false
 
 function openMainWindow(): void {
   mainWindow = createMainWindow()
@@ -25,12 +33,98 @@ function applyUserDataOverride(): void {
   app.setPath('userData', folder)
 }
 
-applyUserDataOverride()
-Menu.setApplicationMenu(null)
+function logError(context: string, error: unknown): void {
+  process.stderr.write(`TheWriter ${context}: ${inspect(error)}\n`)
+}
 
-if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', focusMainWindow)
-  app.on('ready', openMainWindow)
-} else {
+function closeDatabase(): void {
+  const open = database
+  database = null
+  try {
+    open?.close()
+  } catch (error) {
+    logError('could not close the library', error)
+  }
+}
+
+function abortStartup(reason: string, message: string, backupsDir?: string): void {
+  closeDatabase()
+  const details = backupsDir ? `${message}\n\nBackups folder: ${backupsDir}` : message
+  if (isHeadless(process.env)) {
+    process.stderr.write(`TheWriter could not start (${reason}): ${details}\n`)
+    app.exit(1)
+    return
+  }
+  dialog.showErrorBox('TheWriter could not start', details)
   app.quit()
 }
+
+function backupsIn(db: Db, dir: string): HandlerDeps['backups'] {
+  return {
+    async runNow() {
+      const now = new Date()
+      const result = await createBackup(db, dir, 'manual', now)
+      pruneBackups(dir, now)
+      return result
+    },
+    list: () => listBackups(dir),
+    async openFolder() {
+      const problem = await shell.openPath(dir)
+      if (problem) throw new Error(`Cannot open ${dir}: ${problem}`)
+    }
+  }
+}
+
+async function start(): Promise<void> {
+  let backupsDir: string | undefined
+  try {
+    const result = await bootstrap({
+      userDataDir: app.getPath('userData'),
+      locale: app.getLocale()
+    })
+    if (!result.ok) {
+      abortStartup(result.kind, result.message, result.backupsDir)
+      return
+    }
+    database = result.db
+    backupsDir = result.paths.backupsDir
+    if (quitting) {
+      closeDatabase()
+      return
+    }
+    const handlers = buildHandlers({
+      ...result.services,
+      backups: backupsIn(result.db, backupsDir),
+      warnings: () => result.warnings,
+      onInternalError: (error) => logError('internal error', error)
+    })
+    registerIpc(ipcMain, handlers, getAppUrl())
+    openMainWindow()
+  } catch (error) {
+    abortStartup('unexpected', inspect(error), backupsDir)
+  }
+}
+
+function launch(): void {
+  try {
+    applyUserDataOverride()
+  } catch (error) {
+    abortStartup('user-data', inspect(error))
+    return
+  }
+  Menu.setApplicationMenu(null)
+
+  if (!app.requestSingleInstanceLock()) {
+    app.quit()
+    return
+  }
+  app.on('second-instance', focusMainWindow)
+  app.on('window-all-closed', () => app.quit())
+  app.on('will-quit', () => {
+    quitting = true
+    closeDatabase()
+  })
+  app.on('ready', () => void start())
+}
+
+launch()

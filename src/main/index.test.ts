@@ -1,5 +1,6 @@
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { HandlerDeps } from './ipc/handlers'
 
 const mocks = vi.hoisted(() => {
   const appHandlers = new Map<string, () => void>()
@@ -15,44 +16,134 @@ const mocks = vi.hoisted(() => {
     window,
     app: {
       setPath: vi.fn(),
+      getPath: vi.fn((_name: string) => 'C:\\data'),
+      getLocale: vi.fn(() => 'ar-EG'),
       requestSingleInstanceLock: vi.fn(() => true),
       quit: vi.fn(),
+      exit: vi.fn(),
       on: vi.fn((event: string, handler: () => void) => {
         appHandlers.set(event, handler)
       })
     },
     setApplicationMenu: vi.fn(),
-    mkdirSync: vi.fn()
+    showErrorBox: vi.fn(),
+    openPath: vi.fn(async (_path: string) => ''),
+    ipcMain: { handle: vi.fn() },
+    mkdirSync: vi.fn(),
+    createMainWindow: vi.fn(),
+    bootstrap: vi.fn(),
+    buildHandlers: vi.fn(),
+    registerIpc: vi.fn(),
+    createBackup: vi.fn(),
+    listBackups: vi.fn(),
+    pruneBackups: vi.fn()
   }
 })
 
 vi.mock('electron', () => ({
   app: mocks.app,
-  Menu: { setApplicationMenu: mocks.setApplicationMenu }
+  Menu: { setApplicationMenu: mocks.setApplicationMenu },
+  dialog: { showErrorBox: mocks.showErrorBox },
+  shell: { openPath: mocks.openPath },
+  ipcMain: mocks.ipcMain
 }))
 vi.mock('node:fs', () => ({ mkdirSync: mocks.mkdirSync }))
-vi.mock('./window', () => ({ createMainWindow: () => mocks.window }))
+vi.mock('./window', () => ({
+  createMainWindow: mocks.createMainWindow,
+  getAppUrl: () => 'file:///app/index.html'
+}))
+vi.mock('./bootstrap', () => ({ bootstrap: mocks.bootstrap }))
+vi.mock('./ipc/handlers', () => ({ buildHandlers: mocks.buildHandlers }))
+vi.mock('./ipc/register', () => ({ registerIpc: mocks.registerIpc }))
+vi.mock('./backup', () => ({
+  createBackup: mocks.createBackup,
+  listBackups: mocks.listBackups,
+  pruneBackups: mocks.pruneBackups
+}))
+
+const backupsDir = join('C:\\data', 'backups')
+const db = { close: vi.fn() }
+const services = { projects: {}, workspace: {}, settings: {} }
+const success = {
+  ok: true,
+  db,
+  services,
+  warnings: ['The daily backup failed'],
+  paths: { backupsDir }
+}
+const failure = {
+  ok: false,
+  kind: 'corrupt',
+  message: 'The library is damaged',
+  backupsDir
+}
+const handlerTable = { table: true }
+
+let stderr: string[]
+
+function emit(event: string): void {
+  mocks.appHandlers.get(event)?.()
+}
+
+async function settle(): Promise<void> {
+  await new Promise((done) => setImmediate(done))
+}
 
 async function startMain() {
   await import('./index')
 }
 
-function launchSecondInstance() {
-  mocks.appHandlers.get('ready')?.()
-  mocks.appHandlers.get('second-instance')?.()
+async function startReady() {
+  await startMain()
+  emit('ready')
+  await settle()
+}
+
+function holdBootstrap(): (result: unknown) => Promise<void> {
+  let release: (result: unknown) => void = () => {}
+  mocks.bootstrap.mockReturnValueOnce(
+    new Promise((done) => {
+      release = done
+    })
+  )
+  return async (result) => {
+    release(result)
+    await settle()
+  }
+}
+
+function handlerDeps(): HandlerDeps {
+  return mocks.buildHandlers.mock.calls[0][0] as HandlerDeps
 }
 
 describe('main process startup', () => {
   beforeEach(() => {
     vi.resetModules()
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     mocks.appHandlers.clear()
+    mocks.app.getPath.mockReturnValue('C:\\data')
+    mocks.app.getLocale.mockReturnValue('ar-EG')
+    mocks.app.requestSingleInstanceLock.mockReturnValue(true)
+    mocks.app.on.mockImplementation((event, handler) => {
+      mocks.appHandlers.set(event, handler)
+    })
+    mocks.window.isMinimized.mockReturnValue(true)
+    mocks.createMainWindow.mockReturnValue(mocks.window)
+    mocks.bootstrap.mockResolvedValue(success)
+    mocks.buildHandlers.mockReturnValue(handlerTable)
+    mocks.openPath.mockResolvedValue('')
+    stderr = []
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      stderr.push(String(chunk))
+      return true
+    })
     vi.stubEnv('THEWRITER_HEADLESS', '')
     vi.stubEnv('THEWRITER_USER_DATA', '')
   })
 
   afterEach(() => {
     vi.unstubAllEnvs()
+    vi.restoreAllMocks()
   })
 
   it('moves user data to the override folder before taking the instance lock', async () => {
@@ -66,6 +157,12 @@ describe('main process startup', () => {
     )
   })
 
+  it('resolves a relative override folder', async () => {
+    vi.stubEnv('THEWRITER_USER_DATA', 'relative-data')
+    await startMain()
+    expect(mocks.app.setPath).toHaveBeenCalledWith('userData', resolve('relative-data'))
+  })
+
   it('keeps the default user data folder without the override', async () => {
     await startMain()
     expect(mocks.app.setPath).not.toHaveBeenCalled()
@@ -77,24 +174,208 @@ describe('main process startup', () => {
     expect(mocks.setApplicationMenu).toHaveBeenCalledWith(null)
   })
 
+  it('starts from the user data folder with the system locale', async () => {
+    await startReady()
+    expect(mocks.app.getPath).toHaveBeenCalledWith('userData')
+    expect(mocks.bootstrap).toHaveBeenCalledWith({ userDataDir: 'C:\\data', locale: 'ar-EG' })
+  })
+
+  it('registers the bridge before creating the window', async () => {
+    await startReady()
+    expect(mocks.registerIpc).toHaveBeenCalledWith(
+      mocks.ipcMain,
+      handlerTable,
+      'file:///app/index.html'
+    )
+    expect(mocks.createMainWindow).toHaveBeenCalledTimes(1)
+    expect(mocks.registerIpc.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.createMainWindow.mock.invocationCallOrder[0]
+    )
+    expect(handlerDeps()).toMatchObject(services)
+    expect(handlerDeps().warnings()).toEqual(['The daily backup failed'])
+    expect(mocks.showErrorBox).not.toHaveBeenCalled()
+    expect(mocks.app.quit).not.toHaveBeenCalled()
+    expect(mocks.app.exit).not.toHaveBeenCalled()
+  })
+
+  it('writes internal errors to stderr', async () => {
+    await startReady()
+    handlerDeps().onInternalError?.(new Error('boom detail'))
+    expect(stderr.join('')).toContain('boom detail')
+  })
+
+  it('makes a manual backup and then prunes', async () => {
+    const made = { ok: true, file: 'manual.db' }
+    mocks.createBackup.mockResolvedValue(made)
+    await startReady()
+    await expect(handlerDeps().backups.runNow()).resolves.toEqual(made)
+    expect(mocks.createBackup).toHaveBeenCalledWith(db, backupsDir, 'manual', expect.any(Date))
+    expect(mocks.pruneBackups).toHaveBeenCalledWith(backupsDir, mocks.createBackup.mock.calls[0][3])
+    expect(mocks.createBackup.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.pruneBackups.mock.invocationCallOrder[0]
+    )
+  })
+
+  it('lists the backups folder', async () => {
+    mocks.listBackups.mockReturnValue(['one'])
+    await startReady()
+    expect(handlerDeps().backups.list()).toEqual(['one'])
+    expect(mocks.listBackups).toHaveBeenCalledWith(backupsDir)
+  })
+
+  it('opens the backups folder', async () => {
+    await startReady()
+    await expect(handlerDeps().backups.openFolder()).resolves.toBeUndefined()
+    expect(mocks.openPath).toHaveBeenCalledWith(backupsDir)
+  })
+
+  it('fails when the backups folder cannot be opened', async () => {
+    mocks.openPath.mockResolvedValue('Failed to open path')
+    await startReady()
+    await expect(handlerDeps().backups.openFolder()).rejects.toThrow('Failed to open path')
+  })
+
+  it('shows the problem and the backups folder, then quits', async () => {
+    mocks.bootstrap.mockResolvedValue(failure)
+    await startReady()
+    expect(mocks.showErrorBox).toHaveBeenCalledTimes(1)
+    const [title, content] = mocks.showErrorBox.mock.calls[0]
+    expect(title).toContain('TheWriter')
+    expect(content).toContain('The library is damaged')
+    expect(content).toContain(backupsDir)
+    expect(mocks.app.quit).toHaveBeenCalledTimes(1)
+    expect(mocks.showErrorBox.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.app.quit.mock.invocationCallOrder[0]
+    )
+    expect(mocks.registerIpc).not.toHaveBeenCalled()
+    expect(mocks.createMainWindow).not.toHaveBeenCalled()
+  })
+
+  it('writes a headless failure to stderr and exits non-zero without a dialog', async () => {
+    vi.stubEnv('THEWRITER_HEADLESS', '1')
+    mocks.bootstrap.mockResolvedValue(failure)
+    await startReady()
+    expect(stderr.join('')).toContain('corrupt')
+    expect(stderr.join('')).toContain('The library is damaged')
+    expect(stderr.join('')).toContain(backupsDir)
+    expect(mocks.app.exit).toHaveBeenCalledWith(1)
+    expect(mocks.showErrorBox).not.toHaveBeenCalled()
+    expect(mocks.createMainWindow).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, number, () => void]>([
+    ['bootstrap rejects', 0, () => mocks.bootstrap.mockRejectedValue(new Error('late boom'))],
+    [
+      'the bridge cannot be registered',
+      1,
+      () =>
+        mocks.registerIpc.mockImplementation(() => {
+          throw new Error('late boom')
+        })
+    ],
+    [
+      'the window cannot be created',
+      1,
+      () =>
+        mocks.createMainWindow.mockImplementation(() => {
+          throw new Error('late boom')
+        })
+    ]
+  ])('reports a failure when %s', async (_name, closes, arrange) => {
+    vi.stubEnv('THEWRITER_HEADLESS', '1')
+    arrange()
+    await startReady()
+    expect(stderr.join('')).toContain('late boom')
+    expect(mocks.app.exit).toHaveBeenCalledWith(1)
+    expect(mocks.showErrorBox).not.toHaveBeenCalled()
+    expect(db.close).toHaveBeenCalledTimes(closes)
+  })
+
+  it.each(['', '1'])(
+    'stops without touching other data when the override folder is unusable (headless "%s")',
+    async (headless) => {
+      vi.stubEnv('THEWRITER_HEADLESS', headless)
+      vi.stubEnv('THEWRITER_USER_DATA', 'unusable')
+      mocks.mkdirSync.mockImplementation(() => {
+        throw new Error('EEXIST: unusable')
+      })
+      await startMain()
+      expect(mocks.app.requestSingleInstanceLock).not.toHaveBeenCalled()
+      expect(mocks.appHandlers.has('ready')).toBe(false)
+      if (headless) {
+        expect(stderr.join('')).toContain('EEXIST')
+        expect(mocks.app.exit).toHaveBeenCalledWith(1)
+        expect(mocks.showErrorBox).not.toHaveBeenCalled()
+      } else {
+        expect(mocks.showErrorBox).toHaveBeenCalledTimes(1)
+        expect(mocks.app.quit).toHaveBeenCalledTimes(1)
+      }
+    }
+  )
+
+  it('creates no window early on a second launch or activation during startup', async () => {
+    const finish = holdBootstrap()
+    await startReady()
+    expect(() => {
+      emit('second-instance')
+      emit('activate')
+    }).not.toThrow()
+    expect(mocks.createMainWindow).not.toHaveBeenCalled()
+    await finish(success)
+    expect(mocks.createMainWindow).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes the database and creates no window when quit during startup', async () => {
+    const finish = holdBootstrap()
+    await startReady()
+    emit('will-quit')
+    await finish(success)
+    expect(db.close).toHaveBeenCalledTimes(1)
+    expect(mocks.registerIpc).not.toHaveBeenCalled()
+    expect(mocks.createMainWindow).not.toHaveBeenCalled()
+  })
+
+  it('closes the database once on quit', async () => {
+    await startReady()
+    expect(db.close).not.toHaveBeenCalled()
+    emit('will-quit')
+    emit('will-quit')
+    expect(db.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a database that cannot be closed without throwing', async () => {
+    db.close.mockImplementationOnce(() => {
+      throw new Error('close boom')
+    })
+    await startReady()
+    expect(() => emit('will-quit')).not.toThrow()
+    expect(stderr.join('')).toContain('close boom')
+  })
+
+  it('quits when every window is closed', async () => {
+    await startReady()
+    emit('window-all-closed')
+    expect(mocks.app.quit).toHaveBeenCalledTimes(1)
+  })
+
   it('restores and focuses the window on a second launch', async () => {
-    await startMain()
-    launchSecondInstance()
+    await startReady()
+    emit('second-instance')
     expect(mocks.window.restore).toHaveBeenCalledTimes(1)
     expect(mocks.window.focus).toHaveBeenCalledTimes(1)
   })
 
   it('leaves the window hidden on a second launch when headless', async () => {
     vi.stubEnv('THEWRITER_HEADLESS', '1')
-    await startMain()
-    launchSecondInstance()
+    await startReady()
+    emit('second-instance')
     expect(mocks.window.show).not.toHaveBeenCalled()
     expect(mocks.window.restore).not.toHaveBeenCalled()
     expect(mocks.window.focus).not.toHaveBeenCalled()
   })
 
   it('quits when another instance holds the lock', async () => {
-    mocks.app.requestSingleInstanceLock.mockReturnValueOnce(false)
+    mocks.app.requestSingleInstanceLock.mockReturnValue(false)
     await startMain()
     expect(mocks.app.quit).toHaveBeenCalledTimes(1)
     expect(mocks.appHandlers.size).toBe(0)
