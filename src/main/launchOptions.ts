@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { getUserDataDir } from './paths'
 
 type Environment = Record<string, string | undefined>
 
@@ -7,5 +8,6 @@ export function isHeadless(env: Environment): boolean {
 }
 
 export function getUserDataOverride(env: Environment): string | null {
-  return env.THEWRITER_USER_DATA ? resolve(env.THEWRITER_USER_DATA) : null
+  const folder = getUserDataDir('', env)
+  return folder ? resolve(folder) : null
 }
