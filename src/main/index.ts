@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain, Menu, shell, type BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, Menu, session, shell, type BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { inspect } from 'node:util'
 import { createBackup, listBackups, pruneBackups } from './backup'
@@ -7,6 +7,7 @@ import type { Db } from './db/db'
 import { buildHandlers, type HandlerDeps } from './ipc/handlers'
 import { registerIpc } from './ipc/register'
 import { getUserDataOverride, isHeadless } from './launchOptions'
+import { blockDictionaryDownloads } from './security'
 import { createMainWindow, getAppUrl } from './window'
 
 let mainWindow: BrowserWindow | null = null
@@ -78,6 +79,7 @@ function backupsIn(db: Db, dir: string): HandlerDeps['backups'] {
 async function start(): Promise<void> {
   let backupsDir: string | undefined
   try {
+    blockDictionaryDownloads(session.defaultSession)
     const result = await bootstrap({
       userDataDir: app.getPath('userData'),
       locale: app.getLocale()

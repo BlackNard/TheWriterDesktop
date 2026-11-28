@@ -6,6 +6,14 @@ export const SECURE_WEB_PREFERENCES = {
   allowRunningInsecureContent: false
 } as const
 
+const NO_DICTIONARY_DOWNLOADS_URL = 'file:///thewriter-no-dictionary-downloads/'
+
+export function blockDictionaryDownloads(session: {
+  setSpellCheckerDictionaryDownloadURL(url: string): void
+}): void {
+  session.setSpellCheckerDictionaryDownloadURL(NO_DICTIONARY_DOWNLOADS_URL)
+}
+
 export function buildCsp({ dev }: { dev: boolean }): string {
   const devInline = dev ? " 'unsafe-inline'" : ''
   const devSocket = dev ? ' ws://localhost:*' : ''

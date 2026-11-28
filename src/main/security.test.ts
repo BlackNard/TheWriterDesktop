@@ -1,5 +1,23 @@
-import { describe, expect, it } from 'vitest'
-import { buildCsp, buildMetaCsp, isNavigationAllowed, SECURE_WEB_PREFERENCES } from './security'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  blockDictionaryDownloads,
+  buildCsp,
+  buildMetaCsp,
+  isNavigationAllowed,
+  SECURE_WEB_PREFERENCES
+} from './security'
+
+describe('blockDictionaryDownloads', () => {
+  it('points spell checker downloads at a location that is not on the network', () => {
+    const session = { setSpellCheckerDictionaryDownloadURL: vi.fn() }
+    blockDictionaryDownloads(session)
+    expect(session.setSpellCheckerDictionaryDownloadURL).toHaveBeenCalledTimes(1)
+    const [url] = session.setSpellCheckerDictionaryDownloadURL.mock.calls[0]
+    expect(new URL(url).protocol).toBe('file:')
+    expect(new URL(url).host).toBe('')
+    expect(url.endsWith('/')).toBe(true)
+  })
+})
 
 describe('SECURE_WEB_PREFERENCES', () => {
   it('locks down the renderer', () => {

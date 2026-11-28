@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => {
     showErrorBox: vi.fn(),
     openPath: vi.fn(async (_path: string) => ''),
     ipcMain: { handle: vi.fn() },
+    setDictionaryUrl: vi.fn(),
     mkdirSync: vi.fn(),
     createMainWindow: vi.fn(),
     bootstrap: vi.fn(),
@@ -45,7 +46,10 @@ vi.mock('electron', () => ({
   Menu: { setApplicationMenu: mocks.setApplicationMenu },
   dialog: { showErrorBox: mocks.showErrorBox },
   shell: { openPath: mocks.openPath },
-  ipcMain: mocks.ipcMain
+  ipcMain: mocks.ipcMain,
+  session: {
+    defaultSession: { setSpellCheckerDictionaryDownloadURL: mocks.setDictionaryUrl }
+  }
 }))
 vi.mock('node:fs', () => ({ mkdirSync: mocks.mkdirSync }))
 vi.mock('./window', () => ({
@@ -178,6 +182,16 @@ describe('main process startup', () => {
     await startReady()
     expect(mocks.app.getPath).toHaveBeenCalledWith('userData')
     expect(mocks.bootstrap).toHaveBeenCalledWith({ userDataDir: 'C:\\data', locale: 'ar-EG' })
+  })
+
+  it('blocks dictionary downloads as soon as the app is ready', async () => {
+    await startMain()
+    expect(mocks.setDictionaryUrl).not.toHaveBeenCalled()
+    emit('ready')
+    expect(mocks.setDictionaryUrl).toHaveBeenCalledWith(expect.stringMatching(/^file:\/\/\//))
+    expect(mocks.setDictionaryUrl.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.bootstrap.mock.invocationCallOrder[0]
+    )
   })
 
   it('registers the bridge before creating the window', async () => {
