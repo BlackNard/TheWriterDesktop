@@ -25,7 +25,7 @@ pwsh -NoProfile -File ./scripts/audit-commit-emails.ps1 -Range 'origin/main..HEA
 
 `verify.ps1` is the acceptance gate: locked install, type check (the lint gate), unit tests, end-to-end test, a fresh Windows package and a check that it holds no database or environment files. A stale `artifacts/verification.json` is not evidence; re-run. Run one build, test or package at a time. If `npm ci` leaves Electron without its binary, run `node node_modules/electron/install.js`.
 
-CI (`.github/workflows/build.yml`, `windows-latest`) runs one `verify` job on pull requests to `main` (commit-address audit, `verify.ps1`, source audit) and can be dispatched by hand. Pushes do not run CI. Check results with `gh run list` or the PR checks page instead of polling in loops. A test that only fails on CI is probably timing-dependent: look for short timeouts in the test before suspecting the app.
+CI is paused (the owner's choice: nothing that involves payment or billing). `.github/workflows/build.yml` runs only when dispatched by hand; do not add the pull-request trigger back or dispatch it without the owner. Until then the gate is local: `verify.ps1`, the source audit and the commit-address audit.
 
 The app version lives only in `package.json`.
 
@@ -57,12 +57,12 @@ Every launch by an agent is headless: `THEWRITER_HEADLESS=1` with `THEWRITER_USE
 
 - A person verifies the interface, native dialogs and the installer. Do not run the installer or launch the owner's apps to test, and never kill their processes. A green `verify.ps1` does not close `manual-acceptance` issues; the owner closes them.
 - No comments in any code, in any file.
-- Commit identity: use the GitHub no-reply address (`git config user.email`), never a personal one. CI fails a pull request otherwise.
+- Commit identity: use the GitHub no-reply address (`git config user.email`), never a personal one. The commit-address audit fails otherwise.
 - Never add a licence, dependency, package, service, API or tool that needs paying or is not free. Check the licence and pricing of every new or bumped dependency and report what you found.
 - Dependencies use exact versions with a committed `package-lock.json`; change them deliberately and review the lock diff.
 - Dependabot opens at most one grouped weekly PR each for npm and GitHub Actions. Read changelogs, check licences, run `verify.ps1`, keep Actions pinned by commit SHA with a version comment.
 - Feature-sized work gets an issue first, assigned to the person you work for, and the PR links it (`Closes #N`, or `Refs #N` when work remains). A small bug or change may skip the issue. Every issue gets a type label (`bug`, `enhancement`, `chore`, `refactor`, `documentation`, `testing`) and, where it fits, an area label (`ux`, `performance`, `stability`, `security`, `accessibility`, `localization`, `themes`, `ci`, `dependencies`), plus `epic` or `manual-acceptance` when relevant. Create a new label if none fits.
-- Pull requests: one topic each, assigned to the person you work for, from a `feature/`, `fix/` or `chore/` branch. A green `verify.ps1` and source audit are the minimum before opening one. Merge only when CI is green and the owner agrees, with `gh pr merge --delete-branch`. Say in the PR what was not verified. If it touches the installer, packaging, migrations or backups, say so.
+- Pull requests: one topic each, assigned to the person you work for, from a `feature/`, `fix/` or `chore/` branch. A green `verify.ps1`, source audit and commit-address audit on the pushed commit are required before opening or merging one; state the results in the PR. Merge only when the owner agrees, with `gh pr merge --delete-branch`. Say in the PR what was not verified. If it touches the installer, packaging, migrations or backups, say so.
 - Feature work follows design, plan, then test-first implementation with review; specs and plans are committed with the work.
 - For a reported bug: record build, steps, expected and actual; find the failing boundary; add a regression test; fix narrowly; run focused tests, then one full `verify.ps1`.
 - Releases: only the owner publishes. Do not tag, publish or change the version scheme without being asked. Installers are unsigned.
