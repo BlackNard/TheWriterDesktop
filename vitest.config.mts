@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: {
     alias: {
-      '@shared': resolve(__dirname, 'src/shared')
+      '@shared': resolve(import.meta.dirname, 'src/shared')
     }
   },
   test: {
@@ -26,7 +26,7 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: ['src/renderer/**/*.test.{ts,tsx}'],
-          setupFiles: [resolve(__dirname, 'src/renderer/src/test-setup.ts')]
+          setupFiles: [resolve(import.meta.dirname, 'src/renderer/src/test-setup.ts')]
         }
       }
     ]

@@ -11,6 +11,7 @@
   },
   "scripts": {
     "dev": "electron-vite dev",
+    "dev:headless": "node scripts/dev-headless.mjs",
     "build": "electron-vite build",
     "typecheck": "tsc -p tsconfig.node.json --composite false && tsc -p tsconfig.web.json --composite false",
     "test": "vitest run",

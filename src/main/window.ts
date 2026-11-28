@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { isHeadless } from './launchOptions'
 import { buildCsp, isNavigationAllowed, SECURE_WEB_PREFERENCES } from './security'
 
 function getDevServerUrl(): string | null {
@@ -14,6 +15,7 @@ export function getAppUrl(): string {
 
 export function createMainWindow(): BrowserWindow {
   const appUrl = getAppUrl()
+  const headless = isHeadless(process.env)
   const window = new BrowserWindow({
     title: 'TheWriter',
     width: 1280,
@@ -21,6 +23,7 @@ export function createMainWindow(): BrowserWindow {
     show: false,
     webPreferences: {
       ...SECURE_WEB_PREFERENCES,
+      ...(headless ? { backgroundThrottling: false } : {}),
       preload: join(__dirname, '../preload/index.js')
     }
   })
@@ -45,7 +48,7 @@ export function createMainWindow(): BrowserWindow {
     if (!isNavigationAllowed(event.url, appUrl)) event.preventDefault()
   })
 
-  window.once('ready-to-show', () => window.show())
+  if (!headless) window.once('ready-to-show', () => window.show())
   void window.loadURL(appUrl)
 
   return window
