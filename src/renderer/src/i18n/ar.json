@@ -94,7 +94,35 @@
     "deleteConfirm": "حذف القالب"
   },
   "settings": {
-    "title": "الإعدادات"
+    "title": "الإعدادات",
+    "language": "اللغة",
+    "theme": "المظهر",
+    "themeSystem": "حسب النظام",
+    "themeLight": "فاتح",
+    "themeDark": "داكن",
+    "saveFailed": "لم يُحفظ الإعداد.",
+    "backups": "النسخ الاحتياطية",
+    "backUpNow": "إنشاء نسخة احتياطية الآن",
+    "backupDone": "حُفظت النسخة الاحتياطية.",
+    "backupFailed": "فشل إنشاء النسخة الاحتياطية.",
+    "openFolder": "فتح مجلد النسخ الاحتياطية",
+    "openFailed": "تعذّر فتح مجلد النسخ الاحتياطية.",
+    "recentBackups": "أحدث النسخ الاحتياطية",
+    "noBackups": "لا توجد نسخ احتياطية بعد.",
+    "listFailed": "تعذّر عرض نسخك الاحتياطية.",
+    "backupType": "النوع",
+    "backupDate": "التاريخ",
+    "backupSize": "الحجم"
+  },
+  "backupKind": {
+    "daily": "يومية",
+    "premigrate": "قبل الترقية",
+    "manual": "يدوية"
+  },
+  "startup": {
+    "warning": "بدأ التطبيق مع تنبيه. تحقّق من نسخك الاحتياطية في الإعدادات.",
+    "count": "عدد التنبيهات: {{count}}",
+    "dismiss": "إغلاق التنبيه"
   },
   "module": {
     "manuscript": {

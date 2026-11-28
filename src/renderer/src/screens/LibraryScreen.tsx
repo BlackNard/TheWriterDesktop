@@ -1,12 +1,13 @@
 import type { Project } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { Icon } from '../components/Icon'
 import { NewProjectDialog } from '../components/NewProjectDialog'
 import { ProjectCard } from '../components/ProjectCard'
+import { StartupWarnings } from '../components/StartupWarnings'
 import { errorKey } from '../errors'
 import { useProjectsStore } from '../state/projectsStore'
 
@@ -53,18 +54,25 @@ export function LibraryScreen() {
     <main className="screen">
       <header className="screen-header">
         <h1>{t('library.title')}</h1>
-        {loaded && !empty && (
-          <button
-            type="button"
-            className="primary"
-            ref={createButton}
-            onClick={() => setCreating(true)}
-          >
-            <Icon name="plus" size={16} />
-            {t('library.newProject')}
-          </button>
-        )}
+        <div className="toolbar">
+          <Link to="/settings" className="settings-link">
+            <Icon name="settings" size={16} />
+            {t('settings.title')}
+          </Link>
+          {loaded && !empty && (
+            <button
+              type="button"
+              className="primary"
+              ref={createButton}
+              onClick={() => setCreating(true)}
+            >
+              <Icon name="plus" size={16} />
+              {t('library.newProject')}
+            </button>
+          )}
+        </div>
       </header>
+      <StartupWarnings />
       {loadFailure && (
         <ErrorBanner
           titleKey="library.loadFailed"

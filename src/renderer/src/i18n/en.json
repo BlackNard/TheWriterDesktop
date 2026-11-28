@@ -94,7 +94,35 @@
     "deleteConfirm": "Delete template"
   },
   "settings": {
-    "title": "Settings"
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "saveFailed": "Your setting was not saved.",
+    "backups": "Backups",
+    "backUpNow": "Back up now",
+    "backupDone": "Backup saved.",
+    "backupFailed": "The backup failed.",
+    "openFolder": "Open backups folder",
+    "openFailed": "The backups folder could not be opened.",
+    "recentBackups": "Recent backups",
+    "noBackups": "No backups yet.",
+    "listFailed": "Your backups could not be listed.",
+    "backupType": "Type",
+    "backupDate": "Date",
+    "backupSize": "Size"
+  },
+  "backupKind": {
+    "daily": "Daily",
+    "premigrate": "Before upgrade",
+    "manual": "Manual"
+  },
+  "startup": {
+    "warning": "TheWriter started with a warning. Check your backups in Settings.",
+    "count": "Number of warnings: {{count}}",
+    "dismiss": "Dismiss"
   },
   "module": {
     "manuscript": {
