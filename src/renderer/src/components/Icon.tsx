@@ -16,8 +16,11 @@ import {
   ListTodo,
   MapPin,
   NotebookPen,
+  Pencil,
+  Plus,
   Search,
   Share2,
+  Trash2,
   UserRound,
   Users,
   type LucideIcon
@@ -40,8 +43,11 @@ const ICONS: Record<string, LucideIcon> = {
   'list-todo': ListTodo,
   'map-pin': MapPin,
   'notebook-pen': NotebookPen,
+  pencil: Pencil,
+  plus: Plus,
   search: Search,
   'share-2': Share2,
+  'trash-2': Trash2,
   'user-round': UserRound,
   users: Users
 }

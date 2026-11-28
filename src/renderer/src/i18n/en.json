@@ -19,7 +19,30 @@
     "backToLibrary": "Back to library"
   },
   "library": {
-    "title": "Library"
+    "title": "Library",
+    "newProject": "New project",
+    "emptyTitle": "No projects yet",
+    "emptyHint": "Everything you write stays on this computer.",
+    "createFirst": "Create your first project",
+    "loadFailed": "Your projects could not be loaded.",
+    "updated": "Updated {{date}}",
+    "rename": "Rename {{title}}",
+    "renameLabel": "New title for {{title}}",
+    "delete": "Delete {{title}}"
+  },
+  "newProject": {
+    "heading": "What are you creating?",
+    "typeLegend": "Project type",
+    "titleLabel": "Title"
+  },
+  "titleProblem": {
+    "required": "Enter a title.",
+    "tooLong": "The title can be at most 200 characters."
+  },
+  "deleteProject": {
+    "heading": "Delete this project?",
+    "warning": "The project and everything in it will be permanently deleted from your library.",
+    "confirm": "Delete project"
   },
   "workspace": {
     "title": "Workspace"
@@ -28,21 +51,51 @@
     "title": "Settings"
   },
   "module": {
-    "manuscript": { "title": "Manuscript" },
-    "notes": { "title": "Notes" },
-    "search": { "title": "Search" },
-    "assets": { "title": "Assets" },
-    "version-history": { "title": "Version history" },
-    "export": { "title": "Export" },
-    "tasks": { "title": "Tasks" },
-    "statistics": { "title": "Statistics" },
-    "dashboard": { "title": "Dashboard" },
-    "characters": { "title": "Characters" },
-    "locations": { "title": "Locations" },
-    "timeline": { "title": "Timeline" },
-    "relationships": { "title": "Relationships" },
-    "scenes": { "title": "Scenes" },
-    "glossary": { "title": "Glossary" }
+    "manuscript": {
+      "title": "Manuscript"
+    },
+    "notes": {
+      "title": "Notes"
+    },
+    "search": {
+      "title": "Search"
+    },
+    "assets": {
+      "title": "Assets"
+    },
+    "version-history": {
+      "title": "Version history"
+    },
+    "export": {
+      "title": "Export"
+    },
+    "tasks": {
+      "title": "Tasks"
+    },
+    "statistics": {
+      "title": "Statistics"
+    },
+    "dashboard": {
+      "title": "Dashboard"
+    },
+    "characters": {
+      "title": "Characters"
+    },
+    "locations": {
+      "title": "Locations"
+    },
+    "timeline": {
+      "title": "Timeline"
+    },
+    "relationships": {
+      "title": "Relationships"
+    },
+    "scenes": {
+      "title": "Scenes"
+    },
+    "glossary": {
+      "title": "Glossary"
+    }
   },
   "blueprint": {
     "novel": {
@@ -55,15 +108,31 @@
     }
   },
   "entityType": {
-    "character": { "label": "Character" },
-    "world": { "label": "World" },
-    "location": { "label": "Location" },
-    "event": { "label": "Event" },
-    "term": { "label": "Term" }
+    "character": {
+      "label": "Character"
+    },
+    "world": {
+      "label": "World"
+    },
+    "location": {
+      "label": "Location"
+    },
+    "event": {
+      "label": "Event"
+    },
+    "term": {
+      "label": "Term"
+    }
   },
   "template": {
-    "builtin-full-novel": { "name": "Full novel" },
-    "builtin-minimal-writing": { "name": "Minimal writing" },
-    "builtin-blank": { "name": "Blank" }
+    "builtin-full-novel": {
+      "name": "Full novel"
+    },
+    "builtin-minimal-writing": {
+      "name": "Minimal writing"
+    },
+    "builtin-blank": {
+      "name": "Blank"
+    }
   }
 }

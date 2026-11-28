@@ -19,7 +19,30 @@
     "backToLibrary": "العودة إلى المكتبة"
   },
   "library": {
-    "title": "المكتبة"
+    "title": "المكتبة",
+    "newProject": "مشروع جديد",
+    "emptyTitle": "لا توجد مشاريع بعد",
+    "emptyHint": "كل ما تكتبه يبقى على هذا الحاسوب.",
+    "createFirst": "أنشئ مشروعك الأول",
+    "loadFailed": "تعذّر تحميل مشاريعك.",
+    "updated": "آخر تحديث: {{date}}",
+    "rename": "إعادة تسمية {{title}}",
+    "renameLabel": "العنوان الجديد لـ {{title}}",
+    "delete": "حذف {{title}}"
+  },
+  "newProject": {
+    "heading": "ماذا تريد أن تنشئ؟",
+    "typeLegend": "نوع المشروع",
+    "titleLabel": "العنوان"
+  },
+  "titleProblem": {
+    "required": "أدخل عنوانًا.",
+    "tooLong": "يجب ألا يتجاوز العنوان 200 حرف."
+  },
+  "deleteProject": {
+    "heading": "حذف هذا المشروع؟",
+    "warning": "سيُحذف المشروع وكل محتوياته نهائيًا من مكتبتك.",
+    "confirm": "حذف المشروع"
   },
   "workspace": {
     "title": "مساحة العمل"
@@ -28,21 +51,51 @@
     "title": "الإعدادات"
   },
   "module": {
-    "manuscript": { "title": "المخطوطة" },
-    "notes": { "title": "الملاحظات" },
-    "search": { "title": "البحث" },
-    "assets": { "title": "المرفقات" },
-    "version-history": { "title": "سجل الإصدارات" },
-    "export": { "title": "التصدير" },
-    "tasks": { "title": "المهام" },
-    "statistics": { "title": "الإحصاءات" },
-    "dashboard": { "title": "لوحة المتابعة" },
-    "characters": { "title": "الشخصيات" },
-    "locations": { "title": "الأماكن" },
-    "timeline": { "title": "الخط الزمني" },
-    "relationships": { "title": "العلاقات" },
-    "scenes": { "title": "المشاهد" },
-    "glossary": { "title": "المسرد" }
+    "manuscript": {
+      "title": "المخطوطة"
+    },
+    "notes": {
+      "title": "الملاحظات"
+    },
+    "search": {
+      "title": "البحث"
+    },
+    "assets": {
+      "title": "المرفقات"
+    },
+    "version-history": {
+      "title": "سجل الإصدارات"
+    },
+    "export": {
+      "title": "التصدير"
+    },
+    "tasks": {
+      "title": "المهام"
+    },
+    "statistics": {
+      "title": "الإحصاءات"
+    },
+    "dashboard": {
+      "title": "لوحة المتابعة"
+    },
+    "characters": {
+      "title": "الشخصيات"
+    },
+    "locations": {
+      "title": "الأماكن"
+    },
+    "timeline": {
+      "title": "الخط الزمني"
+    },
+    "relationships": {
+      "title": "العلاقات"
+    },
+    "scenes": {
+      "title": "المشاهد"
+    },
+    "glossary": {
+      "title": "المسرد"
+    }
   },
   "blueprint": {
     "novel": {
@@ -55,15 +108,31 @@
     }
   },
   "entityType": {
-    "character": { "label": "شخصية" },
-    "world": { "label": "عالم" },
-    "location": { "label": "مكان" },
-    "event": { "label": "حدث" },
-    "term": { "label": "مصطلح" }
+    "character": {
+      "label": "شخصية"
+    },
+    "world": {
+      "label": "عالم"
+    },
+    "location": {
+      "label": "مكان"
+    },
+    "event": {
+      "label": "حدث"
+    },
+    "term": {
+      "label": "مصطلح"
+    }
   },
   "template": {
-    "builtin-full-novel": { "name": "رواية كاملة" },
-    "builtin-minimal-writing": { "name": "كتابة مبسّطة" },
-    "builtin-blank": { "name": "فارغ" }
+    "builtin-full-novel": {
+      "name": "رواية كاملة"
+    },
+    "builtin-minimal-writing": {
+      "name": "كتابة مبسّطة"
+    },
+    "builtin-blank": {
+      "name": "فارغ"
+    }
   }
 }
