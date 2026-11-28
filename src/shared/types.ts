@@ -92,3 +92,12 @@ export interface AppSettings {
   language: Language
   theme: ThemeSetting
 }
+
+export type BackupResult = { ok: true; file: string } | { ok: false; error: string }
+
+export interface BackupInfo {
+  file: string
+  kind: 'daily' | 'premigrate' | 'manual'
+  createdAt: string
+  sizeBytes: number
+}

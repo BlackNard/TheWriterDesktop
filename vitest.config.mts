@@ -16,7 +16,11 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
-          include: ['src/main/**/*.test.{ts,tsx}', 'src/shared/**/*.test.{ts,tsx}']
+          include: [
+            'src/main/**/*.test.{ts,tsx}',
+            'src/preload/**/*.test.{ts,tsx}',
+            'src/shared/**/*.test.{ts,tsx}'
+          ]
         }
       },
       {

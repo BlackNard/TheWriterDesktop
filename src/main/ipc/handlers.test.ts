@@ -1,0 +1,303 @@
+import { CHANNELS, type Channel, type IpcResult } from '@shared/ipc'
+import type { BackupInfo, BackupResult, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
+import type { IpcMain } from 'electron'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
+import { SettingsRepo } from '../repos/settingsRepo'
+import { ProjectService } from '../services/projectService'
+import { WorkspaceService } from '../services/workspaceService'
+import { buildHandlers } from './handlers'
+import { registerIpc } from './register'
+
+const backupInfo: BackupInfo = {
+  file: 'daily-2026-11-28.db',
+  kind: 'daily',
+  createdAt: '2026-11-28T00:00:00.000Z',
+  sizeBytes: 10
+}
+const backupResult: BackupResult = { ok: true, file: 'manual.db' }
+
+let dispose: () => void
+let projects: ProjectService
+let workspace: WorkspaceService
+let settings: SettingsRepo
+let backups: {
+  runNow: ReturnType<typeof vi.fn<() => Promise<BackupResult>>>
+  list: ReturnType<typeof vi.fn<() => BackupInfo[]>>
+  openFolder: ReturnType<typeof vi.fn<() => Promise<void>>>
+}
+let handlers: ReturnType<typeof buildHandlers>
+
+beforeEach(async () => {
+  const database = await createTestDatabase()
+  dispose = database.dispose
+  projects = new ProjectService(database.db)
+  workspace = new WorkspaceService(database.db)
+  settings = new SettingsRepo(database.db)
+  backups = {
+    runNow: vi.fn(async () => backupResult),
+    list: vi.fn(() => [backupInfo]),
+    openFolder: vi.fn(async () => {})
+  }
+  handlers = buildHandlers({
+    projects,
+    workspace,
+    settings,
+    backups,
+    warnings: () => ['Backup failed']
+  })
+})
+
+afterEach(() => dispose())
+
+async function valueOf<T>(channel: Channel, ...args: unknown[]): Promise<T> {
+  const result = await handlers[channel](...args)
+  if (!result.ok) throw new Error(`${channel} failed: ${result.error.message}`)
+  return result.value as T
+}
+
+async function codeOf(channel: Channel, ...args: unknown[]): Promise<string> {
+  const result = await handlers[channel](...args)
+  return result.ok ? 'ok' : result.error.code
+}
+
+async function newProject(): Promise<Project> {
+  return valueOf<Project>(CHANNELS.projectsCreate, { title: 'Project', blueprintId: 'blank' })
+}
+
+const JUNK: [string, unknown][] = [
+  ['missing', undefined],
+  ['null', null],
+  ['a string', 'novel'],
+  ['a number', 7],
+  ['a boolean', true],
+  ['a list', [{ title: 'T', blueprintId: 'novel' }]]
+]
+
+describe('buildHandlers', () => {
+  it('has a handler for every channel and no other', () => {
+    expect(Object.keys(handlers).sort()).toEqual(Object.values(CHANNELS).sort())
+    for (const channel of Object.values(CHANNELS)) expect(handlers[channel]).toBeTypeOf('function')
+  })
+
+  it('rejects an empty project title as a validation error', async () => {
+    await expect(
+      handlers[CHANNELS.projectsCreate]({ title: '', blueprintId: 'novel' })
+    ).resolves.toEqual({
+      ok: false,
+      error: { code: 'validation', message: 'Title must be 1 to 200 characters' }
+    })
+    expect(projects.list()).toEqual([])
+  })
+
+  it('creates a project from a valid payload', async () => {
+    const result = await handlers[CHANNELS.projectsCreate]({
+      title: 'My novel',
+      blueprintId: 'novel'
+    })
+    expect(result).toEqual({ ok: true, value: projects.list()[0] })
+    expect(projects.list()[0]).toMatchObject({ title: 'My novel', blueprintId: 'novel' })
+  })
+
+  it('reports an unknown project as not found', async () => {
+    await expect(handlers[CHANNELS.projectsGet]('nope')).resolves.toEqual({
+      ok: false,
+      error: { code: 'not_found', message: 'Unknown project: nope' }
+    })
+  })
+
+  it.each(JUNK)('rejects %s as project input without throwing', async (_name, input) => {
+    await expect(codeOf(CHANNELS.projectsCreate, input)).resolves.toBe('validation')
+    expect(projects.list()).toEqual([])
+  })
+
+  it('rejects a call without any argument', async () => {
+    await expect(codeOf(CHANNELS.projectsCreate)).resolves.toBe('validation')
+  })
+
+  it.each(JUNK)('rejects %s as a settings patch', async (_name, patch) => {
+    await expect(codeOf(CHANNELS.settingsSet, patch)).resolves.toBe('validation')
+  })
+
+  it.each<Channel>([
+    'projects:get',
+    'projects:rename',
+    'projects:delete',
+    'workspace:get',
+    'workspace:save',
+    'workspace:enableModule',
+    'workspace:saveTemplate',
+    'workspace:deleteTemplate',
+    'workspace:applyTemplate'
+  ])('rejects an id that is not text on %s', async (channel) => {
+    for (const [, junk] of NON_STRING_IDS) {
+      await expect(codeOf(channel, junk('p1'), 'x')).resolves.toBe('validation')
+    }
+  })
+
+  it('rejects a template id that is not text', async () => {
+    const { id } = await newProject()
+    await expect(codeOf(CHANNELS.workspaceApplyTemplate, id, null)).resolves.toBe('validation')
+  })
+
+  it('rejects an unknown module as a validation error', async () => {
+    const { id } = await newProject()
+    await expect(codeOf(CHANNELS.workspaceEnableModule, id, 'not-a-module')).resolves.toBe(
+      'validation'
+    )
+  })
+
+  it.each<[string, unknown]>([
+    ['an error', new Error('C:\\secret\\path boom')],
+    ['a string', 'C:\\secret\\path boom'],
+    ['nothing', undefined],
+    ['a look-alike of a validation error', { code: 'validation', message: 'secret' }]
+  ])('hides the details when a service throws %s', async (_name, thrown) => {
+    vi.spyOn(projects, 'list').mockImplementation(() => {
+      throw thrown
+    })
+    const result = await handlers[CHANNELS.projectsList]()
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'internal', message: expect.any(String) }
+    })
+    expect(JSON.stringify(result)).not.toMatch(/secret|boom|stack/)
+  })
+
+  it('hides the details when an asynchronous dependency rejects', async () => {
+    backups.runNow.mockRejectedValueOnce(new Error('C:\\secret\\path boom'))
+    const result: IpcResult<unknown> = await handlers[CHANNELS.backupsRunNow]()
+    expect(result).toMatchObject({ ok: false, error: { code: 'internal' } })
+    expect(JSON.stringify(result)).not.toContain('secret')
+  })
+
+  it('reports an unreadable backup folder as an internal error', async () => {
+    backups.list.mockImplementationOnce(() => {
+      throw Object.assign(new Error("EACCES: scandir 'C:\\secret'"), { code: 'EACCES' })
+    })
+    const result = await handlers[CHANNELS.backupsList]()
+    expect(result).toMatchObject({ ok: false, error: { code: 'internal' } })
+    expect(JSON.stringify(result)).not.toContain('secret')
+  })
+
+  it('passes project calls through to the service', async () => {
+    const created = await newProject()
+    await expect(valueOf(CHANNELS.projectsList)).resolves.toEqual([created])
+    await expect(valueOf(CHANNELS.projectsRename, created.id, 'Renamed')).resolves.toMatchObject({
+      id: created.id,
+      title: 'Renamed'
+    })
+    await expect(valueOf(CHANNELS.projectsGet, created.id)).resolves.toMatchObject({
+      title: 'Renamed'
+    })
+    await expect(valueOf(CHANNELS.projectsDelete, created.id)).resolves.toBeUndefined()
+    expect(projects.list()).toEqual([])
+  })
+
+  it('passes workspace calls through to the service', async () => {
+    const { id } = await newProject()
+    const initial = await valueOf<WorkspaceLayout>(CHANNELS.workspaceGet, id)
+    expect(initial).toEqual(workspace.get(id))
+
+    const enabled = await valueOf<WorkspaceLayout>(CHANNELS.workspaceEnableModule, id, 'timeline')
+    expect(enabled.modules.map((entry) => entry.moduleId)).toContain('timeline')
+
+    const template = await valueOf<LayoutTemplate>(CHANNELS.workspaceSaveTemplate, id, 'Mine')
+    expect(template).toMatchObject({ name: 'Mine', layout: enabled })
+
+    await expect(valueOf(CHANNELS.workspaceSave, id, initial)).resolves.toEqual(initial)
+    expect(workspace.get(id)).toEqual(initial)
+
+    await expect(valueOf(CHANNELS.workspaceApplyTemplate, id, template.id)).resolves.toEqual(
+      enabled
+    )
+    expect(workspace.get(id)).toEqual(enabled)
+
+    await expect(valueOf(CHANNELS.workspaceListTemplates)).resolves.toEqual(
+      workspace.listTemplates()
+    )
+    await valueOf(CHANNELS.workspaceDeleteTemplate, template.id)
+    expect(workspace.listTemplates().map((entry) => entry.id)).not.toContain(template.id)
+  })
+
+  it('passes settings calls through to the repository', async () => {
+    await expect(valueOf(CHANNELS.settingsSet, { theme: 'dark' })).resolves.toEqual({
+      language: 'en',
+      theme: 'dark'
+    })
+    await expect(valueOf(CHANNELS.settingsGet)).resolves.toEqual(settings.get())
+    await expect(codeOf(CHANNELS.settingsSet, { theme: 'neon' })).resolves.toBe('validation')
+  })
+
+  it('passes backup and startup calls through', async () => {
+    await expect(valueOf(CHANNELS.backupsRunNow)).resolves.toEqual(backupResult)
+    await expect(valueOf(CHANNELS.backupsList)).resolves.toEqual([backupInfo])
+    await expect(valueOf(CHANNELS.backupsOpenFolder)).resolves.toBeUndefined()
+    expect(backups.openFolder).toHaveBeenCalledTimes(1)
+    await expect(valueOf(CHANNELS.startupWarnings)).resolves.toEqual(['Backup failed'])
+  })
+})
+
+describe('registerIpc', () => {
+  const appUrl = 'file:///C:/app/renderer/index.html'
+  type Listener = (event: unknown, ...args: unknown[]) => Promise<IpcResult<unknown>>
+
+  function register() {
+    const listeners = new Map<string, Listener>()
+    const handle = vi.fn((channel: string, listener: Listener) => {
+      listeners.set(channel, listener)
+    })
+    registerIpc({ handle } as unknown as Pick<IpcMain, 'handle'>, handlers, appUrl)
+    return { listeners, handle }
+  }
+
+  it('registers every channel once', () => {
+    const { handle } = register()
+    expect(handle.mock.calls.map(([channel]) => channel).sort()).toEqual(
+      Object.values(CHANNELS).sort()
+    )
+  })
+
+  it('runs the handler with the arguments for the app page', async () => {
+    const { listeners } = register()
+    const create = vi.spyOn(projects, 'create')
+    const input = { title: 'From the app', blueprintId: 'blank' }
+    const result = await listeners.get(CHANNELS.projectsCreate)!(
+      { senderFrame: { url: `${appUrl}#/projects` } },
+      input
+    )
+    expect(result).toMatchObject({ ok: true, value: { title: 'From the app' } })
+    expect(create).toHaveBeenCalledWith(input)
+  })
+
+  it.each<[string, unknown]>([
+    ['a foreign page', { senderFrame: { url: 'https://evil.example' } }],
+    ['a file outside the app', { senderFrame: { url: 'file:///C:/other/index.html' } }],
+    ['an empty url', { senderFrame: { url: '' } }],
+    ['a frame without a url', { senderFrame: {} }],
+    ['a null frame', { senderFrame: null }],
+    ['no frame', {}],
+    [
+      'a disposed frame',
+      {
+        senderFrame: {
+          get url(): string {
+            throw new Error('Render frame was disposed')
+          }
+        }
+      }
+    ]
+  ])('refuses %s without running the handler', async (_name, event) => {
+    const { listeners } = register()
+    const create = vi.spyOn(projects, 'create')
+    for (const channel of Object.values(CHANNELS)) {
+      await expect(
+        listeners.get(channel)!(event, { title: 'Intruder', blueprintId: 'blank' })
+      ).resolves.toEqual({ ok: false, error: { code: 'internal', message: expect.any(String) } })
+    }
+    expect(create).not.toHaveBeenCalled()
+    expect(backups.runNow).not.toHaveBeenCalled()
+    expect(backups.openFolder).not.toHaveBeenCalled()
+    expect(projects.list()).toEqual([])
+  })
+})

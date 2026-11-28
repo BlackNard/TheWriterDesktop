@@ -2,16 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import type { BackupInfo, BackupResult } from '@shared/types'
 import type { Db } from './db/db'
 
-export type BackupResult = { ok: true; file: string } | { ok: false; error: string }
-
-export interface BackupInfo {
-  file: string
-  kind: 'daily' | 'premigrate' | 'manual'
-  createdAt: string
-  sizeBytes: number
-}
+export type { BackupInfo, BackupResult }
 
 type BackupKind = BackupInfo['kind']
 

@@ -1,0 +1,169 @@
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
+import {
+  CHANNELS,
+  createApi,
+  unwrap,
+  WriterError,
+  type Bridge,
+  type Channel,
+  type IpcErrorCode,
+  type IpcResult,
+  type WriterApi
+} from './ipc'
+
+type MethodName = {
+  [G in keyof WriterApi]: `${G}:${keyof WriterApi[G] & string}`
+}[keyof WriterApi]
+
+type AnyMethod = (...args: unknown[]) => Promise<unknown>
+
+type Groups = Record<string, Record<string, AnyMethod>>
+
+const SAMPLE_ARGS: Record<Channel, unknown[]> = {
+  'projects:list': [],
+  'projects:get': ['p1'],
+  'projects:create': [{ title: 'Title', blueprintId: 'novel' }],
+  'projects:rename': ['p1', 'New title'],
+  'projects:delete': ['p1'],
+  'workspace:get': ['p1'],
+  'workspace:save': ['p1', { version: 1, groups: [], modules: [] }],
+  'workspace:enableModule': ['p1', 'timeline'],
+  'workspace:listTemplates': [],
+  'workspace:saveTemplate': ['p1', 'Mine'],
+  'workspace:deleteTemplate': ['t1'],
+  'workspace:applyTemplate': ['p1', 't1'],
+  'settings:get': [],
+  'settings:set': [{ theme: 'dark' }],
+  'backups:runNow': [],
+  'backups:list': [],
+  'backups:openFolder': [],
+  'startup:warnings': []
+}
+
+function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
+  const method = (channel: Channel) => vi.fn((..._args: unknown[]) => answer(channel))
+  return {
+    projects: {
+      list: method('projects:list'),
+      get: method('projects:get'),
+      create: method('projects:create'),
+      rename: method('projects:rename'),
+      delete: method('projects:delete')
+    },
+    workspace: {
+      get: method('workspace:get'),
+      save: method('workspace:save'),
+      enableModule: method('workspace:enableModule'),
+      listTemplates: method('workspace:listTemplates'),
+      saveTemplate: method('workspace:saveTemplate'),
+      deleteTemplate: method('workspace:deleteTemplate'),
+      applyTemplate: method('workspace:applyTemplate')
+    },
+    settings: { get: method('settings:get'), set: method('settings:set') },
+    backups: {
+      runNow: method('backups:runNow'),
+      list: method('backups:list'),
+      openFolder: method('backups:openFolder')
+    },
+    startup: { warnings: method('startup:warnings') }
+  } satisfies Bridge<WriterApi>
+}
+
+function methodOf(target: object, channel: Channel): AnyMethod {
+  const [group, name] = channel.split(':')
+  return (target as Groups)[group][name]
+}
+
+function channelsOf(target: object): string[] {
+  return Object.entries(target as Groups).flatMap(([group, methods]) =>
+    Object.keys(methods).map((name) => `${group}:${name}`)
+  )
+}
+
+const succeed = (channel: Channel) =>
+  Promise.resolve({ ok: true, value: `value of ${channel}` } as unknown as IpcResult<never>)
+
+function thrownBy(action: () => unknown): unknown {
+  try {
+    action()
+  } catch (error) {
+    return error
+  }
+  throw new Error('Nothing was thrown')
+}
+
+describe('unwrap', () => {
+  it('returns the value of a successful result', () => {
+    expect(unwrap({ ok: true, value: 5 })).toBe(5)
+  })
+
+  it.each<IpcErrorCode>(['validation', 'not_found', 'internal'])(
+    'throws a WriterError carrying the %s code and the message',
+    (code) => {
+      const error = thrownBy(() => unwrap({ ok: false, error: { code, message: 'Nope' } }))
+      expect(error).toBeInstanceOf(WriterError)
+      expect(error).toMatchObject({ name: 'WriterError', code, message: 'Nope' })
+    }
+  )
+})
+
+describe('CHANNELS', () => {
+  it('names one channel per api method', () => {
+    expectTypeOf<Channel>().toEqualTypeOf<MethodName>()
+    const names = Object.values(CHANNELS)
+    expect([...names].sort()).toEqual(Object.keys(SAMPLE_ARGS).sort())
+    expect(new Set(names).size).toBe(names.length)
+  })
+})
+
+describe('createApi', () => {
+  it('offers exactly one method per channel', () => {
+    const api = createApi(fakeBridge(succeed))
+    expect(channelsOf(api).sort()).toEqual(Object.values(CHANNELS).sort())
+  })
+
+  it.each(Object.values(CHANNELS))(
+    'wires %s to the matching bridge method with its arguments in order',
+    async (channel) => {
+      const bridge = fakeBridge(succeed)
+      const args = SAMPLE_ARGS[channel]
+      await expect(methodOf(createApi(bridge), channel)(...args)).resolves.toBe(
+        `value of ${channel}`
+      )
+      expect(vi.mocked(methodOf(bridge, channel)).mock.calls).toEqual([args])
+      const calls = Object.values(CHANNELS).flatMap(
+        (other) => vi.mocked(methodOf(bridge, other)).mock.calls
+      )
+      expect(calls).toHaveLength(1)
+    }
+  )
+
+  it.each(Object.values(CHANNELS))('throws a WriterError when %s fails', async (channel) => {
+    const bridge = fakeBridge(() =>
+      Promise.resolve({ ok: false, error: { code: 'not_found', message: 'Gone' } })
+    )
+    const call = methodOf(createApi(bridge), channel)(...SAMPLE_ARGS[channel])
+    await expect(call).rejects.toBeInstanceOf(WriterError)
+    await expect(call).rejects.toMatchObject({ code: 'not_found', message: 'Gone' })
+  })
+
+  it('reports a rejected bridge call as an internal WriterError', async () => {
+    const api = createApi(fakeBridge(() => Promise.reject(new Error('C:\\secret\\channel boom'))))
+    const call = api.projects.list()
+    await expect(call).rejects.toBeInstanceOf(WriterError)
+    await expect(call).rejects.toMatchObject({ code: 'internal' })
+    await expect(call).rejects.not.toThrow('secret')
+  })
+
+  it('reports a bridge method that throws at once as an internal WriterError', async () => {
+    const api = createApi(
+      fakeBridge(() => {
+        throw new Error('An object could not be cloned')
+      })
+    )
+    await expect(api.settings.get()).rejects.toMatchObject({
+      name: 'WriterError',
+      code: 'internal'
+    })
+  })
+})
