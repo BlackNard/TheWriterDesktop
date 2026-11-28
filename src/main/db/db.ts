@@ -24,6 +24,8 @@ export class DatabaseOpenError extends Error {
 
 const BUSY_TIMEOUT_MS = 5000
 const SQLITE_READONLY_ROLLBACK = 776
+const ASYNC_TRANSACTION_MESSAGE = 'A transaction function must be synchronous'
+const ASYNC_FUNCTION_TAGS = ['[object AsyncFunction]', '[object AsyncGeneratorFunction]']
 
 export function openDatabase(file: string): Db {
   try {
@@ -105,6 +107,7 @@ function createDb(file: string, connection: DatabaseSync): Db {
       return prepare(sql).all(...p) as T[]
     },
     transaction<T>(fn: () => T) {
+      if (isAsyncFunction(fn)) throw new TypeError(ASYNC_TRANSACTION_MESSAGE)
       assertNotAborted()
       const nested = connection.isTransaction
       const savepoint = `nested_${depth}`
@@ -114,7 +117,7 @@ function createDb(file: string, connection: DatabaseSync): Db {
         const result = fn()
         if (isThenable(result)) {
           if (result instanceof Promise) result.catch(() => undefined)
-          throw new TypeError('A transaction function must be synchronous')
+          throw new TypeError(ASYNC_TRANSACTION_MESSAGE)
         }
         assertNotAborted()
         connection.exec(nested ? `RELEASE ${savepoint}` : 'COMMIT')
@@ -135,6 +138,10 @@ function createDb(file: string, connection: DatabaseSync): Db {
       connection.close()
     }
   }
+}
+
+function isAsyncFunction(fn: () => unknown): boolean {
+  return ASYNC_FUNCTION_TAGS.includes(Object.prototype.toString.call(fn))
 }
 
 function isThenable(value: unknown): boolean {

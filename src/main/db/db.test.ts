@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DatabaseOpenError, openDatabase, type Db } from './db'
 
 let folder: string
@@ -175,13 +175,35 @@ describe('Db transaction', () => {
     expect(noteBodies(db)).toEqual([])
   })
 
-  it('rejects an async function and rolls back', () => {
+  const writeAroundAwait = async (write: () => void): Promise<void> => {
+    write()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    write()
+  }
+
+  it.each<[string, (write: () => void) => () => unknown]>([
+    [
+      'an async function',
+      (write) => async () => {
+        await writeAroundAwait(write)
+      }
+    ],
+    ['a bound async function', (write) => writeAroundAwait.bind(null, write)],
+    [
+      'an async generator',
+      (write) =>
+        async function* () {
+          await writeAroundAwait(write)
+        }
+    ]
+  ])('refuses %s without running it', async (_label, build) => {
     const db = openWithNotes()
-    expect(() =>
-      db.transaction(async () => {
-        addNote(db, 'a')
-      })
-    ).toThrow(TypeError)
+    const write = vi.fn(() => addNote(db, 'stray'))
+
+    expect(() => db.transaction(build(write))).toThrow(TypeError)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(write).not.toHaveBeenCalled()
     expect(noteBodies(db)).toEqual([])
     db.transaction(() => addNote(db, 'later'))
     expect(noteBodies(db)).toEqual(['later'])
