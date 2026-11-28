@@ -25,22 +25,13 @@ export interface AppServices {
 
 export type BootstrapResult =
   | { ok: true; db: Db; services: AppServices; warnings: string[]; paths: DataPaths }
-  | { ok: false; kind: StartupFailureKind; message: string; backupsDir: string }
+  | { ok: false; kind: StartupFailureKind; detail: string; backupsDir: string }
 
 export interface BootstrapOptions {
   userDataDir: string
   now?: () => Date
   locale?: string
   migrations?: Migration[]
-}
-
-const EXPLANATIONS: Record<StartupFailureKind, string> = {
-  'newer-schema':
-    'Your library was saved by a newer version of TheWriter. Install that version to open it.',
-  corrupt: 'Your library file is missing, damaged or cannot be opened.',
-  'backup-failed': 'A safety backup could not be made, so your library was not upgraded.',
-  'migration-failed': 'Your library could not be upgraded.',
-  unexpected: 'Something unexpected went wrong while starting.'
 }
 
 const MISSING_FILE_CODES = ['ENOENT', 'ENOTDIR']
@@ -78,8 +69,7 @@ export async function bootstrap(options: BootstrapOptions): Promise<BootstrapRes
     return { ok: true, db, services: buildServices(db, options.locale), warnings, paths }
   } catch (error) {
     closeQuietly(db)
-    const kind = failureKind(error)
-    return { ok: false, kind, message: `${EXPLANATIONS[kind]}\n${describe(error)}`, backupsDir }
+    return { ok: false, kind: failureKind(error), detail: describe(error), backupsDir }
   }
 }
 

@@ -76,7 +76,7 @@ async function start(options: Partial<Parameters<typeof bootstrap>[0]> = {}): Pr
 
 async function succeed(options: Partial<Parameters<typeof bootstrap>[0]> = {}): Promise<Success> {
   const result = await start(options)
-  if (!result.ok) throw new Error(`bootstrap failed: ${result.kind}: ${result.message}`)
+  if (!result.ok) throw new Error(`bootstrap failed: ${result.kind}: ${result.detail}`)
   return result
 }
 
@@ -260,7 +260,7 @@ describe('bootstrap', () => {
       writeFileSync(backupsDir(), 'not a folder')
       const result = await fail({ migrations: [...MIGRATIONS, addExtra] })
       expect(result).toMatchObject({ kind: 'backup-failed', backupsDir: backupsDir() })
-      expect(result.message).not.toBe('')
+      expect(result.detail).not.toBe('')
       expectReleased(dbFile())
       expect(versionOf(dbFile())).toBe(LATEST)
       expect(hasTable(dbFile(), 'extra')).toBe(false)
@@ -270,7 +270,7 @@ describe('bootstrap', () => {
       await createLibrary()
       const result = await fail({ migrations: [...MIGRATIONS, breaking] })
       expect(result).toMatchObject({ kind: 'migration-failed', backupsDir: backupsDir() })
-      expect(result.message).toContain('boom in migration')
+      expect(result.detail).toBe('boom in migration')
       expectReleased(dbFile())
       expect(versionOf(dbFile())).toBe(LATEST)
       expect(hasTable(dbFile(), 'extra')).toBe(false)
@@ -402,7 +402,7 @@ describe('bootstrap', () => {
         }
       })
       expect(result).toMatchObject({ kind: 'unexpected', backupsDir: backupsDir() })
-      expect(result.message).toContain('clock broke')
+      expect(result.detail).toContain('clock broke')
       expectReleased(dbFile())
     })
 

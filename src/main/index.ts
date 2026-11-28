@@ -8,6 +8,7 @@ import { buildHandlers, type HandlerDeps } from './ipc/handlers'
 import { registerIpc } from './ipc/register'
 import { getUserDataOverride, isHeadless } from './launchOptions'
 import { blockDictionaryDownloads } from './security'
+import { startupMessage, type StartupFailureReason } from './startupMessages'
 import { createMainWindow, getAppUrl } from './window'
 
 let mainWindow: BrowserWindow | null = null
@@ -48,15 +49,19 @@ function closeDatabase(): void {
   }
 }
 
-function abortStartup(reason: string, message: string, backupsDir?: string): void {
+function currentLocale(): string {
+  return app.getLocale() || (app.getPreferredSystemLanguages()[0] ?? '')
+}
+
+function abortStartup(reason: StartupFailureReason, detail: string, backupsDir?: string): void {
   closeDatabase()
-  const details = backupsDir ? `${message}\n\nBackups folder: ${backupsDir}` : message
+  const { title, body } = startupMessage(currentLocale(), { reason, detail, backupsDir })
   if (isHeadless(process.env)) {
-    process.stderr.write(`TheWriter could not start (${reason}): ${details}\n`)
+    process.stderr.write(`${title} (${reason}): ${body}\n`)
     app.exit(1)
     return
   }
-  dialog.showErrorBox('TheWriter could not start', details)
+  dialog.showErrorBox(title, body)
   app.quit()
 }
 
@@ -85,7 +90,7 @@ async function start(): Promise<void> {
       locale: app.getLocale()
     })
     if (!result.ok) {
-      abortStartup(result.kind, result.message, result.backupsDir)
+      abortStartup(result.kind, result.detail, result.backupsDir)
       return
     }
     database = result.db

@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
       setPath: vi.fn(),
       getPath: vi.fn((_name: string) => 'C:\\data'),
       getLocale: vi.fn(() => 'ar-EG'),
+      getPreferredSystemLanguages: vi.fn(() => ['en-US']),
       requestSingleInstanceLock: vi.fn(() => true),
       quit: vi.fn(),
       exit: vi.fn(),
@@ -78,7 +79,7 @@ const success = {
 const failure = {
   ok: false,
   kind: 'corrupt',
-  message: 'The library is damaged',
+  detail: 'file is not a database',
   backupsDir
 }
 const handlerTable = { table: true }
@@ -127,6 +128,7 @@ describe('main process startup', () => {
     mocks.appHandlers.clear()
     mocks.app.getPath.mockReturnValue('C:\\data')
     mocks.app.getLocale.mockReturnValue('ar-EG')
+    mocks.app.getPreferredSystemLanguages.mockReturnValue(['en-US'])
     mocks.app.requestSingleInstanceLock.mockReturnValue(true)
     mocks.app.on.mockImplementation((event, handler) => {
       mocks.appHandlers.set(event, handler)
@@ -249,33 +251,87 @@ describe('main process startup', () => {
     await expect(handlerDeps().backups.openFolder()).rejects.toThrow('Failed to open path')
   })
 
-  it('shows the problem and the backups folder, then quits', async () => {
-    mocks.bootstrap.mockResolvedValue(failure)
-    await startReady()
-    expect(mocks.showErrorBox).toHaveBeenCalledTimes(1)
-    const [title, content] = mocks.showErrorBox.mock.calls[0]
-    expect(title).toContain('TheWriter')
-    expect(content).toContain('The library is damaged')
-    expect(content).toContain(backupsDir)
-    expect(mocks.app.quit).toHaveBeenCalledTimes(1)
-    expect(mocks.showErrorBox.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.app.quit.mock.invocationCallOrder[0]
-    )
-    expect(mocks.registerIpc).not.toHaveBeenCalled()
-    expect(mocks.createMainWindow).not.toHaveBeenCalled()
-  })
+  it.each([
+    ['en-US', 'TheWriter could not start', 'Your library file is missing', 'Backups folder:'],
+    ['ar-EG', 'تعذّر تشغيل TheWriter', 'ملف مكتبتك مفقود', 'مجلد النسخ الاحتياطية:']
+  ])(
+    'shows the problem in %s with the backups folder, then quits',
+    async (locale, title, explanation, label) => {
+      mocks.app.getLocale.mockReturnValue(locale)
+      mocks.bootstrap.mockResolvedValue(failure)
+      await startReady()
+      expect(mocks.showErrorBox).toHaveBeenCalledTimes(1)
+      const [shownTitle, content] = mocks.showErrorBox.mock.calls[0]
+      expect(shownTitle).toContain(title)
+      expect(content).toContain(explanation)
+      expect(content).toContain(label)
+      expect(content).toContain(backupsDir)
+      expect(content).toContain('file is not a database')
+      expect(mocks.app.quit).toHaveBeenCalledTimes(1)
+      expect(mocks.showErrorBox.mock.invocationCallOrder[0]).toBeLessThan(
+        mocks.app.quit.mock.invocationCallOrder[0]
+      )
+      expect(mocks.registerIpc).not.toHaveBeenCalled()
+      expect(mocks.createMainWindow).not.toHaveBeenCalled()
+    }
+  )
 
-  it('writes a headless failure to stderr and exits non-zero without a dialog', async () => {
-    vi.stubEnv('THEWRITER_HEADLESS', '1')
-    mocks.bootstrap.mockResolvedValue(failure)
-    await startReady()
-    expect(stderr.join('')).toContain('corrupt')
-    expect(stderr.join('')).toContain('The library is damaged')
-    expect(stderr.join('')).toContain(backupsDir)
-    expect(mocks.app.exit).toHaveBeenCalledWith(1)
-    expect(mocks.showErrorBox).not.toHaveBeenCalled()
-    expect(mocks.createMainWindow).not.toHaveBeenCalled()
-  })
+  it.each([
+    ['en-US', 'TheWriter could not start', 'Your library file is missing'],
+    ['ar-EG', 'تعذّر تشغيل TheWriter', 'ملف مكتبتك مفقود']
+  ])(
+    'writes a headless %s failure to stderr and exits non-zero without a dialog',
+    async (locale, title, explanation) => {
+      vi.stubEnv('THEWRITER_HEADLESS', '1')
+      mocks.app.getLocale.mockReturnValue(locale)
+      mocks.bootstrap.mockResolvedValue(failure)
+      await startReady()
+      expect(stderr.join('')).toContain(title)
+      expect(stderr.join('')).toContain('(corrupt)')
+      expect(stderr.join('')).toContain(explanation)
+      expect(stderr.join('')).toContain('file is not a database')
+      expect(stderr.join('')).toContain(backupsDir)
+      expect(mocks.app.exit).toHaveBeenCalledWith(1)
+      expect(mocks.showErrorBox).not.toHaveBeenCalled()
+      expect(mocks.createMainWindow).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([
+    ['en-US', 'TheWriter could not start', 'Something unexpected went wrong'],
+    ['ar-EG', 'تعذّر تشغيل TheWriter', 'حدث خطأ غير متوقع']
+  ])(
+    'explains in %s when startup throws before there is a result',
+    async (locale, title, explanation) => {
+      mocks.app.getLocale.mockReturnValue(locale)
+      mocks.bootstrap.mockRejectedValue(new Error('early boom'))
+      await startReady()
+      const [shownTitle, content] = mocks.showErrorBox.mock.calls[0]
+      expect(shownTitle).toContain(title)
+      expect(content).toContain(explanation)
+      expect(content).toContain('early boom')
+    }
+  )
+
+  it.each([
+    ['ar-JO', 'تعذّر تشغيل TheWriter', 'تعذّر تجهيز مجلد مكتبتك'],
+    ['en-US', 'TheWriter could not start', 'The folder for your library could not be prepared']
+  ])(
+    'uses the preferred system language %s while the locale is not yet known',
+    async (preferred, title, explanation) => {
+      vi.stubEnv('THEWRITER_USER_DATA', 'unusable')
+      mocks.app.getLocale.mockReturnValue('')
+      mocks.app.getPreferredSystemLanguages.mockReturnValue([preferred])
+      mocks.mkdirSync.mockImplementation(() => {
+        throw new Error('EEXIST: unusable')
+      })
+      await startMain()
+      const [shownTitle, content] = mocks.showErrorBox.mock.calls[0]
+      expect(shownTitle).toContain(title)
+      expect(content).toContain(explanation)
+      expect(content).toContain('EEXIST')
+    }
+  )
 
   it.each<[string, number, () => void]>([
     ['bootstrap rejects', 0, () => mocks.bootstrap.mockRejectedValue(new Error('late boom'))],
