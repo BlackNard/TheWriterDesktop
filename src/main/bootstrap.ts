@@ -86,14 +86,15 @@ export async function bootstrap(options: BootstrapOptions): Promise<BootstrapRes
 function assertLibraryNotLost(paths: DataPaths, warnings: string[]): void {
   const hasBackups = detectBackups(paths.backupsDir, warnings)
   const size = sizeOf(paths.dbFile)
-  if (size === null && sizeOf(`${paths.dbFile}-wal`)) {
+  if (size) return
+  const state = size === null ? 'missing' : 'empty'
+  if (sizeOf(`${paths.dbFile}-wal`)) {
     throw new StartupError(
       'corrupt',
-      `${paths.dbFile} is missing but its write-ahead log is still there`
+      `${paths.dbFile} is ${state} but its write-ahead log is still there`
     )
   }
-  if (!size && hasBackups) {
-    const state = size === null ? 'missing' : 'empty'
+  if (hasBackups) {
     throw new StartupError('corrupt', `${paths.dbFile} is ${state} although backups exist`)
   }
 }

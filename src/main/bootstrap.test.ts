@@ -340,6 +340,18 @@ describe('bootstrap', () => {
       expect(readFileSync(walFile(), 'utf8')).toBe('unsaved pages')
     })
 
+    it('leaves an empty library and its write-ahead log untouched', async () => {
+      writeFileSync(dbFile(), '')
+      writeFileSync(walFile(), 'unsaved pages')
+      const database = snapshot(dbFile())
+      const log = snapshot(walFile())
+      const result = await fail()
+      expect(result.kind).toBe('corrupt')
+      expectUnchanged(dbFile(), database)
+      expectUnchanged(walFile(), log)
+      expect(readdirSync(folder).sort()).toEqual(['library.db', 'library.db-wal'])
+    })
+
     it('does not create a library when the backup folder cannot be listed', async () => {
       mkdirSync(backupsDir())
       failListing()
