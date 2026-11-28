@@ -9,6 +9,10 @@ export class ValidationError extends Error {
   }
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 export function normalizeTitle(raw: unknown): string {
   if (typeof raw !== 'string') throw new ValidationError('Title must be text')
   const title = raw.trim()

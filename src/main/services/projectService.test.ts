@@ -2,7 +2,7 @@ import { getBlueprint } from '@shared/blueprints'
 import { ValidationError } from '@shared/validation'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Db } from '../db/db'
-import { createTestDatabase, failInsertsInto } from '../db/testDatabase'
+import { createTestDatabase, failInsertsInto, NON_STRING_IDS } from '../db/testDatabase'
 import { SettingsRepo } from '../repos/settingsRepo'
 import { NotFoundError } from './errors'
 import { ProjectService } from './projectService'
@@ -137,6 +137,21 @@ describe('ProjectService create', () => {
     expect(rowCounts()).toEqual([0, 0, 0])
   })
 
+  it.each<[string, unknown]>([
+    ['undefined', undefined],
+    ['null', null],
+    ['text', 'novel'],
+    ['a number', 7],
+    ['a list carrying the fields', Object.assign([], { title: 'Draft', blueprintId: 'novel' })]
+  ])('rejects %s as the input and inserts nothing', (_label, input) => {
+    const projects = new ProjectService(db)
+
+    expect(() => projects.create(input as { title: unknown; blueprintId: unknown })).toThrow(
+      ValidationError
+    )
+    expect(rowCounts()).toEqual([0, 0, 0])
+  })
+
   it.each(TABLES)('leaves nothing behind when writing to %s fails', (table) => {
     failInsertsInto(db, table)
 
@@ -214,6 +229,25 @@ describe('ProjectService rename', () => {
 
   it('throws NotFoundError for an unknown project', () => {
     expect(() => new ProjectService(db).rename('missing', 'Title')).toThrow(NotFoundError)
+  })
+})
+
+describe('ProjectService ids that are not text', () => {
+  const calls: [string, (projects: ProjectService, id: string) => unknown][] = [
+    ['get', (projects, id) => projects.get(id)],
+    ['rename', (projects, id) => projects.rename(id, 'Changed')],
+    ['delete', (projects, id) => projects.delete(id)]
+  ]
+
+  describe.each(calls)('%s', (_method, call) => {
+    it.each(NON_STRING_IDS)('throws NotFoundError for %s and changes nothing', (_label, build) => {
+      const projects = new ProjectService(db)
+      const kept = projects.create({ title: 'Kept', blueprintId: 'novel' })
+
+      expect(() => call(projects, build(kept.id) as string)).toThrow(NotFoundError)
+      expect(projects.list()).toEqual([kept])
+      expect(rowCounts()).toEqual([1, 5, 1])
+    })
   })
 })
 

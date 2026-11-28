@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { getBlueprint } from '@shared/blueprints'
 import type { Blueprint, BlueprintId, Project } from '@shared/types'
-import { normalizeTitle, ValidationError } from '@shared/validation'
+import { isRecord, normalizeTitle, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
 import { EntityTypesRepo } from '../repos/entityTypesRepo'
 import { ProjectsRepo } from '../repos/projectsRepo'
 import { SettingsRepo } from '../repos/settingsRepo'
 import { WorkspacesRepo } from '../repos/workspacesRepo'
 import { NotFoundError } from './errors'
+import { requireId } from './ids'
 
 function requireBlueprint(raw: unknown): Blueprint {
   if (typeof raw !== 'string') throw new ValidationError('Blueprint id must be text')
@@ -43,12 +44,13 @@ export class ProjectService {
   }
 
   get(id: string): Project {
-    const project = this.projects.find(id)
+    const project = this.projects.find(requireId(id))
     if (!project) throw unknownProject(id)
     return project
   }
 
   create(input: { title: unknown; blueprintId: unknown }): Project {
+    if (!isRecord(input)) throw new ValidationError('Project input must be an object')
     const title = normalizeTitle(input.title)
     const blueprint = requireBlueprint(input.blueprintId)
     return this.db.transaction(() => {
@@ -70,12 +72,13 @@ export class ProjectService {
   }
 
   rename(id: string, title: unknown): Project {
-    if (!this.projects.rename(id, normalizeTitle(title), this.timestamp())) throw unknownProject(id)
+    const renamed = this.projects.rename(requireId(id), normalizeTitle(title), this.timestamp())
+    if (!renamed) throw unknownProject(id)
     return this.get(id)
   }
 
   delete(id: string): void {
-    if (!this.projects.delete(id)) throw unknownProject(id)
+    if (!this.projects.delete(requireId(id))) throw unknownProject(id)
   }
 
   private timestamp(): string {

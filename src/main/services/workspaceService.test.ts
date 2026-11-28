@@ -5,7 +5,7 @@ import { ValidationError } from '@shared/validation'
 import { createLayout } from '@shared/workspace'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Db } from '../db/db'
-import { createTestDatabase, failInsertsInto } from '../db/testDatabase'
+import { createTestDatabase, failInsertsInto, NON_STRING_IDS } from '../db/testDatabase'
 import { NotFoundError } from './errors'
 import { ProjectService } from './projectService'
 import { WorkspaceService } from './workspaceService'
@@ -92,6 +92,49 @@ describe('WorkspaceService unknown project', () => {
     expect(db.all('SELECT * FROM workspaces')).toEqual([])
     expect(db.all('SELECT * FROM entity_types')).toEqual([])
     expect(db.all('SELECT * FROM layout_templates')).toEqual([])
+  })
+})
+
+describe('WorkspaceService ids that are not text', () => {
+  const calls: [string, 'project' | 'template', (id: string, projectId: string) => unknown][] = [
+    ['get', 'project', (id) => workspace.get(id)],
+    ['save', 'project', (id) => workspace.save(id, createLayout(['notes']))],
+    ['enableModule', 'project', (id) => workspace.enableModule(id, 'characters')],
+    ['saveTemplate', 'project', (id) => workspace.saveTemplate(id, 'Another')],
+    ['applyTemplate for the project', 'project', (id) => workspace.applyTemplate(id, 'builtin-blank')],
+    [
+      'applyTemplate for the template',
+      'template',
+      (id, projectId) => workspace.applyTemplate(projectId, id)
+    ],
+    ['deleteTemplate', 'template', (id) => workspace.deleteTemplate(id)]
+  ]
+
+  function snapshot(): unknown[] {
+    return ['workspaces', 'entity_types', 'layout_templates'].map((table) =>
+      db.all(`SELECT * FROM ${table} ORDER BY rowid`)
+    )
+  }
+
+  describe.each(calls)('%s', (_method, kind, call) => {
+    it.each(NON_STRING_IDS)('throws NotFoundError for %s and changes nothing', (_label, build) => {
+      const projectId = newProject()
+      workspace.save(projectId, custom)
+      const template = workspace.saveTemplate(projectId, 'Mine')
+      const before = snapshot()
+      const existing = kind === 'project' ? projectId : template.id
+
+      expect(() => call(build(existing) as string, projectId)).toThrow(NotFoundError)
+      expect(snapshot()).toEqual(before)
+    })
+  })
+
+  it.each(NON_STRING_IDS)('treats %s built from a built-in template id as unknown', (_label, build) => {
+    const id = build('builtin-blank') as string
+    const projectId = newProject()
+
+    expect(() => workspace.deleteTemplate(id)).toThrow(NotFoundError)
+    expect(() => workspace.applyTemplate(projectId, id)).toThrow(NotFoundError)
   })
 })
 
@@ -252,6 +295,14 @@ describe('WorkspaceService save', () => {
     expect(workspace.get(id)).toEqual(custom)
   })
 
+  it('accepts a layout without any module', () => {
+    const id = newProject('novel')
+    const empty = createLayout([])
+
+    expect(workspace.save(id, empty)).toEqual(empty)
+    expect(workspace.get(id)).toEqual(empty)
+  })
+
   it.each<[string, unknown]>([
     ['nothing', undefined],
     ['null', null],
@@ -263,7 +314,22 @@ describe('WorkspaceService save', () => {
     ['missing groups', { version: 1, modules: [] }],
     ['groups that are not a list', { ...custom, groups: {} }],
     ['missing modules', { version: 1, groups: [] }],
-    ['modules that are not a list', { ...custom, modules: 'notes' }]
+    ['modules that are not a list', { ...custom, modules: 'notes' }],
+    ['a list carrying the layout fields', Object.assign([], custom)],
+    ['modules given as bare ids', { version: 1, groups: [], modules: ['manuscript', 'notes'] }],
+    ['modules keyed by the wrong name', { version: 1, groups: [], modules: [{ id: 'notes' }] }],
+    ['a module id that is not text', { version: 1, groups: [], modules: [{ moduleId: 3 }] }],
+    ['one bad module among good ones', { ...custom, modules: [...custom.modules, null] }],
+    ['a module that is a list', { ...custom, modules: [Object.assign([], { moduleId: 'notes' })] }],
+    ['modules with holes', { ...custom, modules: new Array(2) }],
+    ['groups given as bare labels', { ...custom, groups: ['Writing'] }],
+    ['one bad group among good ones', { ...custom, groups: [...custom.groups, null] }],
+    ['a group without a label', { ...custom, groups: [{ id: 'g' }] }],
+    ['a group without an id', { ...custom, groups: [{ label: 'Writing' }] }],
+    ['a group id that is not text', { ...custom, groups: [{ id: 1, label: 'Writing' }] }],
+    ['a group label that is not text', { ...custom, groups: [{ id: 'g', label: null }] }],
+    ['a group that is a list', { ...custom, groups: [Object.assign([], { id: 'g', label: 'x' })] }],
+    ['groups with holes', { ...custom, groups: new Array(1) }]
   ])('rejects %s and writes nothing', (_label, payload) => {
     const id = newProject()
     workspace.save(id, custom)
@@ -378,7 +444,10 @@ describe('WorkspaceService templates', () => {
     ['a value that is not a layout', 'null'],
     ['another version', JSON.stringify({ ...custom, version: 2 })],
     ['groups that are not a list', JSON.stringify({ ...custom, groups: null })],
-    ['modules that are not a list', JSON.stringify({ ...custom, modules: {} })]
+    ['modules that are not a list', JSON.stringify({ ...custom, modules: {} })],
+    ['modules given as bare ids', JSON.stringify({ ...custom, modules: ['manuscript', 'notes'] })],
+    ['modules keyed by the wrong name', JSON.stringify({ ...custom, modules: [{ id: 'notes' }] })],
+    ['a group without a label', JSON.stringify({ ...custom, groups: [{ id: 'g' }] })]
   ])('skips a stored template with %s and refuses to apply it', (_label, raw) => {
     const id = newProject()
     const row = workspaceRow(id)

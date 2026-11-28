@@ -1,6 +1,6 @@
 import { getModule, MODULES } from './modules'
 import type { LayoutGroup, ModuleEntry, ModuleId, ModuleManifest, WorkspaceLayout } from './types'
-import { ValidationError } from './validation'
+import { isRecord, ValidationError } from './validation'
 
 function newEntry(moduleId: ModuleId): ModuleEntry {
   return { moduleId, groupId: null, hidden: false, label: null }
@@ -117,10 +117,6 @@ export function availableModules(layout: WorkspaceLayout): ModuleManifest[] {
 export function requiredEntityTypeKeys(layout: WorkspaceLayout): string[] {
   const keys = layout.modules.flatMap((entry) => getModule(entry.moduleId).requiredEntityTypeKeys)
   return [...new Set(keys)]
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function normalizeGroups(raw: unknown): LayoutGroup[] {

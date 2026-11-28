@@ -3,23 +3,35 @@ import { getBlueprint } from '@shared/blueprints'
 import { getModule } from '@shared/modules'
 import { BUILT_IN_TEMPLATES } from '@shared/templates'
 import type { LayoutTemplate, ModuleId, Project, WorkspaceLayout } from '@shared/types'
-import { normalizeTitle, ValidationError } from '@shared/validation'
+import { isRecord, normalizeTitle, ValidationError } from '@shared/validation'
 import { addModule, createLayout, normalizeLayout, requiredEntityTypeKeys } from '@shared/workspace'
 import type { Db } from '../db/db'
 import { EntityTypesRepo } from '../repos/entityTypesRepo'
 import { ProjectsRepo } from '../repos/projectsRepo'
 import { WorkspacesRepo, type StoredTemplate } from '../repos/workspacesRepo'
 import { NotFoundError } from './errors'
+import { requireId } from './ids'
 
 function requireModuleId(raw: unknown): ModuleId {
   if (typeof raw !== 'string') throw new ValidationError('Module id must be text')
   return getModule(raw as ModuleId).id
 }
 
+function isListOf(raw: unknown, isItem: (item: unknown) => boolean): boolean {
+  return Array.isArray(raw) && raw.findIndex((item) => !isItem(item)) === -1
+}
+
+function isGroupShaped(raw: unknown): boolean {
+  return isRecord(raw) && typeof raw.id === 'string' && typeof raw.label === 'string'
+}
+
+function isEntryShaped(raw: unknown): boolean {
+  return isRecord(raw) && typeof raw.moduleId === 'string'
+}
+
 function isLayoutShaped(raw: unknown): boolean {
-  if (typeof raw !== 'object' || raw === null) return false
-  const { version, groups, modules } = raw as Record<string, unknown>
-  return version === 1 && Array.isArray(groups) && Array.isArray(modules)
+  if (!isRecord(raw) || raw.version !== 1) return false
+  return isListOf(raw.groups, isGroupShaped) && isListOf(raw.modules, isEntryShaped)
 }
 
 function toUserTemplates({ id, name, layout }: StoredTemplate): LayoutTemplate[] {
@@ -95,7 +107,7 @@ export class WorkspaceService {
   }
 
   deleteTemplate(id: string): void {
-    if (findBuiltIn(id)) throw new ValidationError('Built-in templates cannot be deleted')
+    if (findBuiltIn(requireId(id))) throw new ValidationError('Built-in templates cannot be deleted')
     if (!this.workspaces.deleteTemplate(id)) throw new NotFoundError(`Unknown template: ${id}`)
   }
 
@@ -109,7 +121,7 @@ export class WorkspaceService {
   }
 
   private requireProject(id: string): Project {
-    const project = this.projects.find(id)
+    const project = this.projects.find(requireId(id))
     if (!project) throw new NotFoundError(`Unknown project: ${id}`)
     return project
   }
@@ -121,7 +133,7 @@ export class WorkspaceService {
   private requireTemplate(id: string): LayoutTemplate {
     const builtIn = findBuiltIn(id)
     if (builtIn) return structuredClone(builtIn)
-    const stored = this.workspaces.findTemplate(id)
+    const stored = this.workspaces.findTemplate(requireId(id))
     const [template] = stored ? toUserTemplates(stored) : []
     if (!template) throw new NotFoundError(`Unknown template: ${id}`)
     return template

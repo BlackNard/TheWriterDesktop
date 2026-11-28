@@ -18,6 +18,17 @@ export async function createTestDatabase(): Promise<{ db: Db; dispose(): void }>
   }
 }
 
+export const NON_STRING_IDS: [string, (existing: string) => unknown][] = [
+  ['undefined', () => undefined],
+  ['null', () => null],
+  ['a boolean', () => true],
+  ['a number', () => 7],
+  ['an object', () => ({ a: 1 })],
+  ['a list holding a real id', (existing) => [existing]],
+  ['a boxed real id', (existing) => Object(existing)],
+  ['an object without a prototype', () => Object.create(null)]
+]
+
 export function failInsertsInto(db: Db, table: string, condition = '1'): void {
   db.exec(
     `CREATE TRIGGER fail_${table} BEFORE INSERT ON ${table} WHEN ${condition} BEGIN SELECT RAISE(ABORT, 'forced failure'); END`
