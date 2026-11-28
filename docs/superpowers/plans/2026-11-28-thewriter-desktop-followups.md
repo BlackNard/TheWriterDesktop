@@ -1,0 +1,34 @@
+# TheWriter Desktop — follow-ups from Plan 1
+
+## Must be done first
+
+| Before | Item |
+|--------|------|
+| Adding migration 002 | Repeated failed upgrade launches add `premigrate` backups and can prune the only pre-upgrade copy. Keep the oldest copy per target version, or reuse it. |
+| Adding migration 002 | `foreign_keys` cannot be disabled inside a migration, so rebuilding a parent table would cascade-delete child rows. |
+| Adding migration 002 | A failed migration leaves earlier ones committed, and may leave the database switched to WAL. |
+| Manuscript autosave | No flush on window close for queued layout saves or typed names. |
+| Manuscript autosave | Closing the app can close the database while a manual backup is running. |
+| Any restore feature | Restoring must move `-wal` and `-journal` files with the database. |
+| Manuscript editor | The production CSP forbids injected styles: turn off TipTap CSS injection. |
+
+## Can wait
+
+- Startup warnings are not logged and carry raw text; the daily backup runs only at startup; the damaged-library message gives no restore steps; startup detail lines are English.
+- Temporary backup files left by a crash are never deleted.
+- No permission request handler; window hardening is per window; `file:` `'self'` reach is unverified.
+- `THEWRITER_HEADLESS` is honoured by packaged builds; a headless second launch can focus a visible first instance.
+- Electron fuses are at defaults; there is no app icon; the installer is unsigned.
+- Workspace changes do not update a project's "last updated" order.
+- Focus can drop after dialog failures and after Add, Remove or move; dialogs lack `aria-describedby`; no Settings link inside a workspace; narrow windows squeeze the main area; stale or silent save-failure notices.
+- Label trimming differs between module and group names; Arabic digits are inconsistent; Arabic wording needs a native review.
+- Successful backup results expose full file paths to the renderer.
+- Invisible bidi characters are written literally in `src/main/startupMessages.ts`; use `\u` escapes.
+- The spell-check network test is meaningful only where Windows lacks German spell checking.
+- `loadURL` failures are unhandled; migration version numbers are not validated; a failing rollback hides the original error.
+
+## Not yet verified
+
+- Running the installer, launching from the Start menu, reinstalling and uninstalling.
+- The Arabic startup error dialog on screen.
+- A non-headless launch of the final build.
