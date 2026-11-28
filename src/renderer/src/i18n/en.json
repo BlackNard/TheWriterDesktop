@@ -1,0 +1,69 @@
+{
+  "app": {
+    "settingsFailed": "Your settings could not be loaded."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "create": "Create",
+    "delete": "Delete",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "save": "Save"
+  },
+  "error": {
+    "validation": "Some of the information entered is not valid.",
+    "not_found": "This item no longer exists.",
+    "internal": "Something went wrong. Please try again."
+  },
+  "nav": {
+    "backToLibrary": "Back to library"
+  },
+  "library": {
+    "title": "Library"
+  },
+  "workspace": {
+    "title": "Workspace"
+  },
+  "settings": {
+    "title": "Settings"
+  },
+  "module": {
+    "manuscript": { "title": "Manuscript" },
+    "notes": { "title": "Notes" },
+    "search": { "title": "Search" },
+    "assets": { "title": "Assets" },
+    "version-history": { "title": "Version history" },
+    "export": { "title": "Export" },
+    "tasks": { "title": "Tasks" },
+    "statistics": { "title": "Statistics" },
+    "dashboard": { "title": "Dashboard" },
+    "characters": { "title": "Characters" },
+    "locations": { "title": "Locations" },
+    "timeline": { "title": "Timeline" },
+    "relationships": { "title": "Relationships" },
+    "scenes": { "title": "Scenes" },
+    "glossary": { "title": "Glossary" }
+  },
+  "blueprint": {
+    "novel": {
+      "label": "Novel",
+      "description": "Manuscript, characters, locations, timeline and everything else a story needs."
+    },
+    "blank": {
+      "label": "Blank",
+      "description": "Start with the essentials and add more whenever you need it."
+    }
+  },
+  "entityType": {
+    "character": { "label": "Character" },
+    "world": { "label": "World" },
+    "location": { "label": "Location" },
+    "event": { "label": "Event" },
+    "term": { "label": "Term" }
+  },
+  "template": {
+    "builtin-full-novel": { "name": "Full novel" },
+    "builtin-minimal-writing": { "name": "Minimal writing" },
+    "builtin-blank": { "name": "Blank" }
+  }
+}

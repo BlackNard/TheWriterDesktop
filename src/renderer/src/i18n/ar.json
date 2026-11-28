@@ -1,0 +1,69 @@
+{
+  "app": {
+    "settingsFailed": "تعذّر تحميل الإعدادات."
+  },
+  "common": {
+    "cancel": "إلغاء",
+    "create": "إنشاء",
+    "delete": "حذف",
+    "loading": "جارٍ التحميل…",
+    "retry": "إعادة المحاولة",
+    "save": "حفظ"
+  },
+  "error": {
+    "validation": "بعض البيانات المدخلة غير صالحة.",
+    "not_found": "هذا العنصر لم يعد موجودًا.",
+    "internal": "حدث خطأ ما. يُرجى المحاولة مرة أخرى."
+  },
+  "nav": {
+    "backToLibrary": "العودة إلى المكتبة"
+  },
+  "library": {
+    "title": "المكتبة"
+  },
+  "workspace": {
+    "title": "مساحة العمل"
+  },
+  "settings": {
+    "title": "الإعدادات"
+  },
+  "module": {
+    "manuscript": { "title": "المخطوطة" },
+    "notes": { "title": "الملاحظات" },
+    "search": { "title": "البحث" },
+    "assets": { "title": "المرفقات" },
+    "version-history": { "title": "سجل الإصدارات" },
+    "export": { "title": "التصدير" },
+    "tasks": { "title": "المهام" },
+    "statistics": { "title": "الإحصاءات" },
+    "dashboard": { "title": "لوحة المتابعة" },
+    "characters": { "title": "الشخصيات" },
+    "locations": { "title": "الأماكن" },
+    "timeline": { "title": "الخط الزمني" },
+    "relationships": { "title": "العلاقات" },
+    "scenes": { "title": "المشاهد" },
+    "glossary": { "title": "المسرد" }
+  },
+  "blueprint": {
+    "novel": {
+      "label": "رواية",
+      "description": "المخطوطة والشخصيات والأماكن والخط الزمني وكل ما تحتاجه القصة."
+    },
+    "blank": {
+      "label": "مشروع فارغ",
+      "description": "ابدأ بالأساسيات وأضف المزيد متى احتجت إليه."
+    }
+  },
+  "entityType": {
+    "character": { "label": "شخصية" },
+    "world": { "label": "عالم" },
+    "location": { "label": "مكان" },
+    "event": { "label": "حدث" },
+    "term": { "label": "مصطلح" }
+  },
+  "template": {
+    "builtin-full-novel": { "name": "رواية كاملة" },
+    "builtin-minimal-writing": { "name": "كتابة مبسّطة" },
+    "builtin-blank": { "name": "فارغ" }
+  }
+}

@@ -1,0 +1,44 @@
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --color-background: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-text: #1f1d1a;
+  --color-text-muted: #5f5a52;
+  --color-border: #d9d4ca;
+  --color-accent: #2f5d8a;
+  --color-accent-text: #ffffff;
+  --color-danger: #a32d24;
+  --color-danger-text: #ffffff;
+  --color-overlay: rgb(20 18 15 / 0.45);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #171614;
+  --color-surface: #22201d;
+  --color-text: #ece8e1;
+  --color-text-muted: #aca599;
+  --color-border: #3b3833;
+  --color-accent: #8cb8e6;
+  --color-accent-text: #10202f;
+  --color-danger: #f0958c;
+  --color-danger-text: #2f0d0a;
+  --color-overlay: rgb(0 0 0 / 0.65);
+}
+
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-small: 0.375rem;
+  --radius-medium: 0.75rem;
+  --font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-size-small: 0.875rem;
+  --font-size-body: 1rem;
+  --font-size-heading: 1.5rem;
+  --line-height: 1.6;
+}
