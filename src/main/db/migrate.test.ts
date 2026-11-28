@@ -147,18 +147,83 @@ describe('runMigrations', () => {
     expect(tableNames()).toEqual([])
   })
 
-  it('rejects an async migration and records nothing', async () => {
+  const writeAroundAwait = async (write: () => void): Promise<void> => {
+    write()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    write()
+  }
+
+  it.each<[string, (write: () => void) => Migration['up']]>([
+    [
+      'an async function',
+      (write) => async () => {
+        await writeAroundAwait(write)
+      }
+    ],
+    ['a bound async function', (write) => writeAroundAwait.bind(null, write)],
+    [
+      'an async generator',
+      (write) =>
+        async function* () {
+          await writeAroundAwait(write)
+        }
+    ]
+  ])('refuses %s as a migration without running it', async (_label, build) => {
+    const write = vi.fn(() => db.exec('CREATE TABLE IF NOT EXISTS stray (id INTEGER)'))
+
+    await expect(runMigrations(db, [{ version: 1, name: 'asynchronous', up: build(write) }])).rejects.toThrow(
+      TypeError
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(write).not.toHaveBeenCalled()
+    expect(currentVersion(db)).toBe(0)
+    expect(tableNames()).toEqual([])
+  })
+
+  it('applies nothing when any pending migration is async', async () => {
+    await runMigrations(db, [migration(1)])
+    applied = []
+    const up = vi.fn()
     const asynchronous: Migration = {
-      version: 1,
+      version: 3,
       name: 'asynchronous',
-      async up(target) {
+      async up() {
+        up()
+      }
+    }
+    const beforeMigrate = vi.fn(async () => undefined)
+
+    await expect(
+      runMigrations(db, [migration(1), migration(2), asynchronous], { beforeMigrate })
+    ).rejects.toThrow('Migration 3 (asynchronous)')
+
+    expect(up).not.toHaveBeenCalled()
+    expect(beforeMigrate).not.toHaveBeenCalled()
+    expect(applied).toEqual([])
+    expect(currentVersion(db)).toBe(1)
+    expect(tableNames()).toEqual(['schema_migrations', 'step_1'])
+  })
+
+  it.each<[string, () => Promise<void>]>([
+    ['resolves', () => Promise.resolve()],
+    ['rejects', () => Promise.reject(new Error('late failure'))]
+  ])('rolls back a migration that returns a promise which %s', async (_label, outcome) => {
+    await runMigrations(db, [migration(1)])
+    const promising: Migration = {
+      version: 2,
+      name: 'promising',
+      up(target) {
         target.exec('CREATE TABLE half_done (id INTEGER)')
+        return outcome()
       }
     }
 
-    await expect(runMigrations(db, [asynchronous])).rejects.toThrow(TypeError)
+    await expect(runMigrations(db, [migration(1), promising])).rejects.toThrow(TypeError)
+    await new Promise((resolve) => setImmediate(resolve))
 
-    expect(tableNames()).toEqual([])
+    expect(currentVersion(db)).toBe(1)
+    expect(tableNames()).toEqual(['schema_migrations', 'step_1'])
   })
 
   it('waits for beforeMigrate before writing anything', async () => {

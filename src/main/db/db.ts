@@ -140,7 +140,7 @@ function createDb(file: string, connection: DatabaseSync): Db {
   }
 }
 
-function isAsyncFunction(fn: () => unknown): boolean {
+export function isAsyncFunction(fn: Function): boolean {
   return ASYNC_FUNCTION_TAGS.includes(Object.prototype.toString.call(fn))
 }
 

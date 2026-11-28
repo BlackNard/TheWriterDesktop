@@ -1,4 +1,4 @@
-import type { Db } from './db'
+import { isAsyncFunction, type Db } from './db'
 
 export interface Migration {
   version: number
@@ -41,10 +41,18 @@ export async function runMigrations(
 
   const pending = pendingMigrations(db, all)
   if (pending.length === 0) return { from, to: from }
+  assertSynchronous(pending)
 
   await hooks.beforeMigrate?.({ from, to: supported })
   for (const migration of pending) applyMigration(db, migration)
   return { from, to: supported }
+}
+
+function assertSynchronous(migrations: Migration[]): void {
+  const refused = migrations.find((migration) => isAsyncFunction(migration.up))
+  if (refused) {
+    throw new TypeError(`Migration ${refused.version} (${refused.name}) must be synchronous`)
+  }
 }
 
 function applyMigration(db: Db, migration: Migration): void {
