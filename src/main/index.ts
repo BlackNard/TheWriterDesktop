@@ -6,7 +6,7 @@ import { bootstrap } from './bootstrap'
 import type { Db } from './db/db'
 import { buildHandlers, type HandlerDeps } from './ipc/handlers'
 import { registerIpc } from './ipc/register'
-import { getUserDataOverride, isHeadless } from './launchOptions'
+import { getUserDataFolder, isHeadless } from './launchOptions'
 import { blockDictionaryDownloads } from './security'
 import { startupMessage, type StartupFailureReason } from './startupMessages'
 import { createMainWindow, getAppUrl } from './window'
@@ -28,8 +28,8 @@ function focusMainWindow(): void {
   mainWindow.focus()
 }
 
-function applyUserDataOverride(): void {
-  const folder = getUserDataOverride(process.env)
+function applyUserDataFolder(): void {
+  const folder = getUserDataFolder(process.env, app.isPackaged, () => app.getPath('userData'))
   if (!folder) return
   mkdirSync(folder, { recursive: true })
   app.setPath('userData', folder)
@@ -114,7 +114,7 @@ async function start(): Promise<void> {
 
 function launch(): void {
   try {
-    applyUserDataOverride()
+    applyUserDataFolder()
   } catch (error) {
     abortStartup('user-data', inspect(error))
     return

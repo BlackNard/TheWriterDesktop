@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
     appHandlers,
     window,
     app: {
+      isPackaged: true,
       setPath: vi.fn(),
       getPath: vi.fn((_name: string) => 'C:\\data'),
       getLocale: vi.fn(() => 'ar-EG'),
@@ -126,6 +127,7 @@ describe('main process startup', () => {
     vi.resetModules()
     vi.resetAllMocks()
     mocks.appHandlers.clear()
+    mocks.app.isPackaged = true
     mocks.app.getPath.mockReturnValue('C:\\data')
     mocks.app.getLocale.mockReturnValue('ar-EG')
     mocks.app.getPreferredSystemLanguages.mockReturnValue(['en-US'])
@@ -169,10 +171,43 @@ describe('main process startup', () => {
     expect(mocks.app.setPath).toHaveBeenCalledWith('userData', resolve('relative-data'))
   })
 
-  it('keeps the default user data folder without the override', async () => {
+  it('keeps the default user data folder when packaged without the override', async () => {
     await startMain()
     expect(mocks.app.setPath).not.toHaveBeenCalled()
     expect(mocks.mkdirSync).not.toHaveBeenCalled()
+  })
+
+  it('moves an unpackaged run to the development folder before taking the instance lock', async () => {
+    mocks.app.isPackaged = false
+    mocks.app.getPath.mockReturnValue(join('C:\\roaming', 'TheWriter'))
+    const folder = join('C:\\roaming', 'TheWriter-dev')
+    await startMain()
+    expect(mocks.app.getPath).toHaveBeenCalledWith('userData')
+    expect(mocks.mkdirSync).toHaveBeenCalledWith(folder, { recursive: true })
+    expect(mocks.app.setPath).toHaveBeenCalledWith('userData', folder)
+    expect(mocks.app.setPath.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.app.requestSingleInstanceLock.mock.invocationCallOrder[0]
+    )
+  })
+
+  it('prefers the override to the development folder', async () => {
+    mocks.app.isPackaged = false
+    const folder = resolve('override-data')
+    vi.stubEnv('THEWRITER_USER_DATA', folder)
+    await startMain()
+    expect(mocks.app.setPath.mock.calls).toEqual([['userData', folder]])
+  })
+
+  it('never falls back to the installed library when the development folder is unusable', async () => {
+    mocks.app.isPackaged = false
+    mocks.mkdirSync.mockImplementation(() => {
+      throw new Error('EEXIST: unusable')
+    })
+    await startMain()
+    expect(mocks.app.requestSingleInstanceLock).not.toHaveBeenCalled()
+    expect(mocks.appHandlers.has('ready')).toBe(false)
+    expect(mocks.showErrorBox).toHaveBeenCalledTimes(1)
+    expect(mocks.app.quit).toHaveBeenCalledTimes(1)
   })
 
   it('removes the default application menu', async () => {
