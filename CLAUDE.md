@@ -41,7 +41,7 @@ Design, plans and open follow-ups: `docs/superpowers/specs/`, `docs/superpowers/
 
 ## Data safety
 
-Data lives in the Electron user-data folder (`%APPDATA%\TheWriter`, and `TheWriter-dev` for unpackaged runs): `library.db`, `assets/`, `backups/`. Never create, migrate or modify a database when something is wrong. A backup is taken before every migration and the app does not migrate if it fails. Database transactions and migrations are synchronous.
+Data lives in the Electron user-data folder (`%APPDATA%\TheWriter`, and `TheWriter-dev` for unpackaged runs): `library.db`, `assets/`, `backups/`. Never create, migrate or modify a database when something is wrong. A backup is taken before every migration and the app does not migrate if it fails. All pending migrations run in one transaction with foreign key enforcement off, so a migration that deletes parent rows must delete the children itself. Migration versions run 1, 2, 3 without gaps, and the fixtures in `src/main/db/fixtures` are never edited. Database transactions and migrations are synchronous.
 
 ## Security
 

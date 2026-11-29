@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { BackupInfo, BackupResult } from '@shared/types'
 import type { Db } from './db/db'
@@ -16,6 +16,7 @@ const NAME_PATTERNS: Record<BackupKind, RegExp> = {
 }
 const KINDS = Object.keys(NAME_PATTERNS) as BackupKind[]
 const KEPT: Record<BackupKind, number> = { daily: 7, premigrate: 5, manual: 10 }
+const STARTING_VERSION = /^premigrate-v(\d+)-/
 const SIDECAR_SUFFIXES = ['-journal', '-wal', '-shm']
 const NO_FOLDER_CODES = ['ENOENT', 'ENOTDIR']
 
@@ -70,9 +71,25 @@ export function pruneBackups(dir: string, now: Date = new Date()): void {
   }
   const past = backups.filter((backup) => Date.parse(backup.createdAt) <= now.getTime())
   for (const kind of KINDS) {
-    const surplus = past.filter((backup) => backup.kind === kind).slice(KEPT[kind])
+    const newestFirst = past.filter((backup) => backup.kind === kind)
+    const surplus =
+      kind === 'premigrate' ? surplusUpgradeCopies(newestFirst) : newestFirst.slice(KEPT[kind])
     for (const backup of surplus) removeIfPossible(backup.file)
   }
+}
+
+function surplusUpgradeCopies(newestFirst: BackupInfo[]): BackupInfo[] {
+  const byVersion = new Map<number, BackupInfo[]>()
+  for (const backup of newestFirst) {
+    const version = Number(STARTING_VERSION.exec(basename(backup.file))?.[1])
+    byVersion.set(version, [...(byVersion.get(version) ?? []), backup])
+  }
+  const kept = new Set(
+    [...byVersion.values()]
+      .slice(0, KEPT.premigrate)
+      .flatMap((copies) => [copies[0], copies[copies.length - 1]])
+  )
+  return newestFirst.filter((backup) => !kept.has(backup))
 }
 
 export function listBackups(dir: string): BackupInfo[] {
