@@ -792,3 +792,60 @@ button[aria-pressed='true'] {
 .ProseMirror-focused .ProseMirror-gapcursor {
   display: block;
 }
+
+.sidebar[hidden],
+.writing-bar[hidden] {
+  display: none;
+}
+
+.find-panel {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 3.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.writing.focused .find-panel {
+  inset-block-start: 0;
+}
+
+.find-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.find-row input[type='text'] {
+  flex: 1;
+  min-inline-size: 10rem;
+}
+
+.find-match {
+  background: var(--color-match);
+}
+
+.find-match-current {
+  background: var(--color-match-current);
+}
+
+.writing.focused {
+  padding-block-start: var(--space-4);
+}
+
+.leave-focus {
+  position: fixed;
+  z-index: 3;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+}
+
+.writing.typewriter .ProseMirror {
+  padding-block: 45vh;
+}
