@@ -7,12 +7,22 @@ export type CloseProblem = 'save' | 'backup'
 
 export interface CloseOptions {
   flush(): Promise<FlushOutcome>
+  backupsBusy(): boolean
   backupsIdle(): Promise<void>
   backupTimeoutMs: number
   confirmClose(problem: CloseProblem): Promise<boolean>
 }
 
 let requests = 0
+
+function isFromApp(event: IpcMainEvent, appUrl: string): boolean {
+  try {
+    const url = event.senderFrame?.url
+    return typeof url === 'string' && isNavigationAllowed(url, appUrl)
+  } catch {
+    return false
+  }
+}
 
 export function requestFlush(
   ipcMain: Pick<IpcMain, 'on' | 'removeListener'>,
@@ -31,9 +41,8 @@ export function requestFlush(
       done(outcome)
     }
     const onReply = (event: IpcMainEvent, token: unknown, saved: unknown) => {
-      const url = event.senderFrame?.url
       if (event.sender !== webContents || token !== id) return
-      if (!url || !isNavigationAllowed(url, appUrl)) return
+      if (!isFromApp(event, appUrl)) return
       finish(saved === true ? 'saved' : 'failed')
     }
     const timer = setTimeout(() => finish('timeout'), timeoutMs)
@@ -66,10 +75,17 @@ export function guardClose(window: BrowserWindow, options: CloseOptions): void {
   }
 
   async function finishThenClose(): Promise<void> {
-    const outcome = await options.flush().catch((): FlushOutcome => 'failed')
-    if (outcome !== 'saved' && !(await mayClose('save'))) return
-    const idle = await settlesWithin(options.backupsIdle(), options.backupTimeoutMs)
-    if (!idle && !(await mayClose('backup'))) return
+    let abandonedBackup = false
+    do {
+      if (!abandonedBackup && options.backupsBusy()) {
+        if (!(await settlesWithin(options.backupsIdle(), options.backupTimeoutMs))) {
+          if (!(await mayClose('backup'))) return
+          abandonedBackup = true
+        }
+      }
+      const outcome = await options.flush().catch((): FlushOutcome => 'failed')
+      if (outcome !== 'saved' && !(await mayClose('save'))) return
+    } while (!abandonedBackup && options.backupsBusy())
     allowed = true
     if (!window.isDestroyed()) window.close()
   }
@@ -94,6 +110,7 @@ export function createBackupTracker() {
       task.then(forget, forget)
       return task
     },
+    busy: () => running.size > 0,
     async idle(): Promise<void> {
       while (running.size > 0) await Promise.allSettled(running)
     }

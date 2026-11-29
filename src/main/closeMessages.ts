@@ -14,7 +14,7 @@ const TEXTS: Record<Language, Texts> = {
     problems: {
       save: {
         message: 'Your latest changes were not saved.',
-        detail: 'Keep TheWriter open to try again. Closing now may lose them.'
+        detail: 'Keep TheWriter open, check your latest change and make it again. Closing now loses it.'
       },
       backup: {
         message: 'A backup is still being made.',
@@ -28,7 +28,7 @@ const TEXTS: Record<Language, Texts> = {
     problems: {
       save: {
         message: 'لم تُحفظ أحدث تغييراتك.',
-        detail: 'أبقِ TheWriter مفتوحًا للمحاولة مرة أخرى. قد يؤدي الإغلاق الآن إلى فقدانها.'
+        detail: 'أبقِ TheWriter مفتوحًا وتحقق من آخر تغيير ثم أجرِه مرة أخرى. الإغلاق الآن يؤدي إلى فقدانه.'
       },
       backup: {
         message: 'لا يزال إنشاء نسخة احتياطية جاريًا.',

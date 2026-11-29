@@ -46,7 +46,7 @@ function sessionFor(projectId: string): Session {
 function enqueue<T>(session: Session, task: () => Promise<T>): Promise<T> {
   const result = session.tail.then(task)
   session.tail = result.catch(() => undefined)
-  return trackSave(result)
+  return result
 }
 
 function preview(confirmed: WorkspaceLayout, pending: Edit[]): WorkspaceLayout {
@@ -78,14 +78,16 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => {
     if (session.pending.length === 0) set({ failure: null })
     session.pending.push(pending)
     publish(projectId)
-    await enqueue(session, async () => {
-      try {
-        session.confirmed = await send(projectId, session.confirmed!)
-      } finally {
-        session.pending.splice(session.pending.indexOf(pending), 1)
-        publish(projectId)
-      }
-    })
+    await trackSave(
+      enqueue(session, async () => {
+        try {
+          session.confirmed = await send(projectId, session.confirmed!)
+        } finally {
+          session.pending.splice(session.pending.indexOf(pending), 1)
+          publish(projectId)
+        }
+      })
+    )
   }
 
   async function reporting(projectId: string | null, task: Promise<void>): Promise<void> {
@@ -132,8 +134,8 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => {
     },
     async saveTemplate(name) {
       const { projectId, session } = current()
-      const saved = await enqueue(session, () =>
-        getApi().workspace.saveTemplate(projectId, name)
+      const saved = await trackSave(
+        enqueue(session, () => getApi().workspace.saveTemplate(projectId, name))
       )
       set((state) => ({ templates: [...state.templates, saved] }))
     },

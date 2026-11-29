@@ -1,6 +1,7 @@
 import { app, dialog, ipcMain, Menu, session, shell, type BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { inspect } from 'node:util'
+import { detectLanguage } from '@shared/language'
 import type { Language } from '@shared/types'
 import { createBackup, listBackups, pruneBackups } from './backup'
 import { bootstrap } from './bootstrap'
@@ -27,9 +28,18 @@ const FLUSH_TIMEOUT_MS = 5000
 const BACKUP_TIMEOUT_MS = 15000
 const backupTracker = createBackupTracker()
 
+function readLanguage(language: () => Language): Language {
+  try {
+    return language()
+  } catch (error) {
+    logError('could not read the language setting', error)
+    return detectLanguage(currentLocale())
+  }
+}
+
 async function confirmClose(
   window: BrowserWindow,
-  language: Language,
+  language: () => Language,
   problem: CloseProblem
 ): Promise<boolean> {
   if (isHeadless(process.env)) {
@@ -37,7 +47,10 @@ async function confirmClose(
 `)
     return true
   }
-  const { response } = await dialog.showMessageBox(window, closeQuestion(language, problem))
+  const { response } = await dialog.showMessageBox(
+    window,
+    closeQuestion(readLanguage(language), problem)
+  )
   return response === 1
 }
 
@@ -46,9 +59,10 @@ function openMainWindow(language: () => Language): void {
   mainWindow = window
   guardClose(window, {
     flush: () => requestFlush(ipcMain, window, getAppUrl(), FLUSH_TIMEOUT_MS),
+    backupsBusy: () => backupTracker.busy(),
     backupsIdle: () => backupTracker.idle(),
     backupTimeoutMs: BACKUP_TIMEOUT_MS,
-    confirmClose: (problem) => confirmClose(window, language(), problem)
+    confirmClose: (problem) => confirmClose(window, language, problem)
   })
   window.on('closed', () => {
     mainWindow = null

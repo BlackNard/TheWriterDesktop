@@ -518,6 +518,17 @@ describe('main process startup', () => {
     expect(options.buttons).toEqual(['إبقاء التطبيق مفتوحًا', 'الإغلاق على أي حال'])
   })
 
+  it('still asks when the language setting cannot be read', async () => {
+    mocks.showMessageBox.mockResolvedValue({ response: 0 })
+    const read = vi.spyOn(services.settings, 'get').mockImplementation(() => {
+      throw new Error('disk')
+    })
+    await startReady()
+    await expect(closeOptions().confirmClose('save')).resolves.toBe(false)
+    expect(mocks.showMessageBox).toHaveBeenCalledTimes(1)
+    read.mockRestore()
+  })
+
   it('logs and closes without a dialog when headless', async () => {
     vi.stubEnv('THEWRITER_HEADLESS', '1')
     await startReady()

@@ -71,6 +71,19 @@ describe('requestFlush', () => {
     await expect(result).resolves.toBe('timeout')
   })
 
+  it('ignores a reply whose frame can no longer be read', async () => {
+    const { ipc, result, id, target } = setup()
+    const event = {
+      sender: target.webContents,
+      get senderFrame(): never {
+        throw new Error('disposed')
+      }
+    }
+    expect(() => ipc.emit(FLUSH_REPLY, event, id, true)).not.toThrow()
+    await vi.advanceTimersByTimeAsync(5000)
+    await expect(result).resolves.toBe('timeout')
+  })
+
   it('fails at once for a crashed renderer and passes a page still loading', async () => {
     const ipc = new EventEmitter() as unknown as IpcMain
     const crashed = fakeWindow()
@@ -90,6 +103,7 @@ describe('guardClose', () => {
     const target = fakeWindow()
     const options: CloseOptions = {
       flush: vi.fn(async () => 'saved' as const),
+      backupsBusy: () => false,
       backupsIdle: vi.fn(async () => {}),
       backupTimeoutMs: 15000,
       confirmClose: vi.fn(async () => false),
@@ -172,8 +186,16 @@ describe('guardClose', () => {
 
   it('waits for a running backup', async () => {
     let finish: () => void = () => {}
+    let busy = true
     const { target, options } = guard({
-      backupsIdle: () => new Promise<void>((done) => (finish = done))
+      backupsBusy: () => busy,
+      backupsIdle: () =>
+        new Promise<void>((done) => {
+          finish = () => {
+            busy = false
+            done()
+          }
+        })
     })
     target.attempt()
     await vi.advanceTimersByTimeAsync(14000)
@@ -189,6 +211,7 @@ describe('guardClose', () => {
     [false, 0]
   ])('asks about a backup that hangs (close anyway: %s)', async (answer, closes) => {
     const { target, options } = guard({
+      backupsBusy: () => true,
       backupsIdle: () => new Promise<void>(() => {}),
       confirmClose: vi.fn(async () => answer)
     })
@@ -199,11 +222,56 @@ describe('guardClose', () => {
   })
 })
 
+describe('guardClose ordering', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  function run(startBackupDuringFirstFlush: boolean) {
+    const order: string[] = []
+    let busy = true
+    const target = fakeWindow()
+    guardClose(target.window, {
+      backupsBusy: () => busy,
+      backupsIdle: async () => {
+        order.push('backup')
+        busy = false
+      },
+      backupTimeoutMs: 15000,
+      flush: async () => {
+        order.push('flush')
+        if (startBackupDuringFirstFlush && order.filter((step) => step === 'flush').length === 1) {
+          busy = true
+        }
+        return 'saved'
+      },
+      confirmClose: async () => false
+    })
+    target.attempt()
+    return { order, target }
+  }
+
+  it('flushes after the backup so edits made while waiting are saved', async () => {
+    const { order, target } = run(false)
+    await settle()
+    expect(order).toEqual(['backup', 'flush'])
+    expect(target.raw.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits and flushes again when a backup starts during the flush', async () => {
+    const { order, target } = run(true)
+    await settle()
+    expect(order).toEqual(['backup', 'flush', 'backup', 'flush'])
+    expect(target.raw.close).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('createBackupTracker', () => {
   it('is idle only after every tracked backup settles, even a failed one', async () => {
     const tracker = createBackupTracker()
     let reject: (error: Error) => void = () => {}
+    expect(tracker.busy()).toBe(false)
     const failing = tracker.track(new Promise((_, fail) => (reject = fail)))
+    expect(tracker.busy()).toBe(true)
     let idle = false
     const waiting = tracker.idle().then(() => (idle = true))
     await Promise.resolve()

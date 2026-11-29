@@ -22,8 +22,12 @@ export function trackSave<T>(save: Promise<T>): Promise<T> {
 export async function flushPendingEdits(): Promise<void> {
   const focused = document.activeElement
   if (focused instanceof HTMLElement) focused.blur()
-  await Promise.all([...tasks].map((task) => task()))
-  while (saves.size > 0) await Promise.all(saves)
+  const results: PromiseSettledResult<unknown>[] = await Promise.allSettled(
+    [...tasks].map(async (task) => task())
+  )
+  while (saves.size > 0) results.push(...(await Promise.allSettled(saves)))
+  const failure = results.find((result) => result.status === 'rejected')
+  if (failure) throw failure.reason
 }
 
 export function listenForFlush(lifecycle: LifecycleBridge): () => void {

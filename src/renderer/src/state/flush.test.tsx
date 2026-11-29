@@ -86,6 +86,29 @@ describe('flushPendingEdits', () => {
     await expect(flushing).rejects.toThrow('disk')
   })
 
+  it('finishes every save before reporting that one failed', async () => {
+    const failing = deferred<void>()
+    const slow = deferred<void>()
+    const unregister = registerFlush(async () => {
+      throw new Error('task')
+    })
+    trackSave(failing.promise).catch(() => undefined)
+    void trackSave(slow.promise)
+    const flushing = flushPendingEdits()
+    failing.reject(new Error('disk'))
+    const state = await watch(flushing)
+    expect(state.failed).toBe(false)
+    slow.resolve()
+    await expect(flushing).rejects.toThrow()
+    unregister()
+  })
+
+  it('does not wait for a workspace load', async () => {
+    setApi({ workspace: { get: () => new Promise(() => {}) } } as unknown as WriterApi)
+    void useWorkspaceStore.getState().load('p1')
+    await expect(flushPendingEdits()).resolves.toBeUndefined()
+  })
+
   it('does not fail again for a save that already failed', async () => {
     await trackSave(Promise.reject(new Error('old'))).catch(() => undefined)
     await expect(flushPendingEdits()).resolves.toBeUndefined()

@@ -49,7 +49,9 @@ const lifecycle: LifecycleBridge = {
   onFlushRequest(listener) {
     const forward = (_event: unknown, id: number) => listener(id)
     ipcRenderer.on(FLUSH_REQUEST, forward)
-    return () => ipcRenderer.removeListener(FLUSH_REQUEST, forward)
+    return () => {
+      ipcRenderer.removeListener(FLUSH_REQUEST, forward)
+    }
   },
   reportFlush: (id, saved) => ipcRenderer.send(FLUSH_REPLY, id, saved)
 }
