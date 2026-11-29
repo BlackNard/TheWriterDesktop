@@ -113,7 +113,7 @@ describe('runMigrations', () => {
     expect(applied).toEqual([2, 3])
   })
 
-  it('stops at a failing migration and undoes its changes', async () => {
+  it('undoes every pending migration when one fails', async () => {
     const failing: Migration = {
       version: 2,
       name: 'broken',
@@ -125,11 +125,10 @@ describe('runMigrations', () => {
 
     await expect(runMigrations(db, [migration(1), failing, migration(3)])).rejects.toThrow('broken migration')
 
-    expect(currentVersion(db)).toBe(1)
-    expect(tableNames()).toEqual(['schema_migrations', 'step_1'])
-    expect(db.all('SELECT id FROM step_1')).toEqual([])
+    expect(currentVersion(db)).toBe(0)
+    expect(tableNames()).toEqual([])
     expect(applied).toEqual([1])
-    expect(await runMigrations(db, migrations())).toEqual({ from: 1, to: 3 })
+    expect(await runMigrations(db, migrations())).toEqual({ from: 0, to: 3 })
   })
 
   it('leaves an empty database empty when the first migration fails', async () => {
@@ -239,6 +238,29 @@ describe('runMigrations', () => {
     expect(beforeMigrate).toHaveBeenCalledExactlyOnceWith({ from: 0, to: 3 })
     expect(tablesDuringHook).toEqual([[]])
     expect(applied).toEqual([1, 2, 3])
+  })
+
+  it('turns link enforcement off while migrating and on again afterwards, even after a failure', async () => {
+    const seen: unknown[] = []
+    const look: Migration = {
+      version: 1,
+      name: 'look',
+      up(target) {
+        seen.push(target.get('PRAGMA foreign_keys'))
+      }
+    }
+    await runMigrations(db, [look])
+    expect(seen).toEqual([{ foreign_keys: 0 }])
+    expect(db.get('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 })
+    const failing: Migration = {
+      version: 2,
+      name: 'broken',
+      up() {
+        throw new Error('broken migration')
+      }
+    }
+    await expect(runMigrations(db, [look, failing])).rejects.toThrow('broken migration')
+    expect(db.get('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 })
   })
 
   it('does not call beforeMigrate when nothing is pending', async () => {

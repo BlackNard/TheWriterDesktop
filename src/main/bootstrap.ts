@@ -146,8 +146,10 @@ async function migrate(
     await runMigrations(db, migrations, {
       async beforeMigrate(info) {
         if (info.from === 0) return
-        const backup = await preMigrationBackup(db, backupsDir, info, now())
+        const time = now()
+        const backup = await preMigrationBackup(db, backupsDir, info, time)
         if (!backup.ok) throw new StartupError('backup-failed', backup.error)
+        pruneBackups(backupsDir, time)
       }
     })
   } catch (error) {

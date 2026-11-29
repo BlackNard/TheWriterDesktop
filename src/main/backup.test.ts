@@ -483,7 +483,6 @@ const foreignNames = [
 describe('pruneBackups', () => {
   it.each<[string, number, (index: number) => string]>([
     ['daily', 7, daily],
-    ['pre-migration', 5, (index) => stamped('premigrate-v1-to-v2', index)],
     ['manual', 10, (index) => stamped('manual', index)]
   ])('keeps the newest %s backups', (_kind, keep, name) => {
     const all = range(keep + 2).map(name)
@@ -497,7 +496,7 @@ describe('pruneBackups', () => {
   it('counts each kind separately', () => {
     const all = [
       ...range(7).map(daily),
-      ...range(5).map((index) => stamped('premigrate-v1-to-v2', index)),
+      ...range(2).map((index) => stamped('premigrate-v1-to-v2', index)),
       ...range(10).map((index) => stamped('manual', index))
     ]
     for (const entry of all) put(entry)
@@ -507,13 +506,26 @@ describe('pruneBackups', () => {
     expect(names()).toEqual([...all].sort())
   })
 
-  it('orders pre-migration backups by time and not by version', () => {
-    const newest = range(5).map((index) => stamped('premigrate-v2-to-v3', index + 10))
-    for (const entry of [...newest, stamped('premigrate-v9-to-v10', 1)]) put(entry)
+  it('keeps the oldest and newest pre-migration backup of each starting version', () => {
+    const first = range(7).map((index) => stamped('premigrate-v1-to-v2', index))
+    const second = range(3).map((index) => stamped('premigrate-v1-to-v3', index + 20))
+    const other = [stamped('premigrate-v2-to-v3', 40)]
+    for (const entry of [...first, ...second, ...other]) put(entry)
 
     pruneBackups(backups, AFTER_ALL)
 
-    expect(names()).toEqual(newest)
+    expect(names()).toEqual([first[0], second[2], ...other].sort())
+  })
+
+  it('keeps pre-migration backups for the five highest starting versions', () => {
+    const all = [2, 3, 4, 5, 6, 10].map((version) =>
+      stamped(`premigrate-v${version}-to-v11`, 20 - version)
+    )
+    for (const entry of all) put(entry)
+
+    pruneBackups(backups, AFTER_ALL)
+
+    expect(names()).toEqual(all.slice(1).sort())
   })
 
   it('keeps the backups just created when future-dated files could fill the quota', async () => {
