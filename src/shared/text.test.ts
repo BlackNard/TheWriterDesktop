@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import { countWords, foldForSearch, plainText, searchTerms } from './text'
+import type { DocMark, DocNode } from './types'
+
+const paragraph = (...content: DocNode[]): DocNode => ({ type: 'paragraph', content })
+const text = (value: string, marks?: DocMark[]): DocNode => ({ type: 'text', text: value, marks })
+const doc = (...content: DocNode[]): DocNode => ({ type: 'doc', content })
+
+describe('plainText', () => {
+  it('is empty for an empty document or no document', () => {
+    expect(plainText(null)).toBe('')
+    expect(plainText({ type: 'doc' })).toBe('')
+    expect(plainText(doc({ type: 'paragraph' }))).toBe('')
+  })
+
+  it('joins the pieces of one paragraph without adding spaces', () => {
+    expect(plainText(doc(paragraph(text('Hel'), text('lo', [{ type: 'bold' }]))))).toBe('Hello')
+  })
+
+  it('puts each block and each hard break on its own line', () => {
+    const value = doc(
+      { type: 'heading', content: [text('Title')] },
+      paragraph(text('one'), { type: 'hardBreak' }, text('two')),
+      {
+        type: 'bulletList',
+        content: [
+          { type: 'listItem', content: [paragraph(text('first'))] },
+          { type: 'listItem', content: [paragraph(text('second'))] }
+        ]
+      }
+    )
+    expect(plainText(value)).toBe('Title\none\ntwo\nfirst\nsecond')
+  })
+
+  it('skips empty blocks', () => {
+    expect(plainText(doc(paragraph(text('a')), { type: 'paragraph' }, paragraph(text('b'))))).toBe('a\nb')
+  })
+})
+
+describe('countWords', () => {
+  it.each<[string, number]>([
+    ['', 0],
+    ['   ', 0],
+    ['one', 1],
+    [' one  two\nthree\t', 3],
+    ["don't stop well-known", 3],
+    ['wait — what', 2],
+    ['wait—what', 2],
+    ['... , !', 0],
+    ['chapter 12', 2],
+    ['قَالَ الكاتبُ، ثمّ سكت.', 4],
+    ['hello 😀', 1]
+  ])('counts %j as %i', (value, expected) => {
+    expect(countWords(value)).toBe(expected)
+  })
+})
+
+describe('foldForSearch', () => {
+  it('ignores case and Latin accents', () => {
+    expect(foldForSearch('Café NAÏVE')).toBe('cafe naive')
+  })
+
+  it('ignores Arabic vowel marks and the elongation stroke', () => {
+    expect(foldForSearch('مُحَمَّدٌ كتـــاب')).toBe('محمد كتاب')
+  })
+
+  it('treats the forms of alef, hamza carriers and final yeh alike', () => {
+    expect(foldForSearch('أحمد إلى آخر')).toBe(foldForSearch('احمد الي اخر'))
+  })
+})
+
+describe('folding what pasted and Arabic text carries', () => {
+  it('ignores invisible characters inside words', () => {
+    expect(foldForSearch('ex­ample a‏b؜c⁠d﻿ ك‍ت')).toBe(
+      'example abcd كت'
+    )
+  })
+
+  it('treats Arabic and Persian digits and the tied teh like their plain forms', () => {
+    expect(foldForSearch('١٢ ۳۴')).toBe('12 34')
+    expect(foldForSearch('مدرسة')).toBe('مدرسه')
+  })
+})
+
+describe('searchTerms', () => {
+  it('splits a query into folded words and drops punctuation', () => {
+    expect(searchTerms('  "Café" AND  أحمد* ')).toEqual(['cafe', 'and', 'احمد'])
+    expect(searchTerms('— ""')).toEqual([])
+  })
+})

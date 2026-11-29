@@ -101,3 +101,70 @@ export interface BackupInfo {
   createdAt: string
   sizeBytes: number
 }
+
+export interface DocMark {
+  type: string
+  attrs?: Record<string, unknown>
+}
+
+export interface DocNode {
+  type: string
+  attrs?: Record<string, unknown>
+  content?: DocNode[]
+  marks?: DocMark[]
+  text?: string
+}
+
+export type Direction = 'ltr' | 'rtl'
+
+export type ItemKind = 'manuscript' | 'note' | 'entity'
+
+export type ManuscriptType = 'part' | 'chapter' | 'scene'
+
+export type ManuscriptStatus = 'draft' | 'in_progress' | 'revision' | 'final'
+
+export interface ManuscriptFields {
+  status: ManuscriptStatus
+  synopsis: string
+  purpose: string
+  emotionalGoal: string
+}
+
+export interface ManuscriptItem extends ManuscriptFields {
+  id: string
+  projectId: string
+  typeKey: ManuscriptType
+  parentId: string | null
+  position: number
+  title: string
+  direction: Direction
+  wordCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ManuscriptDocument extends ManuscriptItem {
+  body: DocNode | null
+}
+
+export type ManuscriptPatch = Partial<ManuscriptFields & { title: string; direction: Direction }>
+
+export interface NewManuscriptItem {
+  typeKey: ManuscriptType
+  parentId: string | null
+  title: string
+}
+
+export interface SavedBody {
+  wordCount: number
+  updatedAt: string
+}
+
+export type LinkKind = 'mention' | 'relation'
+
+export interface ItemLink {
+  sourceId: string
+  targetId: string
+  kind: LinkKind
+  label: string
+}

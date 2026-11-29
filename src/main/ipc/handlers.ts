@@ -2,7 +2,9 @@ import { CHANNELS, INTERNAL_ERROR_MESSAGE, type Channel, type IpcResult } from '
 import type { AppSettings, BackupInfo, BackupResult } from '@shared/types'
 import { isRecord, ValidationError } from '@shared/validation'
 import type { SettingsRepo } from '../repos/settingsRepo'
+import type { ConnectionsService } from '../services/connectionsService'
 import { NotFoundError } from '../services/errors'
+import type { ManuscriptService } from '../services/manuscriptService'
 import type { ProjectService } from '../services/projectService'
 import type { WorkspaceService } from '../services/workspaceService'
 
@@ -12,6 +14,8 @@ export interface HandlerDeps {
   projects: ProjectService
   workspace: WorkspaceService
   settings: SettingsRepo
+  manuscript: ManuscriptService
+  connections: ConnectionsService
   backups: {
     runNow(): Promise<BackupResult>
     list(): BackupInfo[]
@@ -63,7 +67,7 @@ function handling(report: Report) {
 }
 
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
-  const { projects, workspace, settings, backups, warnings } = deps
+  const { projects, workspace, settings, manuscript, connections, backups, warnings } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -74,6 +78,7 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   }
   const projectId = (value: unknown) => requireText(value, 'Project id')
   const templateId = (value: unknown) => requireText(value, 'Template id')
+  const itemId = (value: unknown) => requireText(value, 'Item id')
   return {
     [CHANNELS.projectsList]: handler(() => projects.list()),
     [CHANNELS.projectsGet]: handler((id) => projects.get(projectId(id))),
@@ -103,6 +108,24 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.backupsRunNow]: handler(runBackup),
     [CHANNELS.backupsList]: handler(() => backups.list()),
     [CHANNELS.backupsOpenFolder]: handler(() => backups.openFolder()),
-    [CHANNELS.startupWarnings]: handler(() => warnings())
+    [CHANNELS.startupWarnings]: handler(() => warnings()),
+    [CHANNELS.manuscriptList]: handler((id) => manuscript.list(projectId(id))),
+    [CHANNELS.manuscriptGet]: handler((id) => manuscript.get(itemId(id))),
+    [CHANNELS.manuscriptCreate]: handler((id, input) => manuscript.create(projectId(id), input)),
+    [CHANNELS.manuscriptUpdate]: handler((id, patch) => manuscript.update(itemId(id), patch)),
+    [CHANNELS.manuscriptMove]: handler((id, parentId, index) =>
+      manuscript.move(itemId(id), parentId, index)
+    ),
+    [CHANNELS.manuscriptDelete]: handler((id) => manuscript.delete(itemId(id))),
+    [CHANNELS.manuscriptSaveBody]: handler((id, body) => manuscript.saveBody(itemId(id), body)),
+    [CHANNELS.connectionsTags]: handler((id) => connections.tags(itemId(id))),
+    [CHANNELS.connectionsSetTags]: handler((id, tags) => connections.setTags(itemId(id), tags)),
+    [CHANNELS.connectionsLinks]: handler((id) => connections.links(itemId(id))),
+    [CHANNELS.connectionsLink]: handler((source, target, label) =>
+      connections.link(itemId(source), itemId(target), label)
+    ),
+    [CHANNELS.connectionsUnlink]: handler((source, target, label) =>
+      connections.unlink(itemId(source), itemId(target), label)
+    )
   }
 }

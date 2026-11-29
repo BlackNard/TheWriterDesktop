@@ -42,6 +42,22 @@ const bridge: Bridge<WriterApi> = {
   },
   startup: {
     warnings: invoking(CHANNELS.startupWarnings)
+  },
+  manuscript: {
+    list: invoking(CHANNELS.manuscriptList),
+    get: invoking(CHANNELS.manuscriptGet),
+    create: invoking(CHANNELS.manuscriptCreate),
+    update: invoking(CHANNELS.manuscriptUpdate),
+    move: invoking(CHANNELS.manuscriptMove),
+    delete: invoking(CHANNELS.manuscriptDelete),
+    saveBody: invoking(CHANNELS.manuscriptSaveBody)
+  },
+  connections: {
+    tags: invoking(CHANNELS.connectionsTags),
+    setTags: invoking(CHANNELS.connectionsSetTags),
+    links: invoking(CHANNELS.connectionsLinks),
+    link: invoking(CHANNELS.connectionsLink),
+    unlink: invoking(CHANNELS.connectionsUnlink)
   }
 }
 

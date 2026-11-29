@@ -10,8 +10,29 @@ import { MIGRATIONS } from './db/migrations'
 
 const FIXTURE = readFileSync(join(__dirname, 'db/fixtures/schema-1.sql'), 'utf8')
 const PROJECT = '11111111-1111-4111-8111-111111111111'
+const SCHEMA_2 = readFileSync(join(__dirname, 'db/fixtures/schema-2.sql'), 'utf8')
 const NEXT = MIGRATIONS.length + 1
 const CHILD_TABLES = ['entity_types', 'workspaces']
+
+function shape(all: (sql: string) => unknown[]) {
+  const tables = all("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name") as { name: string }[]
+  return {
+    tables: tables.map(({ name }) => [
+      name,
+      all(`PRAGMA table_info(${name})`),
+      all(`PRAGMA foreign_key_list(${name})`)
+    ]),
+    others: (
+      all('SELECT type, name, sql FROM sqlite_schema ORDER BY name') as {
+        type: string
+        name: string
+        sql: string | null
+      }[]
+    )
+      .filter((entry) => entry.name !== 'schema_migrations')
+      .map((entry) => [entry.type, entry.name, entry.sql?.replace(/[\s"]+/g, ' ') ?? null])
+  }
+}
 
 const rebuildProjects: Migration = {
   version: NEXT,
@@ -97,10 +118,16 @@ describe('upgrading a schema 1 library', () => {
     expect(services.settings.get().language).toBe('ar')
   })
 
+  it('accepts writing for an existing project afterwards', async () => {
+    const { db, services } = await upgraded()
+    const { id } = services.manuscript.create(PROJECT, { typeKey: 'chapter', parentId: null, title: 'الفصل' })
+    expect(services.manuscript.get(id)).toMatchObject({ title: 'الفصل', direction: 'rtl' })
+    services.projects.delete(PROJECT)
+    expect(count(db, 'items')).toBe(0)
+    expect(count(db, 'items_fts')).toBe(0)
+  })
+
   it('matches the schema that migration 1 creates', async () => {
-    const shape = (all: (sql: string) => unknown[]) =>
-      (all("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name") as { name: string }[])
-        .map(({ name }) => [name, all(`PRAGMA table_info(${name})`), all(`PRAGMA foreign_key_list(${name})`)])
     const frozen = new DatabaseSync(':memory:')
     frozen.exec(FIXTURE)
     const fresh = openDatabase(join(folder, 'fresh.db'))
@@ -174,6 +201,46 @@ describe('upgrading a schema 1 library', () => {
     await upgraded([...MIGRATIONS, rebuildProjects])
     expect(premigrate()).toHaveLength(2)
     expect(premigrate()).toContain(original)
+  })
+})
+
+describe('the frozen schema 2 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_2)
+    db.close()
+  })
+
+  it('opens with its writing, links, tags and search index', async () => {
+    const { db, services } = await upgraded()
+    expectOriginalData(db)
+    const items = services.manuscript.list(PROJECT)
+    expect(items.map((item) => [item.typeKey, item.title])).toEqual([
+      ['part', 'الجزء الأول'],
+      ['chapter', 'Arrival'],
+      ['scene', 'المشهد']
+    ])
+    expect(services.manuscript.get(items[1].id)).toMatchObject({
+      synopsis: 'She arrives',
+      status: 'revision',
+      wordCount: 3
+    })
+    expect(count(db, 'item_links')).toBe(1)
+    expect(count(db, 'item_tags')).toBe(1)
+    expect(
+      db.get<{ n: number }>("SELECT count(*) AS n FROM items_fts WHERE items_fts MATCH 'harbour'")!.n
+    ).toBe(1)
+  })
+
+  it('matches the schema that migrations 1 and 2 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_2)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 2))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
   })
 })
 
