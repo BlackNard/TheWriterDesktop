@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
-$forbidden = '(^|/)(node_modules|dist|out|artifacts)/|\.(db|db-wal|db-shm|sqlite|exe|msi|pfx|p12|pem|key)$|(^|/)\.env(\.|$)'
+$forbidden = '(^|/)(node_modules|dist|out|outputs|artifacts)/|\.(db|db-wal|db-shm|sqlite|exe|msi|pfx|p12|pem|key)$|(^|/)\.env(\.|$)'
 $secrets = 'gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
 
 $paths = @(git -C $root -c core.quotepath=off log HEAD --name-only --pretty=format: | Where-Object { $_ } | Sort-Object -Unique)
