@@ -40,12 +40,14 @@ export function Outline({ items }: { items: ManuscriptItem[] }) {
   const [announcement, setAnnouncement] = useState('')
   const [refocus, setRefocus] = useState<{ id: string } | null>(null)
   const tree = useRef<HTMLUListElement>(null)
+  const newChapter = useRef<HTMLButtonElement>(null)
   const selected = items.find((item) => item.id === selection?.id)
 
   useEffect(() => {
     if (!refocus) return
     const selector = `[data-node="${refocus.id}"] .node-title`
-    tree.current?.querySelector<HTMLElement>(selector)?.focus()
+    const row = tree.current?.querySelector<HTMLElement>(selector)
+    ;(row ?? newChapter.current)?.focus()
   }, [refocus])
 
   async function moveTo(id: string, place: Place) {
@@ -102,7 +104,12 @@ export function Outline({ items }: { items: ManuscriptItem[] }) {
             <button type="button" onClick={() => addTop('part')}>
               {t('manuscript.newPart')}
             </button>
-            <button type="button" className="primary" onClick={() => addTop('chapter')}>
+            <button
+              ref={newChapter}
+              type="button"
+              className="primary"
+              onClick={() => addTop('chapter')}
+            >
               {t('manuscript.newChapter')}
             </button>
           </div>
@@ -141,7 +148,10 @@ export function Outline({ items }: { items: ManuscriptItem[] }) {
           items={items}
           focusTitle={selection?.fresh ?? false}
           onMove={(id, place) => void moveTo(id, place).catch(ignore)}
-          onClose={() => setSelection(null)}
+          onClose={() => {
+            setSelection(null)
+            setRefocus({ id: selected.id })
+          }}
         />
       )}
     </div>

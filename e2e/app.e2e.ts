@@ -359,6 +359,29 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     )
   })
 
+  await test.step('only the outline scrolls, never the whole window', async () => {
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await expect(row(page, 'Chapter 4')).toBeVisible()
+    const overflow = () =>
+      page.evaluate(() => {
+        const main = document.querySelector('.workspace-main')!
+        return {
+          outline: main.scrollHeight > main.clientHeight,
+          window: [document.documentElement, document.getElementById('root')!].map(
+            (element) => element.scrollHeight - element.clientHeight
+          )
+        }
+      })
+    await expect.poll(overflow).toEqual({ outline: true, window: [0, 0] })
+    for (const name of ['Chapter 4', 'Chapter 3']) {
+      await row(page, name).click()
+      await page.getByRole('button', { name: 'Delete', exact: true }).click()
+      await page.getByRole('button', { name: 'Delete permanently' }).click()
+      await expect(row(page, name)).toHaveCount(0)
+    }
+  })
+
   await verifyAndClose(first)
 
   const second = await launch()

@@ -172,6 +172,20 @@ describe('details', () => {
     expect(field(m.title)).toHaveValue('')
   })
 
+  it('gives the focus back to the row, or to New chapter after deleting', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(row('A'))
+    await user.click(within(details()).getByRole('button', { name: m.closeDetails }))
+    await waitFor(() => expect(row('A')).toHaveFocus())
+    await user.click(row('A'))
+    await user.click(within(details()).getByRole('button', { name: m.delete }))
+    await user.click(screen.getByRole('button', { name: m.deleteConfirm }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: m.newChapter })).toHaveFocus()
+    )
+  })
+
   it('moves an item into another container', async () => {
     await seed('part', 'P')
     const id = await seed('chapter', 'A')

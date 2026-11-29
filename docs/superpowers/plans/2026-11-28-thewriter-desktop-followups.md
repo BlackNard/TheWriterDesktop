@@ -19,6 +19,9 @@
 - `THEWRITER_HEADLESS` is honoured by packaged builds; a headless second launch can focus a visible first instance.
 - Electron fuses are at defaults; there is no app icon; the installer is unsigned.
 - Workspace changes do not update a project's "last updated" order.
+- Find in the editor matches Arabic vowel marks and the elongation stroke exactly; ignoring them needs an offset map.
+- Search folding does not join a word written with the Arabic article to the word without it; decide with the search screen.
+- Windows logoff or shutdown is not handled, so the last moments of typing may be lost.
 - Focus can drop after dialog failures and after Add, Remove or move; dialogs lack `aria-describedby`; no Settings link inside a workspace; narrow windows squeeze the main area; stale or silent save-failure notices.
 - Label trimming differs between module and group names; Arabic digits are inconsistent; Arabic wording needs a native review.
 - Successful backup results expose full file paths to the renderer.

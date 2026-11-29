@@ -112,6 +112,57 @@ describe('find and replace', () => {
     )
   })
 
+  it('returns to the text after Replace all, ready to undo', async () => {
+    const { user, editor } = await open()
+    await user.click(press(e.findAndReplace))
+    await user.type(find(), 'sea')
+    await user.click(press(e.replaceAll))
+    await waitFor(() => expect(editor.view.dom).toHaveFocus())
+  })
+
+  it('starts at the match after the caret and leaves the caret on it when closed', async () => {
+    const { user, editor } = await open()
+    act(() => {
+      editor.commands.setTextSelection(14)
+    })
+    await user.keyboard('{Control>}f{/Control}')
+    await user.type(find(), 'sea')
+    expect(count()).toBe('3 / 3')
+    await user.keyboard('{Escape}')
+    const { from, to } = editor.state.selection
+    expect(editor.state.doc.textBetween(from, to)).toBe('sea')
+    expect(from).toBeGreaterThan(14)
+  })
+
+  it('does not open behind a dialog', async () => {
+    const { user } = await open()
+    const dialog = document.body.appendChild(document.createElement('div'))
+    dialog.setAttribute('role', 'dialog')
+    await user.keyboard('{Control>}f{/Control}')
+    expect(panel()).not.toBeInTheDocument()
+    dialog.remove()
+  })
+
+  it('keeps the tools, the panel and the way out together above the text', async () => {
+    const { user, editor } = await open()
+    await user.click(press(e.focusMode))
+    await user.keyboard('{Control>}f{/Control}')
+    const tools = editor.view.dom.closest('.writing')!.querySelector('.writing-tools')!
+    expect(tools).toContainElement(panel())
+    expect(tools).toContainElement(press(e.leaveFocusMode))
+    await user.click(press(e.leaveFocusMode))
+    await waitFor(() => expect(editor.view.dom).toHaveFocus())
+    expect(tools).toContainElement(screen.getByRole('toolbar', { name: e.formatting }))
+  })
+
+  it('shows alignment icons that match the direction of the text', async () => {
+    await open()
+    const icon = () => press(e.format.start).querySelector('svg')!.getAttribute('class')
+    expect(icon()).toContain('align-start')
+    await act(() => useManuscriptStore.getState().update(first, { direction: 'rtl' }))
+    expect(icon()).toContain('align-end')
+  })
+
   it('starts from the selected word', async () => {
     const { user, editor } = await open()
     act(() => {
@@ -153,6 +204,56 @@ describe('typewriter mode', () => {
       editor.commands.setTextSelection(2)
     })
     expect(scroll).not.toHaveBeenCalled()
+  })
+
+  it('does not move the text while the mouse is selecting', async () => {
+    const { user, editor } = await open()
+    const scroll = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    vi.spyOn(editor.view, 'coordsAtPos').mockReturnValue({ top: 600, bottom: 620, left: 0, right: 0 })
+    await user.click(press(e.typewriter))
+    scroll.mockClear()
+    vi.useFakeTimers()
+    try {
+      fireEvent.mouseDown(editor.view.dom)
+      act(() => {
+        editor.commands.setTextSelection(4)
+      })
+      fireEvent.mouseUp(document)
+      act(() => {
+        vi.advanceTimersByTime(200)
+      })
+      fireEvent.mouseDown(editor.view.dom)
+      act(() => {
+        editor.commands.setTextSelection({ from: 1, to: 4 })
+      })
+      fireEvent.mouseUp(document)
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+      expect(scroll).not.toHaveBeenCalled()
+      fireEvent.mouseDown(editor.view.dom)
+      act(() => {
+        editor.commands.setTextSelection(6)
+      })
+      expect(scroll).not.toHaveBeenCalled()
+      fireEvent.mouseUp(document)
+      act(() => {
+        vi.advanceTimersByTime(500)
+      })
+      expect(scroll).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('leaves the caret in the text when switched on', async () => {
+    const { user, editor } = await open()
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    act(() => {
+      editor.view.dom.focus()
+    })
+    await user.click(press(e.typewriter))
+    expect(editor.view.dom).toHaveFocus()
   })
 
   it('stays on in the next chapter', async () => {

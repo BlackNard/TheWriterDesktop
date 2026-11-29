@@ -112,5 +112,5 @@ const ICONS: Record<string, LucideIcon> = {
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const Drawing = Object.hasOwn(ICONS, name) ? ICONS[name] : CircleQuestionMark
-  return <Drawing size={size} aria-hidden="true" focusable="false" />
+  return <Drawing size={size} className={`icon-${name}`} aria-hidden="true" focusable="false" />
 }

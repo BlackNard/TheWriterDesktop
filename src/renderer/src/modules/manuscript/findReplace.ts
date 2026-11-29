@@ -22,7 +22,7 @@ export interface MatchState extends Search {
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     findReplace: {
-      setSearch(search: Search): ReturnType
+      setSearch(search: Search & { after?: number }): ReturnType
       findNext(): ReturnType
       findPrevious(): ReturnType
       replaceCurrent(replacement: string): ReturnType
@@ -44,6 +44,10 @@ export function matchState(state: EditorState): MatchState {
   return key.getState(state) ?? EMPTY
 }
 
+function plainSpaces(text: string): string {
+  return text.replace(/\u00a0/g, ' ')
+}
+
 function lower(text: string): string {
   let folded = ''
   for (const character of text) {
@@ -55,12 +59,13 @@ function lower(text: string): string {
 
 function findMatches(doc: DocumentNode, { term, caseSensitive }: Search): Match[] {
   if (!term) return []
-  const needle = caseSensitive ? term : lower(term)
+  const fold = (value: string) => plainSpaces(caseSensitive ? value : lower(value))
+  const needle = fold(term)
   const matches: Match[] = []
   doc.descendants((node, position) => {
     if (!node.isTextblock) return true
     const text = node.textBetween(0, node.content.size, '', BREAK)
-    const haystack = caseSensitive ? text : lower(text)
+    const haystack = fold(text)
     let index = haystack.indexOf(needle)
     while (index !== -1) {
       const from = position + 1 + index

@@ -2,7 +2,7 @@ import { countWords, plainText } from '@shared/text'
 import type { Direction, DocNode, ManuscriptItem } from '@shared/types'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getApi } from '../../api'
 import { Icon } from '../../components/Icon'
@@ -12,6 +12,7 @@ import { useWritingModes } from '../../state/writingModes'
 import { bodyKey } from './ChapterEditor'
 import { editorExtensions } from './editorExtensions'
 import { FindPanel } from './FindPanel'
+import { matchState } from './findReplace'
 import { FormatToolbar } from './FormatToolbar'
 import { useTypewriter } from './useTypewriter'
 import { cleanPastedHtml } from './pastedHtml'
@@ -97,15 +98,25 @@ export function WritingSurface(props: {
 
   useTypewriter(editor, typewriter)
 
+  const closeFind = useCallback(() => {
+    const { matches, current } = matchState(editor.state)
+    setFindRequest(0)
+    if (matches[current]) editor.commands.setTextSelection(matches[current])
+    editor.commands.focus()
+  }, [editor])
+
+  function leaveFocus() {
+    setFocus(false)
+    editor.commands.focus()
+  }
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing) return
       if (event.key === 'Escape') {
         if (document.querySelector('[role="dialog"]')) return
-        if (finding) {
-          setFindRequest(0)
-          editor.commands.focus()
-        } else setFocus(false)
+        if (finding) closeFind()
+        else setFocus(false)
         return
       }
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return
@@ -113,13 +124,14 @@ export function WritingSurface(props: {
         event.preventDefault()
         void flushSave(key).catch(ignore)
       } else if (event.code === 'KeyF' || event.code === 'KeyH') {
+        if (document.querySelector('[role="dialog"]')) return
         event.preventDefault()
         setFindRequest((request) => request + 1)
       }
     }
     document.addEventListener('keydown', onKeyDown, true)
     return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [editor, key, finding, setFocus])
+  }, [editor, key, finding, setFocus, closeFind])
 
   useEffect(
     () => () => {
@@ -130,10 +142,6 @@ export function WritingSurface(props: {
 
   useEffect(() => () => setFocus(false), [setFocus])
 
-  function closeFind() {
-    setFindRequest(0)
-    editor.commands.focus()
-  }
 
   function enterFocus() {
     setFocus(true)
@@ -141,7 +149,14 @@ export function WritingSurface(props: {
   }
 
   const toggle = (name: string, icon: string, pressed: boolean | undefined, onClick: () => void) => (
-    <button type="button" aria-label={name} title={name} aria-pressed={pressed} onClick={onClick}>
+    <button
+      type="button"
+      aria-label={name}
+      title={name}
+      aria-pressed={pressed}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+    >
       <Icon name={icon} size={16} />
     </button>
   )
@@ -150,41 +165,43 @@ export function WritingSurface(props: {
   return (
     <section className={classes.filter(Boolean).join(' ')}>
       {!focus && props.header}
-      <div className="writing-bar" hidden={focus}>
-        <FormatToolbar editor={editor} />
-        <span className="format-group">
-          {toggle(t('editor.findAndReplace'), 'search', finding, () =>
-            finding ? closeFind() : setFindRequest(1)
-          )}
-          {toggle(t('editor.typewriter'), 'typewriter', typewriter, toggleTypewriter)}
-          {toggle(t('editor.focusMode'), 'focus', undefined, enterFocus)}
-        </span>
-        <span className="format-group" role="group" aria-label={t('editor.direction')}>
-          {DIRECTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-label={t(option.label)}
-              title={t(option.label)}
-              aria-pressed={direction === option.id}
-              onClick={() => void update(id, { direction: option.id }).catch(ignore)}
-            >
-              {option.text}
-            </button>
-          ))}
-        </span>
+      <div className="writing-tools">
+        <div className="writing-bar" hidden={focus}>
+          <FormatToolbar editor={editor} direction={direction} />
+          <span className="format-group">
+            {toggle(t('editor.findAndReplace'), 'search', finding, () =>
+              finding ? closeFind() : setFindRequest(1)
+            )}
+            {toggle(t('editor.typewriter'), 'typewriter', typewriter, toggleTypewriter)}
+            {toggle(t('editor.focusMode'), 'focus', undefined, enterFocus)}
+          </span>
+          <span className="format-group" role="group" aria-label={t('editor.direction')}>
+            {DIRECTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-label={t(option.label)}
+                title={t(option.label)}
+                aria-pressed={direction === option.id}
+                onClick={() => void update(id, { direction: option.id }).catch(ignore)}
+              >
+                {option.text}
+              </button>
+            ))}
+          </span>
+        </div>
+        {focus && (
+          <button type="button" className="leave-focus" onClick={leaveFocus}>
+            {t('editor.leaveFocusMode')}
+          </button>
+        )}
+        {finding && <FindPanel editor={editor} request={findRequest} onClose={closeFind} />}
+        {tooLarge && (
+          <p className="banner error" role="alert">
+            {t('editor.tooLarge')}
+          </p>
+        )}
       </div>
-      {tooLarge && (
-        <p className="banner error" role="alert">
-          {t('editor.tooLarge')}
-        </p>
-      )}
-      {focus && (
-        <button type="button" className="leave-focus" onClick={() => setFocus(false)}>
-          {t('editor.leaveFocusMode')}
-        </button>
-      )}
-      {finding && <FindPanel editor={editor} request={findRequest} onClose={closeFind} />}
       <div className="writing-page" dir={direction}>
         <EditorContent editor={editor} />
       </div>
