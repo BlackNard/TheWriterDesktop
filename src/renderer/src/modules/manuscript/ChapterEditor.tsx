@@ -1,8 +1,7 @@
 import { STATUSES } from '@shared/manuscript'
 import type { DocNode, ManuscriptItem, ManuscriptStatus } from '@shared/types'
-import { getSchema } from '@tiptap/core'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getApi } from '../../api'
@@ -11,7 +10,7 @@ import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
 import { flushSave, pendingValue } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
-import { editorExtensions } from './editorExtensions'
+import { readable } from './readable'
 import { useSavedField } from './useSavedField'
 import { WritingSurface } from './WritingSurface'
 
@@ -19,21 +18,12 @@ export const bodyKey = (id: string) => `body:${id}`
 
 type Loaded = { body: DocNode | null } | { failure: string } | null
 
-function readable(body: DocNode | null): boolean {
-  if (!body) return true
-  try {
-    getSchema(editorExtensions(() => '')).nodeFromJSON(body).check()
-    return true
-  } catch {
-    return false
-  }
-}
-
 async function loadBody(id: string): Promise<DocNode | null> {
   await flushSave(bodyKey(id)).catch(() => undefined)
   const stored = await getApi().manuscript.get(id)
   const unsaved = pendingValue<DocumentNode>(bodyKey(id))
-  return unsaved ? (unsaved.toJSON() as DocNode) : stored.body
+  const body = unsaved ? (unsaved.toJSON() as DocNode) : stored.body
+  return body?.content ? body : null
 }
 
 function Header(props: {
@@ -116,9 +106,14 @@ export function ChapterEditor(props: {
     void load()
   }, [load])
 
+  const opens = useMemo(
+    () => loaded !== null && 'body' in loaded && readable(loaded.body),
+    [loaded]
+  )
+
   const header = <Header item={props.item} previous={props.previous} next={props.next} />
 
-  if (loaded && 'body' in loaded && readable(loaded.body)) {
+  if (opens && loaded && 'body' in loaded) {
     return <WritingSurface item={props.item} body={loaded.body} header={header} />
   }
 

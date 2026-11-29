@@ -58,6 +58,31 @@ describe('cleanPastedHtml', () => {
     expect(holder.querySelectorAll('p')[1]).not.toHaveAttribute('data-align')
   })
 
+  it.each(['pre', 'pre-wrap', 'break-spaces'])(
+    'keeps line breaks, tabs and runs of spaces under white-space %s',
+    (mode) => {
+      const holder = cleaned(
+        '<p><span style="white-space:' + mode + '"> First line\nSecond  line\tx</span></p>'
+      )
+      expect(holder.querySelectorAll('br')).toHaveLength(1)
+      expect(holder.textContent).toBe(
+        '\u00a0First lineSecond\u00a0 line\u00a0\u00a0\u00a0\u00a0x'
+      )
+    }
+  )
+
+  it('keeps only the line breaks under white-space pre-line', () => {
+    const holder = cleaned('<div style="white-space: pre-line">a\nb  c</div>')
+    expect(holder.querySelectorAll('br')).toHaveLength(1)
+    expect(holder.textContent).toBe('ab  c')
+  })
+
+  it('does not take text that mentions a style sheet for one', () => {
+    expect(cleaned('<p title="<style">a</p><p>b</p>').textContent).toBe('ab')
+    expect(cleaned('<!-- <style --><p>a</p><p>b</p>').textContent).toBe('ab')
+    expect(cleaned('<style-x>a</style-x><p>b</p>').textContent).toBe('ab')
+  })
+
   it('keeps the marker the editor uses for its own copies', () => {
     const holder = cleaned('<p data-pm-slice="1 1 []" data-align="end">x</p>')
     expect(holder.querySelector('p')).toHaveAttribute('data-pm-slice', '1 1 []')

@@ -292,6 +292,7 @@
       "center": "Center",
       "end": "Align to end",
       "justify": "Justify"
-    }
+    },
+    "tooLarge": "That is more than one chapter or scene can hold, so it was not added."
   }
 }

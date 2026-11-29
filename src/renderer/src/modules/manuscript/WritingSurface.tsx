@@ -2,7 +2,7 @@ import { countWords, plainText } from '@shared/text'
 import type { Direction, DocNode, ManuscriptItem } from '@shared/types'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getApi } from '../../api'
 import { flushSave, queueSave, useSaveStatus } from '../../state/autosave'
@@ -49,7 +49,11 @@ export function WritingSurface(props: {
   const { id, title, direction } = props.item
   const key = bodyKey(id)
   const update = useManuscriptStore((state) => state.update)
-  const extensions = useMemo(() => editorExtensions(() => i18n.t('editor.placeholder')), [i18n])
+  const [tooLarge, setTooLarge] = useState(false)
+  const extensions = useMemo(
+    () => editorExtensions(() => i18n.t('editor.placeholder'), setTooLarge),
+    [i18n]
+  )
   const label = t('editor.text', { name: title })
 
   const editor = useEditor({
@@ -117,6 +121,11 @@ export function WritingSurface(props: {
           ))}
         </span>
       </div>
+      {tooLarge && (
+        <p className="banner error" role="alert">
+          {t('editor.tooLarge')}
+        </p>
+      )}
       <div className="writing-page" dir={direction}>
         <EditorContent editor={editor} />
       </div>

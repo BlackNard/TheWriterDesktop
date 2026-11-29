@@ -92,6 +92,44 @@ describe('opening a chapter', () => {
     expect(api.manuscript.saveBody).not.toHaveBeenCalled()
   })
 
+  it.each<[string, DocNode]>([
+    ['a paragraph setting', { type: 'doc', content: [{ type: 'paragraph', attrs: { indent: 2 } }] }],
+    [
+      'a formatting setting',
+      {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'x', marks: [{ type: 'bold', attrs: { shade: 1 } }] }]
+          }
+        ]
+      }
+    ]
+  ])('does not open text carrying %s it would drop', async (_name, body) => {
+    await api.manuscript.saveBody(first, body)
+    openWorkspace(api, `/project/p1/manuscript/${first}`)
+    expect(await screen.findByRole('alert')).toHaveTextContent(e.unreadable)
+  })
+
+  it('opens an empty document', async () => {
+    await api.manuscript.saveBody(first, { type: 'doc' })
+    const { editor } = await open()
+    expect(editor.getText()).toBe('')
+  })
+
+  it('refuses to add more than can be saved, and says so', async () => {
+    const { editor } = await open()
+    act(() => {
+      editor.commands.insertContent('a'.repeat(10_000_001))
+    })
+    expect(editor.getText()).toBe('Once upon a time')
+    expect(screen.getByRole('alert')).toHaveTextContent(e.tooLarge)
+    await type(editor, ' still')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(editor.getText()).toBe('Once upon a time still')
+  })
+
   it('says when the text cannot be loaded and tries again', async () => {
     api.manuscript.get.mockRejectedValueOnce(new WriterError('internal', 'disk'))
     const user = openWorkspace(api, `/project/p1/manuscript/${first}`)

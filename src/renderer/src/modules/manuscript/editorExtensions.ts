@@ -1,6 +1,7 @@
 import { Extension, type Extensions } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import { StarterKit } from '@tiptap/starter-kit'
+import { SizeLimit } from './sizeLimit'
 
 export const ALIGNMENTS = ['start', 'center', 'end', 'justify'] as const
 
@@ -49,10 +50,14 @@ const Align = Extension.create({
   }
 })
 
-export function editorExtensions(placeholder: () => string): Extensions {
+export function editorExtensions(
+  placeholder: () => string,
+  onLimit: (refused: boolean) => void = () => undefined
+): Extensions {
   return [
     StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } }),
     Placeholder.configure({ placeholder }),
-    Align
+    Align,
+    SizeLimit.configure({ onLimit })
   ]
 }
