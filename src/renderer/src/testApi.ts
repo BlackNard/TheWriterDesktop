@@ -90,6 +90,22 @@ export function fakeApi(projects: Project[] = []) {
       list: vi.fn<WriterApi['backups']['list']>(async () => []),
       openFolder: vi.fn<WriterApi['backups']['openFolder']>(async () => {})
     },
-    startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) }
+    startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
+    manuscript: {
+      list: unused(),
+      get: unused(),
+      create: unused(),
+      update: unused(),
+      move: unused(),
+      delete: unused(),
+      saveBody: unused()
+    },
+    connections: {
+      tags: unused(),
+      setTags: unused(),
+      links: unused(),
+      link: unused(),
+      unlink: unused()
+    }
   } satisfies WriterApi
 }

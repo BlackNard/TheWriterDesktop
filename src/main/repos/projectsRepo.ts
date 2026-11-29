@@ -35,6 +35,10 @@ export class ProjectsRepo {
     )
   }
 
+  touch(id: string, updatedAt: string): void {
+    this.db.run('UPDATE projects SET updated_at = ? WHERE id = ?', updatedAt, id)
+  }
+
   rename(id: string, title: string, updatedAt: string): boolean {
     const { changes } = this.db.run(
       'UPDATE projects SET title = ?, updated_at = ? WHERE id = ?',

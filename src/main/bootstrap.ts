@@ -7,6 +7,8 @@ import { currentVersion, NewerSchemaError, runMigrations, type Migration } from 
 import { MIGRATIONS } from './db/migrations'
 import { resolveDataPaths, type DataPaths } from './paths'
 import { DEFAULT_SETTINGS, SettingsRepo } from './repos/settingsRepo'
+import { ConnectionsService } from './services/connectionsService'
+import { ManuscriptService } from './services/manuscriptService'
 import { ProjectService } from './services/projectService'
 import { WorkspaceService } from './services/workspaceService'
 
@@ -21,6 +23,8 @@ export interface AppServices {
   projects: ProjectService
   workspace: WorkspaceService
   settings: SettingsRepo
+  manuscript: ManuscriptService
+  connections: ConnectionsService
 }
 
 export type BootstrapResult =
@@ -163,7 +167,9 @@ function buildServices(db: Db, locale = ''): AppServices {
   return {
     projects: new ProjectService(db, { settings }),
     workspace: new WorkspaceService(db),
-    settings
+    settings,
+    manuscript: new ManuscriptService(db),
+    connections: new ConnectionsService(db)
   }
 }
 
