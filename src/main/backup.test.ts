@@ -517,7 +517,7 @@ describe('pruneBackups', () => {
     expect(names()).toEqual([first[0], second[2], ...other].sort())
   })
 
-  it('keeps pre-migration backups for the five highest starting versions', () => {
+  it('keeps pre-migration backups for the five most recently backed up starting versions', () => {
     const all = [2, 3, 4, 5, 6, 10].map((version) =>
       stamped(`premigrate-v${version}-to-v11`, 20 - version)
     )
@@ -525,7 +525,19 @@ describe('pruneBackups', () => {
 
     pruneBackups(backups, AFTER_ALL)
 
-    expect(names()).toEqual(all.slice(1).sort())
+    expect(names()).toEqual(all.slice(0, 5).sort())
+  })
+
+  it('never prunes the copy just made for an older starting version', () => {
+    const earlier = [2, 3, 4, 5, 6].map((version) =>
+      stamped(`premigrate-v${version}-to-v7`, version)
+    )
+    const latest = stamped('premigrate-v1-to-v7', 30)
+    for (const entry of [...earlier, latest]) put(entry)
+
+    pruneBackups(backups, AFTER_ALL)
+
+    expect(names()).toEqual([latest, ...earlier.slice(1)].sort())
   })
 
   it('keeps the backups just created when future-dated files could fill the quota', async () => {

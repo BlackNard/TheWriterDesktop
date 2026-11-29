@@ -85,13 +85,9 @@ function surplusUpgradeCopies(newestFirst: BackupInfo[]): BackupInfo[] {
     byVersion.set(version, [...(byVersion.get(version) ?? []), backup])
   }
   const kept = new Set(
-    [...byVersion.keys()]
-      .sort((a, b) => b - a)
+    [...byVersion.values()]
       .slice(0, KEPT.premigrate)
-      .flatMap((version) => {
-        const copies = byVersion.get(version)!
-        return [copies[0], copies[copies.length - 1]]
-      })
+      .flatMap((copies) => [copies[0], copies[copies.length - 1]])
   )
   return newestFirst.filter((backup) => !kept.has(backup))
 }

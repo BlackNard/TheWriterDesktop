@@ -133,6 +133,28 @@ describe('upgrading a schema 1 library', () => {
     expectOriginalData(db)
   })
 
+  it('cancels a rebuild that leaves empty child tables pointing at a missing table', async () => {
+    const dangling: Migration = {
+      version: NEXT,
+      name: 'dangling',
+      up(db) {
+        db.exec(`
+          DELETE FROM entity_types;
+          DELETE FROM workspaces;
+          ALTER TABLE projects RENAME TO projects_old;
+          CREATE TABLE projects (id TEXT NOT NULL PRIMARY KEY);
+          INSERT INTO projects SELECT id FROM projects_old;
+          DROP TABLE projects_old;
+        `)
+      }
+    }
+    const result = await start([...MIGRATIONS, dangling])
+    expect(result).toMatchObject({ ok: false, kind: 'migration-failed' })
+    expect(result.ok ? '' : result.detail).toContain('projects_old')
+    const { db } = await upgraded()
+    expectOriginalData(db)
+  })
+
   it('keeps the old version when a later step fails after an earlier one succeeded', async () => {
     const result = await start([...MIGRATIONS, rebuildProjects, breaking])
     expect(result).toMatchObject({ ok: false, kind: 'migration-failed', detail: 'boom' })
@@ -171,8 +193,8 @@ describe('migration versions', () => {
     expect(currentVersion(db)).toBe(MIGRATIONS.length)
   })
 
-  it('accepts the shipped migrations in any order', () => {
-    expect(MIGRATIONS.map((migration) => migration.version).sort()).toEqual(
+  it('ships consecutive versions', () => {
+    expect(MIGRATIONS.map((migration) => migration.version)).toEqual(
       MIGRATIONS.map((_, index) => index + 1)
     )
   })

@@ -75,7 +75,22 @@ function applyAll(db: Db, pending: Migration[]): void {
   }
 }
 
+const MISSING_PARENTS = `
+  SELECT DISTINCT link."table" AS name
+  FROM sqlite_schema AS child
+  JOIN pragma_foreign_key_list(child.name) AS link
+  WHERE child.type = 'table'
+    AND NOT EXISTS (
+      SELECT 1 FROM sqlite_schema AS parent
+      WHERE parent.type = 'table' AND lower(parent.name) = lower(link."table")
+    )
+`
+
 function assertLinksIntact(db: Db): void {
+  const missing = db.all<{ name: string }>(MISSING_PARENTS).map((row) => row.name)
+  if (missing.length > 0) {
+    throw new Error(`The upgrade would leave links to missing tables: ${missing.join(', ')}`)
+  }
   const broken = db.all<{ table: string }>('PRAGMA foreign_key_check')
   if (broken.length === 0) return
   const tables = [...new Set(broken.map((row) => row.table))].join(', ')

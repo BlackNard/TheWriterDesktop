@@ -11,6 +11,8 @@
 
 ## Can wait
 
+- A failed upgrade can leave an older non-WAL library switched to WAL (data unaffected).
+- A broken link that existed before an upgrade blocks every upgrade, and the message gives no way forward.
 - Startup warnings are not logged and carry raw text; the daily backup runs only at startup; the damaged-library message gives no restore steps; startup detail lines are English.
 - Temporary backup files left by a crash are never deleted.
 - No permission request handler; window hardening is per window; `file:` `'self'` reach is unverified.
