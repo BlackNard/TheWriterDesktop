@@ -1,6 +1,7 @@
 import { Extension, type Extensions } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import { StarterKit } from '@tiptap/starter-kit'
+import { FindReplace } from './findReplace'
 import { SizeLimit } from './sizeLimit'
 
 export const ALIGNMENTS = ['start', 'center', 'end', 'justify'] as const
@@ -58,6 +59,7 @@ export function editorExtensions(
     StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } }),
     Placeholder.configure({ placeholder }),
     Align,
+    FindReplace,
     SizeLimit.configure({ onLimit })
   ]
 }

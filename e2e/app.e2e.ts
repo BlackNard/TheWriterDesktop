@@ -524,3 +524,83 @@ test('writes chapters and never loses text', async () => {
 
   await verifyAndClose(second)
 })
+
+test('finds, replaces and keeps the writer in view in both directions', async () => {
+  const session = await launch()
+  const { page } = session
+
+  await test.step('a long chapter is prepared', async () => {
+    await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('sea and Sea')
+    for (let line = 0; line < 40; line += 1) {
+      await page.keyboard.press('Enter')
+    }
+    await page.keyboard.type('the sea')
+  })
+
+  await test.step('replace one and replace all can be undone', async () => {
+    await page.keyboard.press('Control+f')
+    await page.getByRole('textbox', { name: 'Find', exact: true }).fill('sea')
+    await expect(page.getByTestId('find-count')).toHaveText('1 / 3')
+    await page.getByRole('textbox', { name: 'Replace with' }).fill('lake')
+    await page.getByRole('button', { name: 'Replace', exact: true }).click()
+    await expect(textBox(page, 'Chapter 1')).toContainText('lake and Sea')
+    await page.getByRole('button', { name: 'Replace all' }).click()
+    await expect(textBox(page, 'Chapter 1')).toContainText('the lake')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(textBox(page, 'Chapter 1')).toContainText('the sea')
+    await expect(textBox(page, 'Chapter 1')).toContainText('lake and Sea')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(textBox(page, 'Chapter 1')).toContainText('sea and Sea')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('search')).toHaveCount(0)
+  })
+
+  const caretOffset = () =>
+    page.evaluate(() => {
+      const range = window.getSelection()!.getRangeAt(0)
+      const node = range.startContainer
+      const element = node instanceof Element ? node : node.parentElement!
+      const box = element.getBoundingClientRect()
+      return Math.abs((box.top + box.bottom) / 2 - window.innerHeight / 2)
+    })
+
+  await test.step('typewriter mode keeps the line in the middle', async () => {
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.press('Control+End')
+    await page.getByRole('button', { name: 'Typewriter mode' }).click()
+    await textBox(page, 'Chapter 1').focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('middle')
+    await expect.poll(caretOffset).toBeLessThan(60)
+    await textBox(page, 'Chapter 1').locator('p').first().click()
+    await expect.poll(caretOffset).toBeLessThan(60)
+  })
+
+  await test.step('focus mode shows only the text until Escape', async () => {
+    await page.getByRole('button', { name: 'Focus mode' }).click()
+    await expect(page.getByRole('navigation', { name: 'Sections' })).toBeHidden()
+    await expect(page.getByRole('toolbar', { name: 'Formatting' })).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible()
+  })
+
+  await test.step('the tools work right to left', async () => {
+    await page.getByRole('button', { name: 'Right to left' }).click()
+    await page.getByRole('button', { name: 'Focus mode' }).click()
+    await page.keyboard.type(' بحر بحر')
+    await page.keyboard.press('Control+h')
+    await page.getByRole('textbox', { name: 'Find', exact: true }).fill('بحر')
+    await expect(page.getByTestId('find-count')).toHaveText('1 / 2')
+    await page.getByRole('textbox', { name: 'Replace with' }).fill('موج')
+    await page.getByRole('button', { name: 'Replace all' }).click()
+    await expect(textBox(page, 'Chapter 1')).toContainText('موج موج')
+    await expect.poll(caretOffset).toBeLessThan(60)
+    await page.getByRole('button', { name: 'Leave focus mode' }).click()
+  })
+
+  await verifyAndClose(session)
+})

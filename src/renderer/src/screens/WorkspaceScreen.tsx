@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon'
 import { errorKey } from '../errors'
 import { MODULE_COMPONENTS } from '../modules/registry'
 import { useWorkspaceStore } from '../state/workspaceStore'
+import { useWritingModes } from '../state/writingModes'
 import { CustomizePanel } from '../workspace/CustomizePanel'
 import { Sidebar } from '../workspace/Sidebar'
 import { TemplatesPanel } from '../workspace/TemplatesPanel'
@@ -33,6 +34,7 @@ function Workspace(props: {
   const [loadFailure, setLoadFailure] = useState<string | null>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const mounted = useRef(false)
+  const focused = useWritingModes((state) => state.focus)
 
   const reload = useCallback(async () => {
     try {
@@ -83,7 +85,7 @@ function Workspace(props: {
 
   return (
     <div className="workspace">
-      <aside className="sidebar">
+      <aside className="sidebar" hidden={focused}>
         {backLink}
         <Sidebar projectId={projectId} layout={layout} />
         <div className="sidebar-tools">
@@ -117,7 +119,7 @@ function Workspace(props: {
           </section>
         )}
       </main>
-      {panel && (
+      {panel && !focused && (
         <div className="workspace-panel">
           {panel === 'customize' ? <CustomizePanel layout={layout} /> : <TemplatesPanel />}
         </div>

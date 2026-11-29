@@ -11,6 +11,8 @@
   --color-danger: #a32d24;
   --color-danger-text: #ffffff;
   --color-overlay: rgb(20 18 15 / 0.45);
+  --color-match: #fbe59a;
+  --color-match-current: #f5b13d;
 }
 
 [data-theme='dark'] {
@@ -25,6 +27,8 @@
   --color-danger: #f0958c;
   --color-danger-text: #2f0d0a;
   --color-overlay: rgb(0 0 0 / 0.65);
+  --color-match: #5c4d14;
+  --color-match-current: #96600c;
 }
 
 :root {
