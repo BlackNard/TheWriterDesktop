@@ -3,7 +3,7 @@ import type { ManuscriptItem } from '@shared/types'
 import { useRef, useState, type DragEvent } from 'react'
 import type { DropMark, View } from './Node'
 
-const DRAG_TYPE = 'text/plain'
+const DRAG_TYPE = 'application/x-thewriter-item'
 
 function zoneAt(
   event: DragEvent,

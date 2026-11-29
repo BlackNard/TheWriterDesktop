@@ -47,7 +47,8 @@ export const useManuscriptStore = create<ManuscriptState>()((set, get) => {
       if (get().projectId === projectId && items) set({ items: apply(result, items) })
       return result
     } catch (error) {
-      if (get().projectId === projectId) set({ failure: errorKey(error) })
+      const key = errorKey(error)
+      if (get().projectId === projectId && key !== 'error.not_found') set({ failure: key })
       throw error
     }
   }

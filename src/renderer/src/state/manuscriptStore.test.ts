@@ -57,6 +57,12 @@ describe('manuscript store', () => {
     expect(store().failure).toBeNull()
   })
 
+  it('does not report a change to something already deleted', async () => {
+    await store().load('p1')
+    await expect(store().update('gone', { status: 'final' })).rejects.toThrow()
+    expect(store().failure).toBeNull()
+  })
+
   it('is waited for when the window closes', async () => {
     await store().load('p1')
     const slow = held<never>()

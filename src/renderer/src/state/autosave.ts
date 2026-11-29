@@ -49,7 +49,7 @@ function drop(key: string): void {
 
 function schedule(key: string, entry: Entry, delayMs: number): void {
   clearTimeout(entry.timer)
-  entry.timer = setTimeout(() => void flushSave(key).catch(() => undefined), delayMs)
+  entry.timer = setTimeout(() => void writeOnce(key).catch(() => undefined), delayMs)
 }
 
 function scheduleAfterPause(key: string, entry: Entry): void {
@@ -82,24 +82,29 @@ async function write(key: string, entry: Entry): Promise<void> {
   if (!entry.dirty) drop(key)
 }
 
+function writeOnce(key: string): Promise<void> {
+  const entry = entries.get(key)
+  if (!entry) return Promise.resolve()
+  if (entry.running) return entry.running
+  if (!entry.dirty) return Promise.resolve()
+  const running = write(key, entry).finally(() => {
+    entry.running = null
+    if (entries.get(key) !== entry) return
+    if (entry.dirty && !entry.failed) scheduleAfterPause(key, entry)
+    publish(key)
+  })
+  entry.running = running
+  publish(key)
+  return running
+}
+
 export async function flushSave(key: string): Promise<void> {
   for (;;) {
     const entry = entries.get(key)
     if (!entry) return
-    if (entry.running) {
-      await entry.running.catch(() => undefined)
-      continue
-    }
-    if (!entry.dirty) return
-    const running = write(key, entry).finally(() => {
-      entry.running = null
-      if (entries.get(key) !== entry) return
-      if (entry.dirty && !entry.failed) scheduleAfterPause(key, entry)
-      publish(key)
-    })
-    entry.running = running
-    publish(key)
-    await running
+    if (entry.running) await entry.running.catch(() => undefined)
+    else if (entry.dirty) await writeOnce(key)
+    else return
   }
 }
 

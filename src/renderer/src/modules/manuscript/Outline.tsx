@@ -42,16 +42,15 @@ export function Outline(props: {
   const [view, setView] = useState<View>(storedView)
   const [selection, setSelection] = useState<{ id: string; fresh: boolean } | null>(null)
   const [announcement, setAnnouncement] = useState('')
-  const refocus = useRef<string | null>(null)
+  const [refocus, setRefocus] = useState<{ id: string } | null>(null)
   const tree = useRef<HTMLUListElement>(null)
   const selected = items.find((item) => item.id === selection?.id)
 
   useEffect(() => {
-    const id = refocus.current
-    if (!id) return
-    refocus.current = null
-    tree.current?.querySelector<HTMLElement>(`[data-node="${id}"] .node-title`)?.focus()
-  }, [items])
+    if (!refocus) return
+    const selector = `[data-node="${refocus.id}"] .node-title`
+    tree.current?.querySelector<HTMLElement>(selector)?.focus()
+  }, [refocus])
 
   async function moveTo(id: string, place: Place) {
     await move(id, place)
@@ -126,8 +125,7 @@ export function Outline(props: {
               step: (id, step) => {
                 const place = stepPlace(items, id, step)
                 if (!place) return
-                refocus.current = id
-                void moveTo(id, place).catch(ignore)
+                void moveTo(id, place).then(() => setRefocus({ id }), ignore)
               },
               dragStart: drag.dragStart,
               dragOver: drag.dragOver,

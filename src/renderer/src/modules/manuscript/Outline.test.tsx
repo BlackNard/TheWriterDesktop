@@ -1,5 +1,5 @@
 import { WriterError } from '@shared/ipc'
-import type { ManuscriptType } from '@shared/types'
+import type { ManuscriptItem, ManuscriptType } from '@shared/types'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyLanguage } from '../../i18n'
@@ -10,7 +10,7 @@ import { flushPendingEdits } from '../../state/flush'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { fakeApi, fakeProject } from '../../testApi'
-import { named, openWorkspace } from '../../workspace/testWorkspace'
+import { held, named, openWorkspace } from '../../workspace/testWorkspace'
 
 const m = en.manuscript
 let api: ReturnType<typeof fakeApi>
@@ -145,6 +145,33 @@ describe('details', () => {
     expect(field(m.title)).toHaveValue('A')
   })
 
+  it('restores the title when it is erased letter by letter', async () => {
+    await seed('chapter', 'Arrival')
+    const user = await open()
+    await user.click(row('Arrival'))
+    await user.click(field(m.title))
+    await user.keyboard('{End}{Backspace>7/}')
+    expect(field(m.title)).toHaveValue('')
+    await user.tab()
+    await waitFor(() => expect(field(m.title)).toHaveValue('Arrival'))
+    expect((await api.manuscript.list('p1'))[0].title).toBe('Arrival')
+  })
+
+  it('does not put old text back while the field is being retyped', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(row('A'))
+    const slow = held<ManuscriptItem>()
+    api.manuscript.update.mockImplementationOnce(() => slow.promise)
+    await user.type(field(m.title), 'b')
+    await user.tab()
+    await user.clear(field(m.title))
+    await act(async () => {
+      slow.release((await api.manuscript.list('p1'))[0])
+    })
+    expect(field(m.title)).toHaveValue('')
+  })
+
   it('moves an item into another container', async () => {
     await seed('part', 'P')
     const id = await seed('chapter', 'A')
@@ -190,6 +217,18 @@ describe('reordering', () => {
     expect(api.manuscript.move).not.toHaveBeenCalled()
   })
 
+  it('does not take the focus later when a keyboard move failed', async () => {
+    api.manuscript.move.mockRejectedValueOnce(new WriterError('internal', 'disk'))
+    const user = await open()
+    row('B').focus()
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
+    await screen.findByRole('alert')
+    await user.click(row('A'))
+    await user.type(field(m.synopsis), 'Still typing')
+    await act(() => useManuscriptStore.getState().update(second, { status: 'final' }))
+    expect(field(m.synopsis)).toHaveFocus()
+  })
+
   it('moves with the buttons in the details', async () => {
     const user = await open()
     await user.click(row('A'))
@@ -215,6 +254,7 @@ describe('reordering', () => {
       ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect
     )
     fireEvent.dragStart(node(from), { dataTransfer })
+    expect(dataTransfer.getData('text/plain')).toBe('')
     const init = { clientX: at.x ?? 50, clientY: at.y ?? 50 }
     const over = new MouseEvent('dragover', { bubbles: true, cancelable: true, ...init })
     Object.defineProperty(over, 'dataTransfer', { value: dataTransfer })

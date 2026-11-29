@@ -65,6 +65,21 @@ describe('queueSave', () => {
   })
 })
 
+describe('typing while a save runs', () => {
+  it('waits for the next pause instead of saving back to back', async () => {
+    const first = held<void>()
+    const save = vi.fn((value: string) => (value === 'one' ? first.promise : Promise.resolve()))
+    queueSave('a', 'one', save)
+    await vi.advanceTimersByTimeAsync(800)
+    queueSave('a', 'two', save)
+    first.release()
+    await vi.advanceTimersByTimeAsync(799)
+    expect(save).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(save).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('failures', () => {
   it('keeps the text, says so, and retries with growing pauses until it works', async () => {
     const save = vi
@@ -139,6 +154,17 @@ describe('flushing', () => {
     queueSave('a', 'text', broken)
     await expect(flushPendingEdits()).rejects.toThrow('disk')
     expect(pendingValue('a')).toBe('text')
+  })
+
+  it('also saves what is first typed while the window is closing', async () => {
+    const slow = held<void>()
+    queueSave('a', 'one', () => slow.promise)
+    const late = vi.fn(async (_value: string) => {})
+    const flushed = flushPendingEdits()
+    queueSave('b', 'two', late)
+    slow.release()
+    await flushed
+    expect(late.mock.calls).toEqual([['two']])
   })
 
   it('saves one thing on request', async () => {
