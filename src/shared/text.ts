@@ -1,9 +1,9 @@
 import type { DocNode } from './types'
 
-const WORD_BREAK = /[\s–—]+/u
+const WORD_BREAK = /[\s\u2013\u2014]+/u
 const HAS_LETTER_OR_NUMBER = /[\p{L}\p{N}]/u
-const IGNORED = /[\p{Mn}ـ­؜​-‏⁠﻿]/gu
-const ARABIC_DIGITS = /[٠-٩۰-۹]/g
+const IGNORED = /[\p{Mn}\u0640\u00ad\u061c\u200b-\u200f\u2060\ufeff]/gu
+const ARABIC_DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/g
 
 export function plainText(doc: DocNode | null): string {
   if (!doc) return ''
@@ -41,8 +41,8 @@ export function foldForSearch(text: string): string {
   return text
     .normalize('NFKD')
     .replace(IGNORED, '')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
+    .replace(/\u0649/g, '\u064a')
+    .replace(/\u0629/g, '\u0647')
     .replace(ARABIC_DIGITS, (digit) => String(digit.charCodeAt(0) & 0xf))
     .toLowerCase()
 }

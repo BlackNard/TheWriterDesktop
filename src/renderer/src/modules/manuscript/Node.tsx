@@ -1,8 +1,9 @@
-import { STATUSES } from '@shared/manuscript'
+import { holdsText, STATUSES } from '@shared/manuscript'
 import { childrenOf, wordsWithin, type DropZone } from '@shared/outline'
 import type { ManuscriptItem, ManuscriptStatus, ManuscriptType } from '@shared/types'
-import type { DragEvent, KeyboardEvent, ReactNode } from 'react'
+import type { DragEvent, KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 
@@ -25,7 +26,6 @@ export interface NodeActions {
   dragOver(event: DragEvent, item: ManuscriptItem): void
   drop(event: DragEvent, item: ManuscriptItem): void
   dragEnd(): void
-  renderOpen(item: ManuscriptItem): ReactNode
 }
 
 const CHILD_TYPE: Partial<Record<ManuscriptType, ManuscriptType>> = {
@@ -108,7 +108,17 @@ function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions })
         </select>
         <span className="muted node-words">{t('manuscript.words', { number: words })}</span>
         <span className="node-actions">
-          {actions.renderOpen(item)}
+          {holdsText(item.typeKey) && (
+            <Link
+              to={`/project/${item.projectId}/manuscript/${item.id}`}
+              className="icon-link"
+              draggable={false}
+              aria-label={t('manuscript.write', { name: item.title })}
+              title={t('manuscript.write', { name: item.title })}
+            >
+              <Icon name="pencil" size={16} />
+            </Link>
+          )}
           {childType && (
             <button
               type="button"

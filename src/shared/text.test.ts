@@ -61,7 +61,7 @@ describe('foldForSearch', () => {
   })
 
   it('ignores Arabic vowel marks and the elongation stroke', () => {
-    expect(foldForSearch('مُحَمَّدٌ كتـــاب')).toBe('محمد كتاب')
+    expect(foldForSearch('مُحَمَّدٌ كت\u0640\u0640\u0640اب')).toBe('محمد كتاب')
   })
 
   it('treats the forms of alef, hamza carriers and final yeh alike', () => {
@@ -71,7 +71,7 @@ describe('foldForSearch', () => {
 
 describe('folding what pasted and Arabic text carries', () => {
   it('ignores invisible characters inside words', () => {
-    expect(foldForSearch('ex­ample a‏b؜c⁠d﻿ ك‍ت')).toBe(
+    expect(foldForSearch('ex\u00adample a\u200fb\u061cc\u2060d\ufeff ك\u200dت')).toBe(
       'example abcd كت'
     )
   })

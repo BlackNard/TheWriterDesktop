@@ -255,10 +255,44 @@
     "deleteHeading": "حذف «{{title}}»؟",
     "deleteWarning": "سيُحذف نصه وملاحظات تخطيطه نهائيًا.",
     "deleteInside": "عناصر بداخله ستُحذف أيضًا: {{number}}",
-    "deleteConfirm": "حذف نهائي"
+    "deleteConfirm": "حذف نهائي",
+    "write": "الكتابة في {{name}}"
   },
   "saving": {
     "unsaved": "بعض التغييرات لم تُحفظ بعد. يواصل TheWriter المحاولة.",
     "retryNow": "حاول الآن"
+  },
+  "editor": {
+    "back": "العودة إلى المخطط",
+    "previous": "السابق",
+    "next": "التالي",
+    "text": "نص {{name}}",
+    "placeholder": "ابدأ الكتابة…",
+    "saved": "محفوظ",
+    "saving": "جارٍ الحفظ…",
+    "notSaved": "لم يُحفظ",
+    "loadFailed": "تعذّر تحميل هذا النص.",
+    "unreadable": "يستخدم هذا النص تنسيقًا لا يقرؤه هذا الإصدار. تُرك كما هو.",
+    "direction": "اتجاه الكتابة",
+    "leftToRight": "من اليسار إلى اليمين",
+    "rightToLeft": "من اليمين إلى اليسار",
+    "formatting": "التنسيق",
+    "format": {
+      "undo": "تراجع",
+      "redo": "إعادة",
+      "bold": "غامق",
+      "italic": "مائل",
+      "underline": "تسطير",
+      "strike": "يتوسطه خط",
+      "heading": "عنوان",
+      "bulletList": "قائمة نقطية",
+      "orderedList": "قائمة مرقمة",
+      "quote": "اقتباس",
+      "start": "محاذاة إلى البداية",
+      "center": "توسيط",
+      "end": "محاذاة إلى النهاية",
+      "justify": "ضبط"
+    },
+    "tooLarge": "هذا أكبر مما يتسع له فصل أو مشهد واحد، لذلك لم تتم إضافته."
   }
 }
