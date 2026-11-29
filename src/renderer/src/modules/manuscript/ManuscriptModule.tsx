@@ -1,11 +1,14 @@
+import { holdsText } from '@shared/manuscript'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Navigate } from 'react-router'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { errorKey } from '../../errors'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { ChapterEditor } from './ChapterEditor'
 import { Outline } from './Outline'
 
-export function ManuscriptModule({ projectId }: { projectId: string; itemId?: string }) {
+export function ManuscriptModule({ projectId, itemId }: { projectId: string; itemId?: string }) {
   const { t } = useTranslation()
   const load = useManuscriptStore((state) => state.load)
   const items = useManuscriptStore((state) =>
@@ -39,6 +42,11 @@ export function ManuscriptModule({ projectId }: { projectId: string; itemId?: st
 
   if (!items) return <p role="status">{t('common.loading')}</p>
 
+  const writable = items.filter((item) => holdsText(item.typeKey))
+  const index = writable.findIndex((item) => item.id === itemId)
+
+  if (itemId && index === -1) return <Navigate to={`/project/${projectId}/manuscript`} replace />
+
   return (
     <>
       {failure && (
@@ -46,7 +54,16 @@ export function ManuscriptModule({ projectId }: { projectId: string; itemId?: st
           {t('workspace.saveFailed')} {t(failure)}
         </p>
       )}
-      <Outline items={items} />
+      {itemId ? (
+        <ChapterEditor
+          key={itemId}
+          item={writable[index]}
+          previous={writable[index - 1]}
+          next={writable[index + 1]}
+        />
+      ) : (
+        <Outline items={items} />
+      )}
     </>
   )
 }

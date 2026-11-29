@@ -411,3 +411,116 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
 
   await verifyAndClose(second)
 })
+
+function savedText(page: Page, projectTitle: string, itemTitle: string): Promise<string> {
+  return page.evaluate(
+    async ([project, item]) => {
+      const { writer } = window as unknown as {
+        writer: {
+          projects: { list(): Promise<{ value: { id: string; title: string }[] }> }
+          manuscript: {
+            list(id: string): Promise<{ value: { id: string; title: string }[] }>
+            get(id: string): Promise<{ value: { body: unknown } }>
+          }
+        }
+      }
+      const owner = (await writer.projects.list()).value.find((entry) => entry.title === project)
+      if (!owner) return ''
+      const found = (await writer.manuscript.list(owner.id)).value.find(
+        (entry) => entry.title === item
+      )
+      if (!found) return ''
+      return JSON.stringify((await writer.manuscript.get(found.id)).value.body)
+    },
+    [projectTitle, itemTitle]
+  )
+}
+
+function textBox(page: Page, title: string) {
+  return page.getByRole('textbox', { name: `Text of ${title}`, exact: true })
+}
+
+function pasteHtml(page: Page, html: string): Promise<void> {
+  return page.evaluate((markup) => {
+    const data = new DataTransfer()
+    data.setData('text/html', markup)
+    data.setData('text/plain', 'pasted')
+    document
+      .querySelector('.ProseMirror')!
+      .dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+  }, html)
+}
+
+test('writes chapters and never loses text', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('a chapter is written and counted', async () => {
+    await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The sea was quiet')
+    await expect(page.getByText('Words: 4')).toBeVisible()
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 1')).toContain('quiet')
+  })
+
+  await test.step('formatting and pasting keep the security policy', async () => {
+    await page.keyboard.press('Control+A')
+    await page.getByRole('button', { name: 'Center' }).click()
+    await page.getByRole('button', { name: 'Bold' }).click()
+    await expect(page.locator('.ProseMirror p[data-align="center"] strong')).toHaveCount(1)
+    await page.keyboard.press('Control+End')
+    await page.keyboard.press('Enter')
+    await pasteHtml(
+      page,
+      '<p style="color: red; text-align: right"><span style="font-weight: 700">Pasted</span> words</p>'
+    )
+    await expect(textBox(page, 'Chapter 1')).toContainText('Pasted words')
+    await expect(page.locator('.ProseMirror strong', { hasText: 'Pasted' })).toHaveCount(1)
+    await expect(page.locator('.ProseMirror [style]')).toHaveCount(0)
+    await expect(page.locator('style')).toHaveCount(0)
+  })
+
+  await test.step('each chapter has its own direction', async () => {
+    await page.getByRole('link', { name: 'Next' }).click()
+    await textBox(page, 'Chapter 2').click()
+    await page.getByRole('button', { name: 'Right to left' }).click()
+    await expect(page.locator('.writing-page')).toHaveAttribute('dir', 'rtl')
+    await textBox(page, 'Chapter 2').click()
+    await page.keyboard.type('كان البحر هادئا')
+  })
+
+  await test.step('text is saved on the way to another project', async () => {
+    await page.getByRole('link', { name: 'Back to library' }).click()
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 2')).toContain('هادئا')
+    await createProject(page, 'New project', /^Blank/, BLANK_TITLE)
+    await page.getByRole('link', { name: 'Back to library' }).click()
+    await page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await expect(textBox(page, 'Chapter 1')).toContainText('The sea was quiet')
+    await expect(page.locator('.writing-page')).toHaveAttribute('dir', 'ltr')
+  })
+
+  await test.step('words typed just before closing are kept', async () => {
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' until midnight')
+  })
+
+  await verifyAndClose(first)
+
+  const second = await launch()
+
+  await test.step('everything is there after a restart', async () => {
+    await second.page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await second.page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await expect(textBox(second.page, 'Chapter 1')).toContainText('until midnight')
+    await second.page.getByRole('link', { name: 'Next' }).click()
+    await expect(textBox(second.page, 'Chapter 2')).toContainText('كان البحر هادئا')
+    await expect(second.page.locator('.writing-page')).toHaveAttribute('dir', 'rtl')
+  })
+
+  await verifyAndClose(second)
+})

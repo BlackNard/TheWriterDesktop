@@ -1,6 +1,6 @@
 import { childrenOf, stepPlace, wordsWithin, type Place } from '@shared/outline'
 import type { ManuscriptItem, ManuscriptType } from '@shared/types'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailsPanel } from './DetailsPanel'
 import { Nodes, type View } from './Node'
@@ -31,12 +31,8 @@ function rememberView(view: View): void {
   }
 }
 
-export function Outline(props: {
-  items: ManuscriptItem[]
-  renderOpen?(item: ManuscriptItem): ReactNode
-}) {
+export function Outline({ items }: { items: ManuscriptItem[] }) {
   const { t, i18n } = useTranslation()
-  const { items } = props
   const create = useManuscriptStore((state) => state.create)
   const move = useManuscriptStore((state) => state.move)
   const [view, setView] = useState<View>(storedView)
@@ -130,8 +126,7 @@ export function Outline(props: {
               dragStart: drag.dragStart,
               dragOver: drag.dragOver,
               drop: drag.drop,
-              dragEnd: drag.dragEnd,
-              renderOpen: props.renderOpen ?? (() => null)
+              dragEnd: drag.dragEnd
             }}
           />
         </ul>

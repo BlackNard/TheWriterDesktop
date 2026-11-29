@@ -255,10 +255,43 @@
     "deleteHeading": "Delete “{{title}}”?",
     "deleteWarning": "Its text and planning notes will be permanently deleted.",
     "deleteInside": "Items inside it that will also be deleted: {{number}}",
-    "deleteConfirm": "Delete permanently"
+    "deleteConfirm": "Delete permanently",
+    "write": "Write {{name}}"
   },
   "saving": {
     "unsaved": "Some changes are not saved yet. TheWriter keeps trying.",
     "retryNow": "Try now"
+  },
+  "editor": {
+    "back": "Back to outline",
+    "previous": "Previous",
+    "next": "Next",
+    "text": "Text of {{name}}",
+    "placeholder": "Start writing…",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "notSaved": "Not saved",
+    "loadFailed": "This text could not be loaded.",
+    "unreadable": "This text uses formatting this version cannot read. It was left untouched.",
+    "direction": "Writing direction",
+    "leftToRight": "Left to right",
+    "rightToLeft": "Right to left",
+    "formatting": "Formatting",
+    "format": {
+      "undo": "Undo",
+      "redo": "Redo",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "strike": "Strikethrough",
+      "heading": "Heading",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "quote": "Quote",
+      "start": "Align to start",
+      "center": "Center",
+      "end": "Align to end",
+      "justify": "Justify"
+    }
   }
 }
