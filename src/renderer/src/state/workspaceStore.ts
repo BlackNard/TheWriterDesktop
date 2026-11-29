@@ -3,6 +3,7 @@ import { addModule } from '@shared/workspace'
 import { create } from 'zustand'
 import { getApi } from '../api'
 import { errorKey } from '../errors'
+import { trackSave } from './flush'
 
 type Change = (layout: WorkspaceLayout) => WorkspaceLayout
 type Send = (projectId: string, confirmed: WorkspaceLayout) => Promise<WorkspaceLayout>
@@ -77,14 +78,16 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => {
     if (session.pending.length === 0) set({ failure: null })
     session.pending.push(pending)
     publish(projectId)
-    await enqueue(session, async () => {
-      try {
-        session.confirmed = await send(projectId, session.confirmed!)
-      } finally {
-        session.pending.splice(session.pending.indexOf(pending), 1)
-        publish(projectId)
-      }
-    })
+    await trackSave(
+      enqueue(session, async () => {
+        try {
+          session.confirmed = await send(projectId, session.confirmed!)
+        } finally {
+          session.pending.splice(session.pending.indexOf(pending), 1)
+          publish(projectId)
+        }
+      })
+    )
   }
 
   async function reporting(projectId: string | null, task: Promise<void>): Promise<void> {
@@ -131,8 +134,8 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => {
     },
     async saveTemplate(name) {
       const { projectId, session } = current()
-      const saved = await enqueue(session, () =>
-        getApi().workspace.saveTemplate(projectId, name)
+      const saved = await trackSave(
+        enqueue(session, () => getApi().workspace.saveTemplate(projectId, name))
       )
       set((state) => ({ templates: [...state.templates, saved] }))
     },
@@ -144,7 +147,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => {
       )
     },
     async deleteTemplate(id) {
-      await getApi().workspace.deleteTemplate(id)
+      await trackSave(getApi().workspace.deleteTemplate(id))
       set((state) => ({ templates: state.templates.filter((template) => template.id !== id) }))
     },
     reset() {

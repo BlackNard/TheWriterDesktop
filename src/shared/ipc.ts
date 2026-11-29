@@ -55,6 +55,14 @@ export const CHANNELS = {
 
 export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS]
 
+export const FLUSH_REQUEST = 'flush:request'
+export const FLUSH_REPLY = 'flush:reply'
+
+export interface LifecycleBridge {
+  onFlushRequest(listener: (id: number) => void): () => void
+  reportFlush(id: number, saved: boolean): void
+}
+
 export interface WriterApi {
   projects: {
     list(): Promise<Project[]>

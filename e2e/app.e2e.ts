@@ -266,5 +266,24 @@ test('creates, customizes and keeps projects without touching the network', asyn
     expect(daily.length).toBeGreaterThan(0)
   })
 
+  await test.step('a name typed just before closing is not lost', async () => {
+    await second.page.getByRole('button', { name: 'Customize' }).click()
+    await second.page.getByRole('textbox', { name: 'Name of Ideas' }).fill('Last words')
+  })
+
   await verifyAndClose(second)
+
+  const third = await launch()
+
+  await test.step('the last edit is there', async () => {
+    await third.page.getByRole('button', { name: new RegExp(`^${BLANK_TITLE}`) }).click()
+    await expect(sidebarLinks(third.page)).toHaveText([
+      'Manuscript',
+      'Last words',
+      'Dashboard',
+      'Characters'
+    ])
+  })
+
+  await verifyAndClose(third)
 })

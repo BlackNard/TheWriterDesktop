@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { getApi } from '../api'
 import { applyLanguage } from '../i18n'
 import { applyTheme } from '../theme/theme'
+import { trackSave } from './flush'
 
 interface SettingsState {
   settings: AppSettings | null
@@ -22,7 +23,7 @@ export const useSettingsStore = create<SettingsState>()((set) => {
       adopt(await getApi().settings.get())
     },
     async update(patch) {
-      adopt(await getApi().settings.set(patch))
+      adopt(await trackSave(getApi().settings.set(patch)))
     }
   }
 })
