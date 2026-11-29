@@ -54,6 +54,7 @@ describe('tags', () => {
     ['text', 'storm'],
     ['a number in the list', [1]],
     ['an empty tag', ['#']],
+    ['a null character', ['a\u0000b']],
     ['a huge tag', ['a'.repeat(51)]],
     ['too many tags', Array.from({ length: 51 }, (_, index) => `t${index}`)]
   ])('refuses %s', (_name, tags) => {
@@ -91,6 +92,7 @@ describe('links', () => {
     expect(() => connections.link(first, 'missing', '')).toThrow(failing('not_found'))
     expect(() => connections.link(first, second, 'a'.repeat(101))).toThrow(failing('validation'))
     expect(() => connections.link(first, second, 7)).toThrow(failing('validation'))
+    expect(() => connections.link(first, second, 'a\u0000b')).toThrow(failing('validation'))
     expect(connections.links(first)).toEqual([])
   })
 })

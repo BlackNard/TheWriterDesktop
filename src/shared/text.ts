@@ -2,6 +2,8 @@ import type { DocNode } from './types'
 
 const WORD_BREAK = /[\s–—]+/u
 const HAS_LETTER_OR_NUMBER = /[\p{L}\p{N}]/u
+const IGNORED = /[\p{Mn}ـ­؜​-‏⁠﻿]/gu
+const ARABIC_DIGITS = /[٠-٩۰-۹]/g
 
 export function plainText(doc: DocNode | null): string {
   if (!doc) return ''
@@ -38,8 +40,10 @@ export function countWords(text: string): number {
 export function foldForSearch(text: string): string {
   return text
     .normalize('NFKD')
-    .replace(/[\p{Mn}ـ]/gu, '')
+    .replace(IGNORED, '')
     .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(ARABIC_DIGITS, (digit) => String(digit.charCodeAt(0) & 0xf))
     .toLowerCase()
 }
 

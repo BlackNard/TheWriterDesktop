@@ -254,6 +254,30 @@ describe('saving text', () => {
     expect(() => manuscript.saveBody(id, body('a'.repeat(10_000_001)))).toThrow('large')
   })
 
+  it('refuses a document that repeats the same part endlessly', () => {
+    const id = add('chapter', 'C')
+    let shared: DocNode = { type: 'paragraph' }
+    for (let level = 0; level < 90; level += 1) shared = { type: 'blockquote', content: [shared, shared] }
+    expect(() => manuscript.saveBody(id, { type: 'doc', content: [shared] })).toThrow(failing('validation'))
+  })
+
+  it.each<[string, () => Record<string, unknown>]>([
+    ['a loop', () => {
+      const attrs: Record<string, unknown> = {}
+      attrs.self = attrs
+      return attrs
+    }],
+    ['a huge whole number', () => ({ size: 1n })]
+  ])('refuses attributes holding %s', (_name, attrs) => {
+    const id = add('chapter', 'C')
+    const value = { type: 'doc', content: [{ type: 'paragraph', attrs: attrs() }] }
+    expect(() => manuscript.saveBody(id, value)).toThrow(failing('validation'))
+  })
+
+  it('refuses a title containing a null character', () => {
+    expect(() => add('chapter', 'ab\u0000cd')).toThrow(failing('validation'))
+  })
+
   it('refuses text for a part', () => {
     expect(() => manuscript.saveBody(add('part', 'P'), body('x'))).toThrow(failing('validation'))
   })

@@ -23,12 +23,14 @@ function shape(all: (sql: string) => unknown[]) {
       all(`PRAGMA foreign_key_list(${name})`)
     ]),
     others: (
-      all("SELECT type, name, sql FROM sqlite_schema WHERE type IN ('index', 'trigger') ORDER BY name") as {
+      all('SELECT type, name, sql FROM sqlite_schema ORDER BY name') as {
         type: string
         name: string
         sql: string | null
       }[]
-    ).map((entry) => [entry.type, entry.name, entry.sql?.replace(/\s+/g, ' ') ?? null])
+    )
+      .filter((entry) => entry.name !== 'schema_migrations')
+      .map((entry) => [entry.type, entry.name, entry.sql?.replace(/[\s"]+/g, ' ') ?? null])
   }
 }
 

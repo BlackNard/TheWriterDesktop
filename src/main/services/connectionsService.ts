@@ -1,5 +1,5 @@
 import type { ItemLink } from '@shared/types'
-import { ValidationError } from '@shared/validation'
+import { rejectNull, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
 import { ItemLinksRepo } from '../repos/itemLinksRepo'
 import { ItemsRepo, type ItemRow } from '../repos/itemsRepo'
@@ -16,7 +16,7 @@ function normalizeTags(raw: unknown): string[] {
   const tags = new Map<string, string>()
   for (const entry of raw) {
     if (typeof entry !== 'string') throw new ValidationError('A tag must be text')
-    const tag = entry.trim().replace(/^#+/, '').trim()
+    const tag = rejectNull(entry).trim().replace(/^#+/, '').trim()
     if (tag.length === 0 || [...tag].length > MAX_TAG_LENGTH) {
       throw new ValidationError(`A tag must be 1 to ${MAX_TAG_LENGTH} characters`)
     }
@@ -29,7 +29,7 @@ function normalizeTags(raw: unknown): string[] {
 
 function normalizeLabel(raw: unknown): string {
   if (typeof raw !== 'string') throw new ValidationError('A label must be text')
-  const label = raw.trim()
+  const label = rejectNull(raw).trim()
   if ([...label].length > MAX_LABEL_LENGTH) {
     throw new ValidationError(`A label can be at most ${MAX_LABEL_LENGTH} characters`)
   }

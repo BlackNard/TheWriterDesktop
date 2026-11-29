@@ -69,6 +69,19 @@ describe('foldForSearch', () => {
   })
 })
 
+describe('folding what pasted and Arabic text carries', () => {
+  it('ignores invisible characters inside words', () => {
+    expect(foldForSearch('ex­ample a‏b؜c⁠d﻿ ك‍ت')).toBe(
+      'example abcd كت'
+    )
+  })
+
+  it('treats Arabic and Persian digits and the tied teh like their plain forms', () => {
+    expect(foldForSearch('١٢ ۳۴')).toBe('12 34')
+    expect(foldForSearch('مدرسة')).toBe('مدرسه')
+  })
+})
+
 describe('searchTerms', () => {
   it('splits a query into folded words and drops punctuation', () => {
     expect(searchTerms('  "Café" AND  أحمد* ')).toEqual(['cafe', 'and', 'احمد'])

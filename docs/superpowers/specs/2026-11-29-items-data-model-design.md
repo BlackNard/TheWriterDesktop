@@ -9,7 +9,7 @@ Issue 7. Migration 002.
 - `items_fts`: FTS5 over title, text and tags, written only by triggers.
 
 ## Search folding
-SQLite's tokenizer splits words at Arabic vowel marks. The app therefore stores folded copies (`search_title`, `search_body`, `search_tag`): Unicode decomposition, combining marks and tatweel removed, final yeh unified, lower case. Queries are folded the same way and matched by word prefix.
+SQLite's tokenizer splits words at Arabic vowel marks. The app therefore stores folded copies (`search_title`, `search_body`, `search_tag`): Unicode decomposition, combining marks, tatweel and invisible characters removed, final yeh and teh marbuta unified, Arabic and Persian digits mapped to 0-9, lower case. Queries are folded the same way and matched by word prefix, so a word typed without the Arabic article does not find the word written with it; the search screen can revisit that. Changing the folding later needs the stored copies rebuilt.
 
 ## Text and counts
 The editor document is stored as JSON. The main process checks its shape and size, derives the plain text and counts words (runs between spaces or dashes that contain a letter or digit). The renderer uses the same functions for live counts.

@@ -121,15 +121,15 @@ describe('MIGRATIONS', () => {
         'parent_id TEXT',
         'position INTEGER NOT NULL DEFAULT 0',
         'title TEXT NOT NULL',
-        'body_json TEXT',
-        "body_text TEXT NOT NULL DEFAULT ''",
         "attributes TEXT NOT NULL DEFAULT '{}'",
         "direction TEXT NOT NULL DEFAULT 'ltr'",
         'word_count INTEGER NOT NULL DEFAULT 0',
-        "search_title TEXT NOT NULL DEFAULT ''",
-        "search_body TEXT NOT NULL DEFAULT ''",
         'created_at TEXT NOT NULL',
-        'updated_at TEXT NOT NULL'
+        'updated_at TEXT NOT NULL',
+        "search_title TEXT NOT NULL DEFAULT ''",
+        'body_json TEXT',
+        "body_text TEXT NOT NULL DEFAULT ''",
+        "search_body TEXT NOT NULL DEFAULT ''"
       ]
     ],
     [
