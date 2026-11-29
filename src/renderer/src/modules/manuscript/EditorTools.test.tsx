@@ -173,6 +173,12 @@ describe('find and replace', () => {
   })
 })
 
+function pressMouse(target: Element) {
+  const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+  event.preventDefault()
+  fireEvent(target, event)
+}
+
 describe('typewriter mode', () => {
   it('keeps the line being written in the middle of the window', async () => {
     const { user, editor } = await open()
@@ -214,7 +220,7 @@ describe('typewriter mode', () => {
     scroll.mockClear()
     vi.useFakeTimers()
     try {
-      fireEvent.mouseDown(editor.view.dom)
+      pressMouse(editor.view.dom)
       act(() => {
         editor.commands.setTextSelection(4)
       })
@@ -222,7 +228,7 @@ describe('typewriter mode', () => {
       act(() => {
         vi.advanceTimersByTime(200)
       })
-      fireEvent.mouseDown(editor.view.dom)
+      pressMouse(editor.view.dom)
       act(() => {
         editor.commands.setTextSelection({ from: 1, to: 4 })
       })
@@ -231,7 +237,7 @@ describe('typewriter mode', () => {
         vi.advanceTimersByTime(1000)
       })
       expect(scroll).not.toHaveBeenCalled()
-      fireEvent.mouseDown(editor.view.dom)
+      pressMouse(editor.view.dom)
       act(() => {
         editor.commands.setTextSelection(6)
       })
