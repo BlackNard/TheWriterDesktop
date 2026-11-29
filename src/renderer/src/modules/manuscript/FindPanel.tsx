@@ -37,7 +37,7 @@ export function FindPanel(props: { editor: Editor; request: number; onClose(): v
   }
 
   useEffect(() => {
-    editor.commands.setSearch({ term, caseSensitive })
+    editor.commands.setSearch({ term, caseSensitive, after: editor.state.selection.from })
     reveal()
   }, [editor, term, caseSensitive])
 
@@ -54,9 +54,19 @@ export function FindPanel(props: { editor: Editor; request: number; onClose(): v
     reveal()
   }
 
+  function backToText() {
+    editor.commands.focus(null, { scrollIntoView: false })
+  }
+
   function replaceOne() {
     editor.commands.replaceCurrent(replacement)
     reveal()
+    if (matchState(editor.state).matches.length === 0) backToText()
+  }
+
+  function replaceAll() {
+    editor.commands.replaceEvery(replacement)
+    backToText()
   }
 
   function onEnter(event: KeyboardEvent, action: () => void) {
@@ -113,11 +123,7 @@ export function FindPanel(props: { editor: Editor; request: number; onClose(): v
         <button type="button" disabled={!total} onClick={replaceOne}>
           {t('editor.replace')}
         </button>
-        <button
-          type="button"
-          disabled={!total}
-          onClick={() => editor.commands.replaceEvery(replacement)}
-        >
+        <button type="button" disabled={!total} onClick={replaceAll}>
           {t('editor.replaceAll')}
         </button>
       </div>

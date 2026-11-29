@@ -65,6 +65,14 @@ describe('finding', () => {
     expect(found()).toEqual(['less', 'less'])
   })
 
+  it('treats a non-breaking space like a space', () => {
+    open('<p>deep&nbsp;water</p>')
+    search('deep water')
+    expect(found()).toHaveLength(1)
+    search('deep water', true)
+    expect(found()).toHaveLength(1)
+  })
+
   it('keeps positions right after characters that change length in lower case', () => {
     open('<p>İİ storm 😀 storm</p>')
     search('STORM')

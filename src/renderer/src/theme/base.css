@@ -291,10 +291,33 @@ button.card-open {
   margin-block-end: var(--space-1);
 }
 
+#root {
+  display: flex;
+  flex-direction: column;
+  block-size: 100vh;
+  overflow: auto;
+}
+
+#root > * {
+  flex-shrink: 0;
+}
+
+#root > .screen {
+  inline-size: 100%;
+}
+
+#root > .unsaved {
+  margin: var(--space-2) var(--space-4);
+}
+
+#root > .workspace {
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
 .workspace {
   display: flex;
   align-items: stretch;
-  block-size: 100vh;
 }
 
 .workspace > * {
@@ -358,6 +381,7 @@ button[aria-expanded='true'] {
 }
 
 .workspace-main {
+  position: relative;
   flex: 1;
   min-inline-size: 0;
   padding: var(--space-6);
@@ -620,9 +644,11 @@ textarea {
 @media (max-width: 60rem) {
   .manuscript {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .details {
+    order: -1;
     position: static;
     flex-basis: auto;
     inline-size: 100%;
@@ -668,13 +694,23 @@ textarea {
   font-weight: 600;
 }
 
-.writing-bar {
+.writing-tools {
   position: sticky;
-  z-index: 1;
-  inset-block-start: 0;
-  justify-content: space-between;
+  z-index: 2;
+  inset-block-start: calc(-1 * var(--space-6));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   padding-block: var(--space-2);
   background: var(--color-background);
+}
+
+.writing-tools .banner {
+  margin: 0;
+}
+
+.writing-bar {
+  justify-content: space-between;
 }
 
 .format-toolbar {
@@ -706,7 +742,7 @@ button[aria-pressed='true'] {
 
 .writing-footer {
   position: sticky;
-  inset-block-end: 0;
+  inset-block-end: calc(-1 * var(--space-6));
   justify-content: space-between;
   padding-block: var(--space-2);
   background: var(--color-background);
@@ -799,9 +835,6 @@ button[aria-pressed='true'] {
 }
 
 .find-panel {
-  position: sticky;
-  z-index: 2;
-  inset-block-start: 3.5rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -809,10 +842,6 @@ button[aria-pressed='true'] {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
-}
-
-.writing.focused .find-panel {
-  inset-block-start: 0;
 }
 
 .find-row {
@@ -840,10 +869,7 @@ button[aria-pressed='true'] {
 }
 
 .leave-focus {
-  position: fixed;
-  z-index: 3;
-  inset-block-start: var(--space-3);
-  inset-inline-end: var(--space-3);
+  align-self: flex-end;
 }
 
 .writing.typewriter .ProseMirror {

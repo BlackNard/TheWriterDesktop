@@ -1,3 +1,4 @@
+import type { Direction } from '@shared/types'
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import { useTranslation } from 'react-i18next'
@@ -76,7 +77,12 @@ const GROUPS: Tool[][] = [
   )
 ]
 
-export function FormatToolbar({ editor }: { editor: Editor }) {
+const MIRRORED: Record<string, string> = {
+  'align-start': 'align-end',
+  'align-end': 'align-start'
+}
+
+export function FormatToolbar({ editor, direction }: { editor: Editor; direction: Direction }) {
   const { t } = useTranslation()
   const states = useEditorState({
     editor,
@@ -106,7 +112,10 @@ export function FormatToolbar({ editor }: { editor: Editor }) {
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => tool.run(editor)}
               >
-                <Icon name={tool.icon} size={16} />
+                <Icon
+                  name={(direction === 'rtl' && MIRRORED[tool.icon]) || tool.icon}
+                  size={16}
+                />
               </button>
             )
           })}

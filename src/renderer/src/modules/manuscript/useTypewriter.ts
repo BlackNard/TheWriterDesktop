@@ -1,6 +1,8 @@
 import type { Editor } from '@tiptap/core'
 import { useEffect } from 'react'
 
+const AFTER_CLICK_MS = 450
+
 function scroller(element: HTMLElement): HTMLElement | null {
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node)
@@ -24,11 +26,37 @@ function centreCaret(editor: Editor): void {
 export function useTypewriter(editor: Editor, enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return
-    const centre = () => centreCaret(editor)
+    const text = editor.view.dom
+    let held = false
+    let settling: ReturnType<typeof setTimeout> | undefined
+    const centre = () => {
+      if (editor.state.selection.empty) centreCaret(editor)
+    }
+    const follow = () => {
+      if (!held && settling === undefined) centre()
+    }
+    const press = () => {
+      held = true
+      clearTimeout(settling)
+      settling = undefined
+    }
+    const release = () => {
+      if (!held) return
+      held = false
+      settling = setTimeout(() => {
+        settling = undefined
+        centre()
+      }, AFTER_CLICK_MS)
+    }
     centre()
-    editor.on('selectionUpdate', centre)
+    editor.on('selectionUpdate', follow)
+    text.addEventListener('mousedown', press)
+    document.addEventListener('mouseup', release)
     return () => {
-      editor.off('selectionUpdate', centre)
+      clearTimeout(settling)
+      editor.off('selectionUpdate', follow)
+      text.removeEventListener('mousedown', press)
+      document.removeEventListener('mouseup', release)
     }
   }, [editor, enabled])
 }
