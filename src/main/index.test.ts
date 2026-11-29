@@ -1,5 +1,6 @@
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CloseOptions } from './closeGuard'
 import type { HandlerDeps } from './ipc/handlers'
 
 const mocks = vi.hoisted(() => {
@@ -11,9 +12,14 @@ const mocks = vi.hoisted(() => {
     restore: vi.fn(),
     isMinimized: vi.fn(() => true)
   }
+  const guardClose = vi.fn()
+  const requestFlush = vi.fn()
   return {
     appHandlers,
     window,
+    guardClose,
+    requestFlush,
+    showMessageBox: vi.fn(),
     app: {
       isPackaged: true,
       setPath: vi.fn(),
@@ -46,7 +52,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('electron', () => ({
   app: mocks.app,
   Menu: { setApplicationMenu: mocks.setApplicationMenu },
-  dialog: { showErrorBox: mocks.showErrorBox },
+  dialog: { showErrorBox: mocks.showErrorBox, showMessageBox: mocks.showMessageBox },
   shell: { openPath: mocks.openPath },
   ipcMain: mocks.ipcMain,
   session: {
@@ -61,6 +67,11 @@ vi.mock('./window', () => ({
 vi.mock('./bootstrap', () => ({ bootstrap: mocks.bootstrap }))
 vi.mock('./ipc/handlers', () => ({ buildHandlers: mocks.buildHandlers }))
 vi.mock('./ipc/register', () => ({ registerIpc: mocks.registerIpc }))
+vi.mock('./closeGuard', async (original) => ({
+  ...(await original<typeof import('./closeGuard')>()),
+  guardClose: mocks.guardClose,
+  requestFlush: mocks.requestFlush
+}))
 vi.mock('./backup', () => ({
   createBackup: mocks.createBackup,
   listBackups: mocks.listBackups,
@@ -69,7 +80,11 @@ vi.mock('./backup', () => ({
 
 const backupsDir = join('C:\\data', 'backups')
 const db = { close: vi.fn() }
-const services = { projects: {}, workspace: {}, settings: {} }
+const services = {
+  projects: {},
+  workspace: {},
+  settings: { get: () => ({ language: 'ar', theme: 'system' }) }
+}
 const success = {
   ok: true,
   db,
@@ -455,6 +470,60 @@ describe('main process startup', () => {
     await startReady()
     expect(() => emit('will-quit')).not.toThrow()
     expect(stderr.join('')).toContain('close boom')
+  })
+
+  function closeOptions(): CloseOptions {
+    return mocks.guardClose.mock.calls[0][1] as CloseOptions
+  }
+
+  it('guards the window so closing flushes first', async () => {
+    await startReady()
+    expect(mocks.guardClose).toHaveBeenCalledWith(mocks.window, expect.any(Object))
+    await closeOptions().flush()
+    expect(mocks.requestFlush).toHaveBeenCalledWith(
+      mocks.ipcMain,
+      mocks.window,
+      'file:///app/index.html',
+      5000
+    )
+    expect(closeOptions().backupTimeoutMs).toBe(15000)
+  })
+
+  it('holds the close while a manual backup runs', async () => {
+    let finish: (result: unknown) => void = () => {}
+    mocks.createBackup.mockReturnValue(new Promise((done) => (finish = done)))
+    await startReady()
+    const running = handlerDeps().backups.runNow()
+    let idle = false
+    const waiting = closeOptions()
+      .backupsIdle()
+      .then(() => (idle = true))
+    await settle()
+    expect(idle).toBe(false)
+    finish({ ok: true, file: 'manual.db' })
+    await running
+    await waiting
+    expect(idle).toBe(true)
+  })
+
+  it.each([
+    [0, false],
+    [1, true]
+  ])('asks in the app language and maps button %s to close %s', async (response, close) => {
+    mocks.showMessageBox.mockResolvedValue({ response })
+    await startReady()
+    await expect(closeOptions().confirmClose('save')).resolves.toBe(close)
+    const [, options] = mocks.showMessageBox.mock.calls[0]
+    expect(options).toMatchObject({ defaultId: 0, cancelId: 0 })
+    expect(options.buttons).toEqual(['إبقاء التطبيق مفتوحًا', 'الإغلاق على أي حال'])
+  })
+
+  it('logs and closes without a dialog when headless', async () => {
+    vi.stubEnv('THEWRITER_HEADLESS', '1')
+    await startReady()
+    await expect(closeOptions().confirmClose('backup')).resolves.toBe(true)
+    expect(mocks.showMessageBox).not.toHaveBeenCalled()
+    expect(stderr.join('')).toContain('backup')
   })
 
   it('quits when every window is closed', async () => {

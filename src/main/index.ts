@@ -1,8 +1,16 @@
 import { app, dialog, ipcMain, Menu, session, shell, type BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { inspect } from 'node:util'
+import type { Language } from '@shared/types'
 import { createBackup, listBackups, pruneBackups } from './backup'
 import { bootstrap } from './bootstrap'
+import {
+  createBackupTracker,
+  guardClose,
+  requestFlush,
+  type CloseProblem
+} from './closeGuard'
+import { closeQuestion } from './closeMessages'
 import type { Db } from './db/db'
 import { buildHandlers, type HandlerDeps } from './ipc/handlers'
 import { registerIpc } from './ipc/register'
@@ -15,9 +23,34 @@ let mainWindow: BrowserWindow | null = null
 let database: Db | null = null
 let quitting = false
 
-function openMainWindow(): void {
-  mainWindow = createMainWindow()
-  mainWindow.on('closed', () => {
+const FLUSH_TIMEOUT_MS = 5000
+const BACKUP_TIMEOUT_MS = 15000
+const backupTracker = createBackupTracker()
+
+async function confirmClose(
+  window: BrowserWindow,
+  language: Language,
+  problem: CloseProblem
+): Promise<boolean> {
+  if (isHeadless(process.env)) {
+    process.stderr.write(`TheWriter closed with an unfinished ${problem}
+`)
+    return true
+  }
+  const { response } = await dialog.showMessageBox(window, closeQuestion(language, problem))
+  return response === 1
+}
+
+function openMainWindow(language: () => Language): void {
+  const window = createMainWindow()
+  mainWindow = window
+  guardClose(window, {
+    flush: () => requestFlush(ipcMain, window, getAppUrl(), FLUSH_TIMEOUT_MS),
+    backupsIdle: () => backupTracker.idle(),
+    backupTimeoutMs: BACKUP_TIMEOUT_MS,
+    confirmClose: (problem) => confirmClose(window, language(), problem)
+  })
+  window.on('closed', () => {
     mainWindow = null
   })
 }
@@ -67,11 +100,14 @@ function abortStartup(reason: StartupFailureReason, detail: string, backupsDir?:
 
 function backupsIn(db: Db, dir: string): HandlerDeps['backups'] {
   return {
-    async runNow() {
+    runNow() {
       const now = new Date()
-      const result = await createBackup(db, dir, 'manual', now)
-      pruneBackups(dir, now)
-      return result
+      return backupTracker.track(
+        createBackup(db, dir, 'manual', now).then((result) => {
+          pruneBackups(dir, now)
+          return result
+        })
+      )
     },
     list: () => listBackups(dir),
     async openFolder() {
@@ -106,7 +142,7 @@ async function start(): Promise<void> {
       onInternalError: (error) => logError('internal error', error)
     })
     registerIpc(ipcMain, handlers, getAppUrl())
-    openMainWindow()
+    openMainWindow(() => result.services.settings.get().language)
   } catch (error) {
     abortStartup('unexpected', inspect(error), backupsDir)
   }

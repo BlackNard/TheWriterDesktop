@@ -1,4 +1,13 @@
-import { CHANNELS, type Bridge, type Channel, type IpcResult, type WriterApi } from '@shared/ipc'
+import {
+  CHANNELS,
+  FLUSH_REPLY,
+  FLUSH_REQUEST,
+  type Bridge,
+  type Channel,
+  type IpcResult,
+  type LifecycleBridge,
+  type WriterApi
+} from '@shared/ipc'
 import { contextBridge, ipcRenderer } from 'electron'
 
 function invoking<A extends unknown[], R>(channel: Channel): (...args: A) => Promise<IpcResult<R>> {
@@ -36,4 +45,14 @@ const bridge: Bridge<WriterApi> = {
   }
 }
 
+const lifecycle: LifecycleBridge = {
+  onFlushRequest(listener) {
+    const forward = (_event: unknown, id: number) => listener(id)
+    ipcRenderer.on(FLUSH_REQUEST, forward)
+    return () => ipcRenderer.removeListener(FLUSH_REQUEST, forward)
+  },
+  reportFlush: (id, saved) => ipcRenderer.send(FLUSH_REPLY, id, saved)
+}
+
 contextBridge.exposeInMainWorld('writer', bridge)
+contextBridge.exposeInMainWorld('writerLifecycle', lifecycle)

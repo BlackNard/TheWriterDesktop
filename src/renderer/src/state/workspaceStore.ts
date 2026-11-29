@@ -3,6 +3,7 @@ import { addModule } from '@shared/workspace'
 import { create } from 'zustand'
 import { getApi } from '../api'
 import { errorKey } from '../errors'
+import { trackSave } from './flush'
 
 type Change = (layout: WorkspaceLayout) => WorkspaceLayout
 type Send = (projectId: string, confirmed: WorkspaceLayout) => Promise<WorkspaceLayout>
@@ -45,7 +46,7 @@ function sessionFor(projectId: string): Session {
 function enqueue<T>(session: Session, task: () => Promise<T>): Promise<T> {
   const result = session.tail.then(task)
   session.tail = result.catch(() => undefined)
-  return result
+  return trackSave(result)
 }
 
 function preview(confirmed: WorkspaceLayout, pending: Edit[]): WorkspaceLayout {
@@ -144,7 +145,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => {
       )
     },
     async deleteTemplate(id) {
-      await getApi().workspace.deleteTemplate(id)
+      await trackSave(getApi().workspace.deleteTemplate(id))
       set((state) => ({ templates: state.templates.filter((template) => template.id !== id) }))
     },
     reset() {
