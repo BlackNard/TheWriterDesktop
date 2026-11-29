@@ -208,5 +208,57 @@
     "builtin-blank": {
       "name": "فارغ"
     }
+  },
+  "manuscript": {
+    "outline": "مخطط المخطوطة",
+    "empty": "لا فصول بعد.",
+    "loadFailed": "تعذّر تحميل المخطوطة.",
+    "newPart": "جزء جديد",
+    "newChapter": "فصل جديد",
+    "addChapterTo": "إضافة فصل إلى {{name}}",
+    "addSceneTo": "إضافة مشهد إلى {{name}}",
+    "defaultTitle": {
+      "part": "الجزء {{number}}",
+      "chapter": "الفصل {{number}}",
+      "scene": "المشهد {{number}}"
+    },
+    "types": {
+      "part": "جزء",
+      "chapter": "فصل",
+      "scene": "مشهد"
+    },
+    "statuses": {
+      "draft": "مسودة",
+      "in_progress": "قيد الكتابة",
+      "revision": "مراجعة",
+      "final": "نهائي"
+    },
+    "select": "تفاصيل {{name}}",
+    "statusOf": "حالة {{name}}",
+    "words": "الكلمات: {{number}}",
+    "view": "العرض",
+    "list": "قائمة",
+    "cards": "لوحة البطاقات",
+    "details": "التفاصيل",
+    "closeDetails": "إغلاق التفاصيل",
+    "title": "العنوان",
+    "status": "الحالة",
+    "synopsis": "الملخص",
+    "purpose": "الغرض",
+    "emotionalGoal": "الهدف العاطفي",
+    "inside": "داخل",
+    "top": "المستوى الأعلى",
+    "moveUp": "نقل لأعلى",
+    "moveDown": "نقل لأسفل",
+    "moved": "انتقل {{name}} إلى الموضع {{position}} من {{total}}.",
+    "delete": "حذف",
+    "deleteHeading": "حذف «{{title}}»؟",
+    "deleteWarning": "سيُحذف نصه وملاحظات تخطيطه نهائيًا.",
+    "deleteInside": "عناصر بداخله ستُحذف أيضًا: {{number}}",
+    "deleteConfirm": "حذف نهائي"
+  },
+  "saving": {
+    "unsaved": "بعض التغييرات لم تُحفظ بعد. يواصل TheWriter المحاولة.",
+    "retryNow": "حاول الآن"
   }
 }

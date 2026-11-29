@@ -22,10 +22,15 @@ export function trackSave<T>(save: Promise<T>): Promise<T> {
 export async function flushPendingEdits(): Promise<void> {
   const focused = document.activeElement
   if (focused instanceof HTMLElement) focused.blur()
-  const results: PromiseSettledResult<unknown>[] = await Promise.allSettled(
-    [...tasks].map(async (task) => task())
-  )
-  while (saves.size > 0) results.push(...(await Promise.allSettled(saves)))
+  const results: PromiseSettledResult<unknown>[] = []
+  const started = new Set<FlushTask>()
+  for (;;) {
+    const fresh = [...tasks].filter((task) => !started.has(task))
+    if (fresh.length === 0 && saves.size === 0) break
+    for (const task of fresh) started.add(task)
+    results.push(...(await Promise.allSettled(fresh.map(async (task) => task()))))
+    results.push(...(await Promise.allSettled(saves)))
+  }
   const failure = results.find((result) => result.status === 'rejected')
   if (failure) throw failure.reason
 }

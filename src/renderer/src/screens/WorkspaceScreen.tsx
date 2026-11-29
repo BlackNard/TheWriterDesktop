@@ -18,7 +18,11 @@ const PANELS: { id: Panel; icon: string }[] = [
   { id: 'templates', icon: 'layout-template' }
 ]
 
-function Workspace(props: { projectId: string; moduleId: string | undefined }) {
+function Workspace(props: {
+  projectId: string
+  moduleId: string | undefined
+  itemId: string | undefined
+}) {
   const { t } = useTranslation()
   const { projectId } = props
   const load = useWorkspaceStore((state) => state.load)
@@ -105,7 +109,7 @@ function Workspace(props: { projectId: string; moduleId: string | undefined }) {
         {!active && visible.length > 0 && (
           <Navigate to={`/project/${projectId}/${visible[0].moduleId}`} replace />
         )}
-        {Active && <Active projectId={projectId} />}
+        {Active && <Active projectId={projectId} itemId={props.itemId} />}
         {visible.length === 0 && (
           <section className="empty">
             <h1>{t('workspace.emptyTitle')}</h1>
@@ -123,6 +127,8 @@ function Workspace(props: { projectId: string; moduleId: string | undefined }) {
 }
 
 export function WorkspaceScreen() {
-  const { projectId = '', moduleId } = useParams()
-  return <Workspace key={projectId} projectId={projectId} moduleId={moduleId} />
+  const { projectId = '', moduleId, itemId } = useParams()
+  return (
+    <Workspace key={projectId} projectId={projectId} moduleId={moduleId} itemId={itemId} />
+  )
 }

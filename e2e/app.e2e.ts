@@ -9,6 +9,7 @@ const ROOT = resolve(__dirname, '..')
 const ELECTRON = createRequire(__filename)('electron') as unknown as string
 const NOVEL_TITLE = 'رواية الاختبار'
 const BLANK_TITLE = 'Blank notebook'
+const STORY_TITLE = 'Story'
 const REMOTE_SCHEME = /^(https?|wss?):/i
 const NETWORK_PROBE = 'http://127.0.0.1:65000/netlog-probe'
 const DICTIONARY_LOCALE = 'de'
@@ -286,4 +287,127 @@ test('creates, customizes and keeps projects without touching the network', asyn
   })
 
   await verifyAndClose(third)
+})
+
+function savedManuscript(page: Page, title: string): Promise<string[]> {
+  return page.evaluate(async (wanted) => {
+    interface Entry {
+      id: string
+      parentId: string | null
+      title: string
+      status: string
+      synopsis: string
+    }
+    const { writer } = window as unknown as {
+      writer: {
+        projects: { list(): Promise<{ value: { id: string; title: string }[] }> }
+        manuscript: { list(id: string): Promise<{ value: Entry[] }> }
+      }
+    }
+    const project = (await writer.projects.list()).value.find((entry) => entry.title === wanted)
+    if (!project) return []
+    const items = (await writer.manuscript.list(project.id)).value
+    return items.map((item) => {
+      const parent = items.find((other) => other.id === item.parentId)
+      return `${parent ? `${parent.title}/` : ''}${item.title}|${item.status}|${item.synopsis}`
+    })
+  }, title)
+}
+
+function row(page: Page, title: string) {
+  return page.getByRole('button', { name: `Details of ${title}`, exact: true })
+}
+
+test('plans a manuscript, reorders it and keeps it, also right to left', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('parts and chapters are created', async () => {
+    await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New part' }).click()
+    await expect(row(page, 'Part 1')).toBeVisible()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await expect(row(page, 'Chapter 1')).toBeVisible()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await expect(row(page, 'Chapter 2')).toBeVisible()
+  })
+
+  await test.step('a chapter is dragged into the part', async () => {
+    await row(page, 'Chapter 1').dragTo(row(page, 'Part 1'))
+    await expect
+      .poll(() => savedManuscript(page, STORY_TITLE))
+      .toEqual(['Part 1|draft|', 'Part 1/Chapter 1|draft|', 'Chapter 2|draft|'])
+  })
+
+  await test.step('a chapter is moved with the keyboard', async () => {
+    await row(page, 'Chapter 2').focus()
+    await page.keyboard.press('Alt+ArrowUp')
+    await expect
+      .poll(() => savedManuscript(page, STORY_TITLE))
+      .toEqual(['Chapter 2|draft|', 'Part 1|draft|', 'Part 1/Chapter 1|draft|'])
+  })
+
+  await test.step('a scene and planning fields are added', async () => {
+    await page.getByRole('button', { name: 'Add scene to Chapter 1' }).click()
+    await expect(row(page, 'Scene 1')).toBeVisible()
+    await page.getByRole('combobox', { name: 'Status of Chapter 2' }).selectOption('revision')
+    await row(page, 'Chapter 2').click()
+    await page.getByRole('textbox', { name: 'Synopsis' }).fill('The storm arrives')
+    await page.getByRole('radio', { name: 'Corkboard' }).check({ force: true })
+    await expect(page.getByRole('list', { name: 'Manuscript outline' })).toContainText(
+      'The storm arrives'
+    )
+  })
+
+  await verifyAndClose(first)
+
+  const second = await launch()
+  const expected = [
+    'Chapter 2|revision|The storm arrives',
+    'Part 1|draft|',
+    'Part 1/Chapter 1|draft|',
+    'Chapter 1/Scene 1|draft|'
+  ]
+
+  await test.step('order, nesting and fields survive a restart', async () => {
+    await second.page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await expect(row(second.page, 'Scene 1')).toBeVisible()
+    expect(await savedManuscript(second.page, STORY_TITLE)).toEqual(expected)
+    await expect(second.page.getByRole('radio', { name: 'Corkboard' })).toBeChecked()
+  })
+
+  await test.step('cards are dragged in an Arabic, right to left window', async () => {
+    await second.app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].setContentSize(1280, 1600)
+    })
+    const reopened = second.page
+    await reopened.getByRole('link', { name: 'Back to library' }).click()
+    await reopened.getByRole('link', { name: 'Settings' }).click()
+    await reopened.getByRole('combobox', { name: 'Language' }).selectOption('ar')
+    await expect(reopened.locator('html')).toHaveAttribute('dir', 'rtl')
+    await reopened.locator('a[href="/"]').click()
+    await reopened.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    const card = (title: string) =>
+      reopened.getByRole('button', { name: `تفاصيل ${title}`, exact: true })
+    await reopened.getByRole('button', { name: 'فصل جديد' }).click()
+    await expect(card('الفصل 3')).toBeVisible()
+    await reopened.getByRole('button', { name: 'إغلاق التفاصيل' }).click()
+    const target = reopened
+      .locator('[data-node]')
+      .filter({ has: card('Chapter 2') })
+      .locator('[data-drop-target]')
+      .first()
+    const box = (await target.boundingBox())!
+    await card('الفصل 3').dragTo(target, {
+      targetPosition: { x: box.width - 5, y: box.height / 2 }
+    })
+    await expect
+      .poll(() => savedManuscript(reopened, STORY_TITLE))
+      .toEqual(['الفصل 3|draft|', ...expected])
+    const right = (await card('الفصل 3').boundingBox())!.x
+    const left = (await card('Chapter 2').boundingBox())!.x
+    expect(right).toBeGreaterThan(left)
+  })
+
+  await verifyAndClose(second)
 })
