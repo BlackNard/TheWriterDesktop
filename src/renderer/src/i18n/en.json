@@ -208,5 +208,57 @@
     "builtin-blank": {
       "name": "Blank"
     }
+  },
+  "manuscript": {
+    "outline": "Manuscript outline",
+    "empty": "No chapters yet.",
+    "loadFailed": "Your manuscript could not be loaded.",
+    "newPart": "New part",
+    "newChapter": "New chapter",
+    "addChapterTo": "Add chapter to {{name}}",
+    "addSceneTo": "Add scene to {{name}}",
+    "defaultTitle": {
+      "part": "Part {{number}}",
+      "chapter": "Chapter {{number}}",
+      "scene": "Scene {{number}}"
+    },
+    "types": {
+      "part": "Part",
+      "chapter": "Chapter",
+      "scene": "Scene"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "in_progress": "In Progress",
+      "revision": "Revision",
+      "final": "Final"
+    },
+    "select": "Details of {{name}}",
+    "statusOf": "Status of {{name}}",
+    "words": "Words: {{number}}",
+    "view": "View",
+    "list": "List",
+    "cards": "Corkboard",
+    "details": "Details",
+    "closeDetails": "Close details",
+    "title": "Title",
+    "status": "Status",
+    "synopsis": "Synopsis",
+    "purpose": "Purpose",
+    "emotionalGoal": "Emotional goal",
+    "inside": "Inside",
+    "top": "Top level",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moved": "{{name}} moved to position {{position}} of {{total}}.",
+    "delete": "Delete",
+    "deleteHeading": "Delete “{{title}}”?",
+    "deleteWarning": "Its text and planning notes will be permanently deleted.",
+    "deleteInside": "Items inside it that will also be deleted: {{number}}",
+    "deleteConfirm": "Delete permanently"
+  },
+  "saving": {
+    "unsaved": "Some changes are not saved yet. TheWriter keeps trying.",
+    "retryNow": "Try now"
   }
 }

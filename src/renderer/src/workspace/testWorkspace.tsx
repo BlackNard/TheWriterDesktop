@@ -21,7 +21,7 @@ export function openWorkspace(api: ReturnType<typeof fakeApi>, path = '/project/
         <Link to="/project/p2">switch to p2</Link>
         <Routes>
           <Route path="/" element={<p>library page</p>} />
-          <Route path="/project/:projectId/:moduleId?" element={<WorkspaceScreen />} />
+          <Route path="/project/:projectId/:moduleId?/:itemId?" element={<WorkspaceScreen />} />
         </Routes>
         <Location />
       </MemoryRouter>

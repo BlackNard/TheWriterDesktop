@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { ErrorBanner } from './components/ErrorBanner'
+import { UnsavedBanner } from './components/UnsavedBanner'
 import { errorKey } from './errors'
 import { i18n } from './i18n'
 import { LibraryScreen } from './screens/LibraryScreen'
@@ -51,10 +52,11 @@ function Shell() {
           />
         </div>
       )}
+      <UnsavedBanner />
       <MemoryRouter>
         <Routes>
           <Route path="/" element={<LibraryScreen />} />
-          <Route path="/project/:projectId/:moduleId?" element={<WorkspaceScreen />} />
+          <Route path="/project/:projectId/:moduleId?/:itemId?" element={<WorkspaceScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
         </Routes>
       </MemoryRouter>

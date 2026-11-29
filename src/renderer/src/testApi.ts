@@ -4,6 +4,7 @@ import { BUILT_IN_TEMPLATES } from '@shared/templates'
 import type { AppSettings, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import { addModule } from '@shared/workspace'
 import { vi } from 'vitest'
+import { fakeManuscript } from './testManuscript'
 
 export function fakeProject(id: string, title: string, patch: Partial<Project> = {}): Project {
   return {
@@ -91,15 +92,7 @@ export function fakeApi(projects: Project[] = []) {
       openFolder: vi.fn<WriterApi['backups']['openFolder']>(async () => {})
     },
     startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
-    manuscript: {
-      list: unused(),
-      get: unused(),
-      create: unused(),
-      update: unused(),
-      move: unused(),
-      delete: unused(),
-      saveBody: unused()
-    },
+    manuscript: fakeManuscript(),
     connections: {
       tags: unused(),
       setTags: unused(),
