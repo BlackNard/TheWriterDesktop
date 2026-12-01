@@ -263,8 +263,8 @@ describe('buildHandlers', () => {
     const initial = await valueOf<WorkspaceLayout>(CHANNELS.workspaceGet, id)
     expect(initial).toEqual(workspace.get(id))
 
-    const enabled = await valueOf<WorkspaceLayout>(CHANNELS.workspaceEnableModule, id, 'timeline')
-    expect(enabled.modules.map((entry) => entry.moduleId)).toContain('timeline')
+    const enabled = await valueOf<WorkspaceLayout>(CHANNELS.workspaceEnableModule, id, 'plot')
+    expect(enabled.modules.map((entry) => entry.moduleId)).toContain('plot')
 
     const template = await valueOf<LayoutTemplate>(CHANNELS.workspaceSaveTemplate, id, 'Mine')
     expect(template).toMatchObject({ name: 'Mine', layout: enabled })

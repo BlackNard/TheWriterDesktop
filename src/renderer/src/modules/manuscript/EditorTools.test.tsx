@@ -10,7 +10,7 @@ import { useManuscriptStore } from '../../state/manuscriptStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { useWritingModes } from '../../state/writingModes'
 import { fakeApi, fakeProject } from '../../testApi'
-import { named, openWorkspace, sidebar } from '../../workspace/testWorkspace'
+import { named, openWorkspace } from '../../workspace/testWorkspace'
 
 const e = en.editor
 let api: ReturnType<typeof fakeApi>
@@ -276,14 +276,14 @@ describe('focus mode', () => {
   it('hides everything but the text until Escape', async () => {
     const { user, editor } = await open()
     await user.click(press(e.focusMode))
-    expect(screen.queryByRole('navigation', { name: en.workspace.modules })).not.toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(screen.queryByRole('toolbar', { name: e.formatting })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: en.manuscript.title })).not.toBeInTheDocument()
     expect(screen.getByText(e.saved)).toBeVisible()
     await waitFor(() => expect(editor.view.dom).toHaveFocus())
     expect(screen.getByRole('button', { name: e.leaveFocusMode })).toBeVisible()
     await user.keyboard('{Escape}')
-    expect(sidebar()).toBeVisible()
+    expect(screen.getByRole('button', { name: en.frame.menu })).toBeVisible()
     expect(screen.getByRole('toolbar', { name: e.formatting })).toBeVisible()
   })
 
@@ -295,7 +295,7 @@ describe('focus mode', () => {
     expect(panel()).not.toBeInTheDocument()
     expect(press(e.leaveFocusMode)).toBeVisible()
     await user.click(press(e.leaveFocusMode))
-    expect(sidebar()).toBeVisible()
+    expect(screen.getByRole('button', { name: en.frame.menu })).toBeVisible()
     expect(editor.isDestroyed).toBe(false)
     expect(editor.view.dom.isConnected).toBe(true)
   })

@@ -1,227 +1,164 @@
 import { describe, expect, it } from 'vitest'
 import { BLUEPRINTS, getBlueprint } from './blueprints'
 import { ENTITY_TYPES } from './entityTypes'
-import { getModule, MODULES } from './modules'
+import { DEFAULT_MODULE_IDS, getModule, MODULES } from './modules'
 import { BUILT_IN_TEMPLATES } from './templates'
 import type { BlueprintId, ModuleId, WorkspaceLayout } from './types'
 import { ValidationError } from './validation'
 import { normalizeLayout, removeModule } from './workspace'
-
-const UNIVERSAL: ModuleId[] = [
-  'manuscript',
-  'notes',
-  'search',
-  'assets',
-  'version-history',
-  'export',
-  'tasks',
-  'statistics',
-  'dashboard'
-]
-
-const FICTION: ModuleId[] = [
-  'characters',
-  'locations',
-  'timeline',
-  'relationships',
-  'scenes',
-  'glossary'
-]
 
 const EMPTY: WorkspaceLayout = { version: 1, groups: [], modules: [] }
 
 const moduleIds = (layout: WorkspaceLayout) => layout.modules.map((entry) => entry.moduleId)
 
 describe('MODULES', () => {
-  it('lists the universal modules followed by the fiction modules', () => {
-    expect(MODULES.map((m) => m.id)).toEqual([...UNIVERSAL, ...FICTION])
-    expect(MODULES.filter((m) => m.scope === 'universal').map((m) => m.id)).toEqual(UNIVERSAL)
-    expect(MODULES.filter((m) => m.scope === 'fiction').map((m) => m.id)).toEqual(FICTION)
+  it('lists the five sections in menu order', () => {
+    expect(MODULES.map((m) => m.id)).toEqual(['manuscript', 'bible', 'plot', 'ideas', 'goals'])
   })
 
-  it('has unique ids', () => {
+  it('opens with every section except the writing goals', () => {
+    expect(DEFAULT_MODULE_IDS).toEqual(['manuscript', 'bible', 'plot', 'ideas'])
+  })
+
+  it('has unique ids and translated titles', () => {
     expect(new Set(MODULES.map((m) => m.id)).size).toBe(MODULES.length)
+    for (const module of MODULES) expect(module.titleKey).toBe(`module.${module.id}.title`)
   })
 
-  it('declares the entity types each module needs', () => {
+  it('declares the entity types each section needs', () => {
     const required = Object.fromEntries(MODULES.map((m) => [m.id, m.requiredEntityTypeKeys]))
     expect(required).toEqual({
       manuscript: [],
-      notes: [],
-      search: [],
-      assets: [],
-      'version-history': [],
-      export: [],
-      tasks: [],
-      statistics: [],
-      dashboard: [],
-      characters: ['character'],
-      locations: ['world', 'location'],
-      timeline: ['event'],
-      relationships: ['character'],
-      scenes: [],
-      glossary: ['term']
+      bible: ['character', 'world', 'location', 'term'],
+      plot: ['event'],
+      ideas: [],
+      goals: []
     })
   })
 
-  it('only requires entity types that exist', () => {
-    const known = ENTITY_TYPES.map((type) => type.key)
+  it('only asks for entity types that exist', () => {
+    const known = new Set(ENTITY_TYPES.map((type) => type.key))
     for (const module of MODULES) {
-      for (const key of module.requiredEntityTypeKeys) expect(known).toContain(key)
+      for (const key of module.requiredEntityTypeKeys) expect(known.has(key), key).toBe(true)
     }
   })
 
-  it('uses the module translation keys and names an icon', () => {
-    for (const module of MODULES) {
-      expect(module.titleKey).toBe(`module.${module.id}.title`)
-      expect(module.icon).not.toBe('')
-    }
-  })
-
-  it('finds a module by id', () => {
-    expect(getModule('glossary').id).toBe('glossary')
-  })
-
-  it('throws a validation error for an unknown id', () => {
+  it('looks a section up by id and refuses an unknown one', () => {
+    expect(getModule('plot').icon).toBe('milestone')
     expect(() => getModule('music' as ModuleId)).toThrow(ValidationError)
   })
-})
 
-describe('ENTITY_TYPES', () => {
-  it('defines the five types with empty field lists and translation keys', () => {
-    expect(ENTITY_TYPES.map((t) => t.key)).toEqual([
-      'character',
-      'world',
-      'location',
-      'event',
-      'term'
-    ])
-    for (const type of ENTITY_TYPES) {
-      expect(type.labelKey).toBe(`entityType.${type.key}.label`)
-      expect(type.icon).not.toBe('')
-      expect(type.fields).toEqual([])
-    }
-  })
-
-  it('makes location a child of world and leaves the others at the top', () => {
-    expect(Object.fromEntries(ENTITY_TYPES.map((t) => [t.key, t.parentKey]))).toEqual({
-      character: null,
-      world: null,
-      location: 'world',
-      event: null,
-      term: null
-    })
+  it('is frozen against accidental changes', () => {
+    expect(Object.isFrozen(MODULES)).toBe(true)
+    expect(Object.isFrozen(MODULES[0])).toBe(true)
   })
 })
 
 describe('BLUEPRINTS', () => {
-  it('offers exactly novel and blank', () => {
+  it('offers novel and blank', () => {
     expect(BLUEPRINTS.map((b) => b.id)).toEqual(['novel', 'blank'])
   })
 
-  it('uses the blueprint translation keys and names an icon', () => {
-    for (const blueprint of BLUEPRINTS) {
-      expect(blueprint.labelKey).toBe(`blueprint.${blueprint.id}.label`)
-      expect(blueprint.descriptionKey).toBe(`blueprint.${blueprint.id}.description`)
-      expect(blueprint.icon).not.toBe('')
-    }
-  })
-
-  it('gives novel all 15 modules, universal first, visible and ungrouped', () => {
-    const { layout } = getBlueprint('novel')
-    expect(moduleIds(layout)).toEqual([...UNIVERSAL, ...FICTION])
-    expect(layout.modules).toHaveLength(15)
-    expect(layout.groups).toEqual([])
-    for (const entry of layout.modules) {
-      expect(entry).toMatchObject({ groupId: null, hidden: false, label: null })
-    }
-  })
-
-  it('gives novel all five entity types, covering what its modules need', () => {
+  it('opens a novel with the default sections and every entity type', () => {
     const novel = getBlueprint('novel')
-    expect(novel.entityTypeKeys).toEqual(['character', 'world', 'location', 'event', 'term'])
-    for (const id of moduleIds(novel.layout)) {
-      for (const key of getModule(id).requiredEntityTypeKeys) {
-        expect(novel.entityTypeKeys).toContain(key)
+    expect(moduleIds(novel.layout)).toEqual([...DEFAULT_MODULE_IDS])
+    expect(novel.entityTypeKeys).toEqual(ENTITY_TYPES.map((type) => type.key))
+  })
+
+  it('opens a blank project with the manuscript and ideas', () => {
+    const blank = getBlueprint('blank')
+    expect(moduleIds(blank.layout)).toEqual(['manuscript', 'ideas'])
+    expect(blank.entityTypeKeys).toEqual([])
+  })
+
+  it('shows every section as visible and ungrouped', () => {
+    for (const blueprint of BLUEPRINTS) {
+      expect(blueprint.layout.groups).toEqual([])
+      for (const entry of blueprint.layout.modules) {
+        expect(entry).toMatchObject({ groupId: null, hidden: false, label: null })
       }
     }
   })
 
-  it('gives blank four modules and no entity types', () => {
-    const blank = getBlueprint('blank')
-    expect(moduleIds(blank.layout)).toEqual(['manuscript', 'notes', 'search', 'dashboard'])
-    expect(blank.entityTypeKeys).toEqual([])
+  it('hands out copies, so callers cannot change a blueprint', () => {
+    const first = getBlueprint('novel')
+    first.layout = removeModule(first.layout, 'manuscript')
+    first.entityTypeKeys.pop()
+    expect(moduleIds(getBlueprint('novel').layout)).toContain('manuscript')
+    expect(getBlueprint('novel').entityTypeKeys).toHaveLength(ENTITY_TYPES.length)
   })
 
-  it('has layouts that survive normalization unchanged', () => {
-    for (const blueprint of BLUEPRINTS) {
-      expect(normalizeLayout(blueprint.layout, EMPTY)).toEqual(blueprint.layout)
-    }
-  })
-
-  it('throws a validation error for an unknown id', () => {
-    expect(() => getBlueprint('biography' as BlueprintId)).toThrow(ValidationError)
+  it('refuses an unknown blueprint', () => {
+    expect(() => getBlueprint('essay' as BlueprintId)).toThrow(ValidationError)
   })
 })
 
 describe('BUILT_IN_TEMPLATES', () => {
-  const template = (id: string) => BUILT_IN_TEMPLATES.find((t) => t.id === id)!
-
-  it('lists the three built-in templates named by translation key', () => {
-    expect(BUILT_IN_TEMPLATES.map((t) => [t.id, t.name, t.builtIn])).toEqual([
-      ['builtin-full-novel', 'template.builtin-full-novel.name', true],
-      ['builtin-minimal-writing', 'template.builtin-minimal-writing.name', true],
-      ['builtin-blank', 'template.builtin-blank.name', true]
+  it('ships full, writing-only and blank layouts', () => {
+    expect(BUILT_IN_TEMPLATES.map((t) => [t.id, moduleIds(t.layout)])).toEqual([
+      ['builtin-full-novel', [...DEFAULT_MODULE_IDS]],
+      ['builtin-minimal-writing', ['manuscript']],
+      ['builtin-blank', ['manuscript', 'ideas']]
     ])
-  })
-
-  it('lays out the full novel, minimal writing and blank workspaces', () => {
-    expect(template('builtin-full-novel').layout).toEqual(getBlueprint('novel').layout)
-    expect(moduleIds(template('builtin-minimal-writing').layout)).toEqual(['manuscript', 'notes'])
-    expect(template('builtin-blank').layout).toEqual(getBlueprint('blank').layout)
-  })
-
-  it('has layouts that survive normalization unchanged', () => {
-    for (const { layout } of BUILT_IN_TEMPLATES) {
-      expect(normalizeLayout(layout, EMPTY)).toEqual(layout)
-    }
+    for (const template of BUILT_IN_TEMPLATES) expect(template.builtIn).toBe(true)
   })
 })
 
-describe('shared constant data', () => {
-  it('is unaffected when a caller changes a blueprint it was given', () => {
-    const first = getBlueprint('blank')
-    first.layout.modules[0].hidden = true
-    first.layout.modules.pop()
-    first.layout.groups.push({ id: 'g', label: 'G' })
-    first.entityTypeKeys.push('character')
+describe('converting a layout from the first design', () => {
+  const entry = (moduleId: string, patch: object = {}) => ({
+    moduleId,
+    groupId: null,
+    hidden: false,
+    label: null,
+    ...patch
+  })
+  const convert = (modules: unknown[], groups: unknown[] = []) =>
+    normalizeLayout({ version: 1, groups, modules }, EMPTY)
 
-    const second = getBlueprint('blank')
-    expect(second.layout.modules).toHaveLength(4)
-    expect(second.layout.modules[0].hidden).toBe(false)
-    expect(second.layout.groups).toEqual([])
-    expect(second.entityTypeKeys).toEqual([])
-    expect(BLUEPRINTS[1].layout.modules).toHaveLength(4)
+  it('keeps the manuscript entry and carries the notes entry over to ideas', () => {
+    const next = convert(
+      [entry('manuscript', { label: 'Book' }), entry('notes', { label: 'Scraps', hidden: true })],
+      []
+    )
+    expect(next.modules.find((e) => e.moduleId === 'manuscript')?.label).toBe('Book')
+    expect(next.modules.find((e) => e.moduleId === 'ideas')).toMatchObject({
+      label: 'Scraps',
+      hidden: true
+    })
   })
 
-  it('is unaffected when a caller changes a layout derived from a constant', () => {
-    const constant = BUILT_IN_TEMPLATES[0].layout
-    const derived = removeModule(constant, 'glossary')
-    derived.modules[0].label = 'Changed'
-
-    const fallback = normalizeLayout(null, constant)
-    fallback.modules[0].hidden = true
-
-    expect(constant.modules[0]).toMatchObject({ label: null, hidden: false })
-    expect(constant.modules).toHaveLength(15)
+  it('drops retired sections and adds the new default ones after the survivors', () => {
+    const next = convert([
+      entry('search'),
+      entry('manuscript'),
+      entry('characters'),
+      entry('dashboard')
+    ])
+    expect(moduleIds(next)).toEqual(['manuscript', 'bible', 'plot', 'ideas'])
   })
 
-  it('refuses direct changes', () => {
-    expect(() => BLUEPRINTS[0].layout.modules.pop()).toThrow(TypeError)
-    expect(() => {
-      BUILT_IN_TEMPLATES[0].layout.modules[0].hidden = true
-    }).toThrow(TypeError)
-    expect(() => MODULES[9].requiredEntityTypeKeys.push('term')).toThrow(TypeError)
-    expect(() => ENTITY_TYPES.pop()).toThrow(TypeError)
+  it('keeps groups and the group of a surviving entry', () => {
+    const next = convert(
+      [entry('manuscript', { groupId: 'g1' }), entry('notes', { groupId: 'g1' })],
+      [{ id: 'g1', label: 'Writing' }]
+    )
+    expect(next.groups).toEqual([{ id: 'g1', label: 'Writing' }])
+    expect(next.modules.filter((e) => e.groupId === 'g1').map((e) => e.moduleId)).toEqual([
+      'manuscript',
+      'ideas'
+    ])
+  })
+
+  it('leaves a current layout alone, even an empty one or one without ideas', () => {
+    expect(moduleIds(convert([]))).toEqual([])
+    expect(moduleIds(convert([entry('manuscript'), entry('goals')]))).toEqual([
+      'manuscript',
+      'goals'
+    ])
+  })
+
+  it('does not duplicate when both notes and ideas are present', () => {
+    const next = convert([entry('notes', { label: 'Old' }), entry('ideas', { label: 'New' })])
+    expect(next.modules.filter((e) => e.moduleId === 'ideas')).toHaveLength(1)
   })
 })

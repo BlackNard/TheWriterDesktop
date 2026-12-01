@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorBanner } from '../components/ErrorBanner'
+import { Frame } from '../components/Frame'
 import { Icon } from '../components/Icon'
 import { NewProjectDialog } from '../components/NewProjectDialog'
 import { ProjectCard } from '../components/ProjectCard'
@@ -51,14 +52,25 @@ export function LibraryScreen() {
   }
 
   return (
-    <main className="screen">
+    <Frame
+      crumbs={[]}
+      menu={(close) => (
+        <nav aria-label={t('frame.menu')}>
+          <ul className="nav-list">
+            <li>
+              <Link className="nav-link" to="/settings" onClick={close}>
+                <Icon name="settings" size={18} />
+                {t('settings.title')}
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
+    >
+    <div className="screen">
       <header className="screen-header">
         <h1>{t('library.title')}</h1>
         <div className="toolbar">
-          <Link to="/settings" className="settings-link">
-            <Icon name="settings" size={16} />
-            {t('settings.title')}
-          </Link>
           {loaded && !empty && (
             <button
               type="button"
@@ -129,6 +141,7 @@ export function LibraryScreen() {
           <p>{t('deleteProject.warning')}</p>
         </ConfirmDialog>
       )}
-    </main>
+    </div>
+    </Frame>
   )
 }

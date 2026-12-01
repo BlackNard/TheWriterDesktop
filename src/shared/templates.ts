@@ -9,6 +9,6 @@ function builtIn(id: string, layout: WorkspaceLayout): LayoutTemplate {
 
 export const BUILT_IN_TEMPLATES: LayoutTemplate[] = deepFreeze([
   builtIn('builtin-full-novel', getBlueprint('novel').layout),
-  builtIn('builtin-minimal-writing', createLayout(['manuscript', 'notes'])),
+  builtIn('builtin-minimal-writing', createLayout(['manuscript'])),
   builtIn('builtin-blank', getBlueprint('blank').layout)
 ])

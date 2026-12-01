@@ -130,12 +130,6 @@ section > .toolbar {
   margin-block-end: var(--space-3);
 }
 
-.settings-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .field label {
   display: block;
   margin-block-end: var(--space-1);
@@ -295,44 +289,32 @@ button.card-open {
   display: flex;
   flex-direction: column;
   block-size: 100vh;
-  overflow: auto;
+  overflow: hidden;
 }
 
 #root > * {
   flex-shrink: 0;
 }
 
-#root > .screen {
-  inline-size: 100%;
-}
-
 #root > .unsaved {
   margin: var(--space-2) var(--space-4);
 }
 
-#root > .workspace {
+#root > .frame {
   flex: 1 1 0;
   min-block-size: 0;
 }
 
-.workspace {
-  display: flex;
-  align-items: stretch;
-}
-
-.workspace > * {
-  overflow: auto;
-}
-
-.sidebar {
+.frame {
   display: flex;
   flex-direction: column;
-  flex: 0 0 15rem;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-inline-end: 1px solid var(--color-border);
-  background: var(--color-surface);
-  overflow-wrap: anywhere;
+}
+
+.frame-body {
+  position: relative;
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow: auto;
 }
 
 .nav-section {
@@ -369,13 +351,6 @@ button.card-open {
   color: var(--color-accent-text);
 }
 
-.sidebar-tools {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-block-start: auto;
-}
-
 button[aria-expanded='true'] {
   border-color: var(--color-accent);
 }
@@ -386,13 +361,6 @@ button[aria-expanded='true'] {
   min-inline-size: 0;
   padding: var(--space-6);
   overflow-wrap: anywhere;
-}
-
-.workspace-panel {
-  flex: 0 1 28rem;
-  min-inline-size: 18rem;
-  padding: var(--space-4);
-  border-inline-start: 1px solid var(--color-border);
 }
 
 .panel h2 {
@@ -830,7 +798,6 @@ button[aria-pressed='true'] {
   display: block;
 }
 
-.sidebar[hidden],
 .writing-bar[hidden] {
   display: none;
 }
@@ -875,4 +842,139 @@ button[aria-pressed='true'] {
 
 .writing.typewriter .ProseMirror {
   padding-block: 45vh;
+}
+
+.app-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-3);
+  block-size: var(--header-height);
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+button.quiet {
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  padding: var(--space-1) var(--space-2);
+  border-color: transparent;
+  background: transparent;
+}
+
+button.quiet:hover {
+  background: var(--accent-soft);
+}
+
+.app-name {
+  font-family: var(--font-page);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.breadcrumb {
+  min-inline-size: 0;
+  font-size: var(--font-size-small);
+}
+
+.breadcrumb ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.breadcrumb li + li::before {
+  content: '/';
+  margin-inline: var(--space-2);
+  color: var(--faint);
+}
+
+.breadcrumb a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--color-text);
+}
+
+.breadcrumb [aria-current='page'] {
+  font-family: var(--font-page);
+  font-size: 0.9375rem;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.overlay-drawer {
+  display: block;
+  padding: 0;
+}
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: min(22rem, 100%);
+  border-inline-end: 1px solid var(--color-border);
+  background: var(--raised);
+  overflow-wrap: anywhere;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  font-weight: 600;
+}
+
+.drawer-body {
+  flex: 1;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+.menu-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.toasts {
+  position: fixed;
+  z-index: 20;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-inline-size: 22rem;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
 }

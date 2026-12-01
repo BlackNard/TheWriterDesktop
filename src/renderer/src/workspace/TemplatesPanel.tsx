@@ -7,6 +7,7 @@ import { ErrorBanner } from '../components/ErrorBanner'
 import { Icon } from '../components/Icon'
 import { useSingleFlight } from '../components/useSingleFlight'
 import { errorKey } from '../errors'
+import { useToasts } from '../state/toasts'
 import { useWorkspaceStore } from '../state/workspaceStore'
 
 const NAME_PROBLEMS: Record<string, string> = {
@@ -70,6 +71,7 @@ export function TemplatesPanel() {
     void saving.run(async () => {
       await saveTemplate(check.title)
       setName('')
+      useToasts.getState().show(t('templates.saved'))
     })
   }
 

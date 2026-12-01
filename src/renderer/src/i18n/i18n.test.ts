@@ -43,7 +43,7 @@ describe('applyLanguage', () => {
     applyLanguage('ar')
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
     expect(document.documentElement).toHaveAttribute('lang', 'ar')
-    expect(i18n.t('module.notes.title')).toBe(arabic.get('module.notes.title'))
+    expect(i18n.t('module.ideas.title')).toBe(arabic.get('module.ideas.title'))
   })
 
   it('switches the document back to left to right', () => {
@@ -51,7 +51,7 @@ describe('applyLanguage', () => {
     applyLanguage('en')
     expect(document.documentElement).toHaveAttribute('dir', 'ltr')
     expect(document.documentElement).toHaveAttribute('lang', 'en')
-    expect(i18n.t('module.notes.title')).toBe(english.get('module.notes.title'))
+    expect(i18n.t('module.ideas.title')).toBe(english.get('module.ideas.title'))
   })
 })
 

@@ -6,11 +6,11 @@ import { applyLanguage } from '../i18n'
 import en from '../i18n/en.json'
 import { useWorkspaceStore } from '../state/workspaceStore'
 import { fakeApi, fakeProject } from '../testApi'
-import { held, named, openWorkspace, sidebar, sidebarLinks } from './testWorkspace'
+import { held, named, openMenu, openWorkspace, sidebar, sidebarLinks } from './testWorkspace'
 
-const blank = fakeProject('p1', 'Notebook', { blueprintId: 'blank' })
-const { manuscript, notes, search, dashboard, characters } = en.module
-const initial = [manuscript.title, notes.title, search.title, dashboard.title]
+const blank = fakeProject('p1', 'Notebook')
+const { manuscript, bible, plot, ideas, goals } = en.module
+const initial = [manuscript.title, bible.title, plot.title, ideas.title]
 
 let api: ReturnType<typeof fakeApi>
 
@@ -25,6 +25,7 @@ afterEach(() => {
 
 async function openPanel() {
   const user = openWorkspace(api)
+  await openMenu(user)
   await user.click(await screen.findByRole('button', { name: en.workspace.customize }))
   await screen.findByRole('region', { name: en.customize.heading })
   return user
@@ -43,75 +44,75 @@ const entry = (layout: WorkspaceLayout, id: ModuleId) =>
 describe('CustomizePanel', () => {
   it('saves a trimmed module name', async () => {
     const user = await openPanel()
-    await user.type(field(en.customize.nameFor, notes.title), '  Ideas {Enter}')
+    await user.type(field(en.customize.nameFor, bible.title), '  Scraps {Enter}')
     await waitFor(() => expect(api.workspace.save).toHaveBeenCalledTimes(1))
-    expect(entry(lastSaved(), 'notes')?.label).toBe('Ideas')
-    expect(sidebarLinks()).toContain('Ideas')
-    expect(field(en.customize.nameFor, 'Ideas')).toHaveValue('Ideas')
+    expect(entry(lastSaved(), 'bible')?.label).toBe('Scraps')
+    expect(sidebarLinks()).toContain('Scraps')
+    expect(field(en.customize.nameFor, 'Scraps')).toHaveValue('Scraps')
   })
 
   it('saves a typed name when the field loses focus, and clears it when emptied', async () => {
     const user = await openPanel()
-    await user.type(field(en.customize.nameFor, notes.title), 'Ideas')
+    await user.type(field(en.customize.nameFor, bible.title), 'Scraps')
     await user.tab()
-    await waitFor(() => expect(sidebarLinks()).toContain('Ideas'))
-    await user.clear(field(en.customize.nameFor, 'Ideas'))
+    await waitFor(() => expect(sidebarLinks()).toContain('Scraps'))
+    await user.clear(field(en.customize.nameFor, 'Scraps'))
     await user.tab()
     await waitFor(() => expect(sidebarLinks()).toEqual(initial))
-    expect(entry(lastSaved(), 'notes')?.label).toBeNull()
+    expect(entry(lastSaved(), 'bible')?.label).toBeNull()
     expect(api.workspace.save).toHaveBeenCalledTimes(2)
   })
 
   it('hides a module and shows it again', async () => {
     const user = await openPanel()
-    await user.click(button(en.customize.hide, notes.title))
-    await waitFor(() => expect(sidebarLinks()).not.toContain(notes.title))
-    expect(entry(lastSaved(), 'notes')?.hidden).toBe(true)
-    await user.click(button(en.customize.show, notes.title))
+    await user.click(button(en.customize.hide, bible.title))
+    await waitFor(() => expect(sidebarLinks()).not.toContain(bible.title))
+    expect(entry(lastSaved(), 'bible')?.hidden).toBe(true)
+    await user.click(button(en.customize.show, bible.title))
     await waitFor(() => expect(sidebarLinks()).toEqual(initial))
-    expect(entry(lastSaved(), 'notes')?.hidden).toBe(false)
+    expect(entry(lastSaved(), 'bible')?.hidden).toBe(false)
   })
 
   it('moves a module down and up within the whole list, hidden modules included', async () => {
     const user = await openPanel()
-    await user.click(button(en.customize.hide, notes.title))
+    await user.click(button(en.customize.hide, bible.title))
     await user.click(button(en.customize.moveDown, manuscript.title))
     await waitFor(() => expect(api.workspace.save).toHaveBeenCalledTimes(2))
     expect(lastSaved().modules.map((module) => module.moduleId)).toEqual([
-      'notes',
+      'bible',
       'manuscript',
-      'search',
-      'dashboard'
+      'plot',
+      'ideas'
     ])
     await user.click(button(en.customize.moveDown, manuscript.title))
     await waitFor(() =>
-      expect(sidebarLinks()).toEqual([search.title, manuscript.title, dashboard.title])
+      expect(sidebarLinks()).toEqual([plot.title, manuscript.title, ideas.title])
     )
     await user.click(button(en.customize.moveUp, manuscript.title))
     await waitFor(() =>
-      expect(sidebarLinks()).toEqual([manuscript.title, search.title, dashboard.title])
+      expect(sidebarLinks()).toEqual([manuscript.title, plot.title, ideas.title])
     )
-    expect(button(en.customize.moveUp, notes.title)).toBeDisabled()
-    expect(button(en.customize.moveDown, dashboard.title)).toBeDisabled()
+    expect(button(en.customize.moveUp, bible.title)).toBeDisabled()
+    expect(button(en.customize.moveDown, ideas.title)).toBeDisabled()
   })
 
   it('removes a module', async () => {
     const user = await openPanel()
-    await user.click(button(en.customize.remove, notes.title))
+    await user.click(button(en.customize.remove, bible.title))
     await waitFor(() => expect(api.workspace.save).toHaveBeenCalledTimes(1))
-    expect(entry(lastSaved(), 'notes')).toBeUndefined()
-    expect(sidebarLinks()).not.toContain(notes.title)
-    expect(button(en.customize.add, notes.title)).toBeInTheDocument()
+    expect(entry(lastSaved(), 'bible')).toBeUndefined()
+    expect(sidebarLinks()).not.toContain(bible.title)
+    expect(button(en.customize.add, bible.title)).toBeInTheDocument()
   })
 
   it('adds a module through enableModule so its entity types are installed', async () => {
     const user = await openPanel()
-    await user.click(button(en.customize.add, characters.title))
-    await waitFor(() => expect(sidebarLinks()).toContain(characters.title))
-    expect(api.workspace.enableModule).toHaveBeenCalledWith('p1', 'characters')
+    await user.click(button(en.customize.add, goals.title))
+    await waitFor(() => expect(sidebarLinks()).toContain(goals.title))
+    expect(api.workspace.enableModule).toHaveBeenCalledWith('p1', 'goals')
     expect(api.workspace.save).not.toHaveBeenCalled()
     expect(
-      screen.queryByRole('button', { name: named(en.customize.add, characters.title) })
+      screen.queryByRole('button', { name: named(en.customize.add, goals.title) })
     ).not.toBeInTheDocument()
   })
 
@@ -126,10 +127,10 @@ describe('CustomizePanel', () => {
     await waitFor(() => expect(newGroup).toHaveValue(''))
     expect(lastSaved().groups.map((group) => group.label)).toEqual(['Writing'])
 
-    await user.selectOptions(groupSelect(notes.title), 'Writing')
+    await user.selectOptions(groupSelect(bible.title), 'Writing')
     expect(within(sidebar()).getByRole('list', { name: 'Writing' })).toBeInTheDocument()
     await waitFor(() =>
-      expect(entry(lastSaved(), 'notes')?.groupId).toBe(lastSaved().groups[0].id)
+      expect(entry(lastSaved(), 'bible')?.groupId).toBe(lastSaved().groups[0].id)
     )
 
     await user.clear(field(en.customize.groupName, 'Writing'))
@@ -142,12 +143,12 @@ describe('CustomizePanel', () => {
     expect(field(en.customize.groupName, 'Drafts')).toHaveValue('Drafts')
     expect(api.workspace.save).toHaveBeenCalledTimes(saves)
 
-    await user.selectOptions(groupSelect(notes.title), en.customize.noGroup)
-    await waitFor(() => expect(entry(lastSaved(), 'notes')?.groupId).toBeNull())
-    await user.selectOptions(groupSelect(notes.title), 'Drafts')
+    await user.selectOptions(groupSelect(bible.title), en.customize.noGroup)
+    await waitFor(() => expect(entry(lastSaved(), 'bible')?.groupId).toBeNull())
+    await user.selectOptions(groupSelect(bible.title), 'Drafts')
     await user.click(button(en.customize.deleteGroup, 'Drafts'))
     await waitFor(() => expect(lastSaved().groups).toEqual([]))
-    expect(entry(lastSaved(), 'notes')?.groupId).toBeNull()
+    expect(entry(lastSaved(), 'bible')?.groupId).toBeNull()
     expect(within(sidebar()).queryByRole('heading')).not.toBeInTheDocument()
   })
 
@@ -155,15 +156,15 @@ describe('CustomizePanel', () => {
     const save = held<WorkspaceLayout>()
     api.workspace.save.mockReturnValueOnce(save.promise)
     const user = await openPanel()
-    await user.click(button(en.customize.hide, notes.title))
-    expect(sidebarLinks()).not.toContain(notes.title)
+    await user.click(button(en.customize.hide, bible.title))
+    expect(sidebarLinks()).not.toContain(bible.title)
     await act(async () => save.fail(new WriterError('internal', 'SQLITE_FULL secret')))
     expect(sidebarLinks()).toEqual(initial)
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent(en.workspace.saveFailed)
     expect(alert).toHaveTextContent(en.error.internal)
     expect(document.body).not.toHaveTextContent('SQLITE_FULL')
-    await user.click(button(en.customize.hide, notes.title))
+    await user.click(button(en.customize.hide, bible.title))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
 
@@ -174,10 +175,10 @@ describe('CustomizePanel', () => {
     const down = button(en.customize.moveDown, manuscript.title)
     await user.click(down)
     expect(down).toBeDisabled()
-    expect(button(en.customize.hide, notes.title)).toBeEnabled()
+    expect(button(en.customize.hide, bible.title)).toBeEnabled()
     await user.click(down)
     expect(api.workspace.save).toHaveBeenCalledTimes(1)
-    down.blur()
+    ;(document.activeElement as HTMLElement).blur()
     await act(async () => save.release(api.workspace.save.mock.calls[0][1]))
     expect(down).toBeEnabled()
     expect(down).toHaveFocus()
@@ -187,16 +188,16 @@ describe('CustomizePanel', () => {
     const first = held<WorkspaceLayout>()
     api.workspace.save.mockReturnValueOnce(first.promise)
     const user = await openPanel()
-    await user.click(button(en.customize.hide, notes.title))
-    await user.click(button(en.customize.hide, search.title))
-    await user.type(field(en.customize.nameFor, dashboard.title), 'Home{Enter}')
+    await user.click(button(en.customize.hide, bible.title))
+    await user.click(button(en.customize.hide, plot.title))
+    await user.type(field(en.customize.nameFor, ideas.title), 'Home{Enter}')
     expect(sidebarLinks()).toEqual([manuscript.title, 'Home'])
     expect(api.workspace.save).toHaveBeenCalledTimes(1)
     await act(async () => first.release(api.workspace.save.mock.calls[0][1]))
     await waitFor(() => expect(api.workspace.save).toHaveBeenCalledTimes(3))
-    expect(entry(lastSaved(), 'notes')?.hidden).toBe(true)
-    expect(entry(lastSaved(), 'search')?.hidden).toBe(true)
-    expect(entry(lastSaved(), 'dashboard')?.label).toBe('Home')
+    expect(entry(lastSaved(), 'bible')?.hidden).toBe(true)
+    expect(entry(lastSaved(), 'plot')?.hidden).toBe(true)
+    expect(entry(lastSaved(), 'ideas')?.label).toBe('Home')
     expect(sidebarLinks()).toEqual([manuscript.title, 'Home'])
   })
 })

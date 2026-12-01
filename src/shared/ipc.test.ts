@@ -27,7 +27,7 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'projects:delete': ['p1'],
   'workspace:get': ['p1'],
   'workspace:save': ['p1', { version: 1, groups: [], modules: [] }],
-  'workspace:enableModule': ['p1', 'timeline'],
+  'workspace:enableModule': ['p1', 'plot'],
   'workspace:listTemplates': [],
   'workspace:saveTemplate': ['p1', 'Mine'],
   'workspace:deleteTemplate': ['t1'],

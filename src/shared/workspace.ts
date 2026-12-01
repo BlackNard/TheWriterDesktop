@@ -1,4 +1,4 @@
-import { getModule, MODULES } from './modules'
+import { DEFAULT_MODULE_IDS, getModule, MODULES } from './modules'
 import type { LayoutGroup, ModuleEntry, ModuleId, ModuleManifest, WorkspaceLayout } from './types'
 import { isRecord, ValidationError } from './validation'
 
@@ -130,20 +130,49 @@ function normalizeGroups(raw: unknown): LayoutGroup[] {
   return [...groups.values()]
 }
 
+const RETIRED_MODULE_IDS: ReadonlySet<string> = new Set([
+  'notes',
+  'search',
+  'assets',
+  'version-history',
+  'export',
+  'tasks',
+  'statistics',
+  'dashboard',
+  'characters',
+  'locations',
+  'timeline',
+  'relationships',
+  'scenes',
+  'glossary'
+])
+
+function currentModuleId(moduleId: unknown, carriesNotes: boolean): ModuleId | undefined {
+  const renamed = moduleId === 'notes' && carriesNotes ? 'ideas' : moduleId
+  return MODULES.find((known) => known.id === renamed)?.id
+}
+
 function normalizeEntries(raw: unknown[], groups: LayoutGroup[]): ModuleEntry[] {
   const groupIds = new Set(groups.map((group) => group.id))
+  const candidates = raw.filter(isRecord)
+  const retired = candidates.some((candidate) => RETIRED_MODULE_IDS.has(String(candidate.moduleId)))
+  const carriesNotes = retired && !candidates.some((candidate) => candidate.moduleId === 'ideas')
   const entries = new Map<ModuleId, ModuleEntry>()
-  for (const candidate of raw) {
-    if (!isRecord(candidate)) continue
-    const { moduleId, groupId, hidden, label } = candidate
-    const module = MODULES.find((known) => known.id === moduleId)
-    if (!module || entries.has(module.id)) continue
-    entries.set(module.id, {
-      moduleId: module.id,
+  for (const candidate of candidates) {
+    const { groupId, hidden, label } = candidate
+    const moduleId = currentModuleId(candidate.moduleId, carriesNotes)
+    if (!moduleId || entries.has(moduleId)) continue
+    entries.set(moduleId, {
+      moduleId,
       groupId: typeof groupId === 'string' && groupIds.has(groupId) ? groupId : null,
       hidden: typeof hidden === 'boolean' ? hidden : false,
       label: typeof label === 'string' ? label : null
     })
+  }
+  if (retired) {
+    for (const moduleId of DEFAULT_MODULE_IDS) {
+      if (!entries.has(moduleId)) entries.set(moduleId, newEntry(moduleId))
+    }
   }
   return [...entries.values()]
 }

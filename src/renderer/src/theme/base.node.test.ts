@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const css = readFileSync(join(__dirname, 'base.css'), 'utf8')
+
+function rule(selector: string): string {
+  const start = css.lastIndexOf(`${selector} {`)
+  expect(start).toBeGreaterThanOrEqual(0)
+  return css.slice(start, css.indexOf('}', start))
+}
+
+describe('frame styles', () => {
+  it('place the drawer and toasts with logical positions so they follow the writing direction', () => {
+    for (const selector of ['.drawer', '.toasts']) {
+      const body = rule(selector)
+      expect(body).toMatch(/inset-inline-(start|end)/)
+      expect(body).not.toMatch(/\b(left|right):/)
+    }
+  })
+})

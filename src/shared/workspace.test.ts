@@ -34,13 +34,13 @@ const base = freeze<WorkspaceLayout>({
   ],
   modules: [
     { moduleId: 'manuscript', groupId: 'g1', hidden: false, label: null },
-    { moduleId: 'notes', groupId: 'g1', hidden: false, label: 'Scraps' },
-    { moduleId: 'search', groupId: null, hidden: true, label: null },
-    { moduleId: 'glossary', groupId: 'g2', hidden: false, label: null }
+    { moduleId: 'ideas', groupId: 'g1', hidden: false, label: 'Scraps' },
+    { moduleId: 'plot', groupId: null, hidden: true, label: null },
+    { moduleId: 'bible', groupId: 'g2', hidden: false, label: null }
   ]
 })
 
-const fallback = freeze(createLayout(['dashboard']))
+const fallback = freeze(createLayout(['goals']))
 
 const ids = (layout: WorkspaceLayout) => layout.modules.map((entry) => entry.moduleId)
 
@@ -49,11 +49,11 @@ const entry = (layout: WorkspaceLayout, id: ModuleId) =>
 
 describe('createLayout', () => {
   it('builds visible, ungrouped, unlabelled entries in order', () => {
-    expect(createLayout(['notes', 'manuscript'])).toEqual({
+    expect(createLayout(['ideas', 'manuscript'])).toEqual({
       version: 1,
       groups: [],
       modules: [
-        { moduleId: 'notes', groupId: null, hidden: false, label: null },
+        { moduleId: 'ideas', groupId: null, hidden: false, label: null },
         { moduleId: 'manuscript', groupId: null, hidden: false, label: null }
       ]
     })
@@ -62,10 +62,10 @@ describe('createLayout', () => {
 
 describe('addModule', () => {
   it('appends a visible, ungrouped entry', () => {
-    const next = addModule(base, 'tasks')
-    expect(ids(next)).toEqual(['manuscript', 'notes', 'search', 'glossary', 'tasks'])
-    expect(entry(next, 'tasks')).toEqual({
-      moduleId: 'tasks',
+    const next = addModule(base, 'goals')
+    expect(ids(next)).toEqual(['manuscript', 'ideas', 'plot', 'bible', 'goals'])
+    expect(entry(next, 'goals')).toEqual({
+      moduleId: 'goals',
       groupId: null,
       hidden: false,
       label: null
@@ -73,9 +73,9 @@ describe('addModule', () => {
   })
 
   it('changes nothing when the module is already there', () => {
-    expect(addModule(base, 'notes')).toEqual(base)
-    const once = addModule(base, 'tasks')
-    expect(addModule(once, 'tasks')).toEqual(once)
+    expect(addModule(base, 'ideas')).toEqual(base)
+    const once = addModule(base, 'goals')
+    expect(addModule(once, 'goals')).toEqual(once)
   })
 
   it('throws a validation error for an unknown module', () => {
@@ -85,68 +85,68 @@ describe('addModule', () => {
 
 describe('removeModule', () => {
   it('drops only that module', () => {
-    expect(ids(removeModule(base, 'notes'))).toEqual(['manuscript', 'search', 'glossary'])
+    expect(ids(removeModule(base, 'ideas'))).toEqual(['manuscript', 'plot', 'bible'])
   })
 
   it('changes nothing when the module is absent', () => {
-    expect(removeModule(base, 'tasks')).toEqual(base)
+    expect(removeModule(base, 'goals')).toEqual(base)
   })
 })
 
 describe('moveModule', () => {
   it('moves a module to the start', () => {
-    expect(ids(moveModule(base, 'search', 0))).toEqual([
-      'search',
+    expect(ids(moveModule(base, 'plot', 0))).toEqual([
+      'plot',
       'manuscript',
-      'notes',
-      'glossary'
+      'ideas',
+      'bible'
     ])
   })
 
   it('moves a module to the end', () => {
     expect(ids(moveModule(base, 'manuscript', 3))).toEqual([
-      'notes',
-      'search',
-      'glossary',
+      'ideas',
+      'plot',
+      'bible',
       'manuscript'
     ])
   })
 
   it('keeps the entry intact', () => {
-    expect(entry(moveModule(base, 'notes', 3), 'notes')).toEqual(entry(base, 'notes'))
+    expect(entry(moveModule(base, 'ideas', 3), 'ideas')).toEqual(entry(base, 'ideas'))
   })
 
   it('clamps positions outside the list', () => {
-    expect(ids(moveModule(base, 'notes', -5))[0]).toBe('notes')
-    expect(ids(moveModule(base, 'notes', 99))[3]).toBe('notes')
+    expect(ids(moveModule(base, 'ideas', -5))[0]).toBe('ideas')
+    expect(ids(moveModule(base, 'ideas', 99))[3]).toBe('ideas')
   })
 
   it('changes nothing when the module is absent', () => {
-    expect(moveModule(base, 'tasks', 0)).toEqual(base)
+    expect(moveModule(base, 'goals', 0)).toEqual(base)
   })
 })
 
 describe('setHidden', () => {
   it('hides a module from the visible list but keeps it in the layout', () => {
-    const next = setHidden(base, 'notes', true)
-    expect(visibleModules(next).map((m) => m.moduleId)).toEqual(['manuscript', 'glossary'])
+    const next = setHidden(base, 'ideas', true)
+    expect(visibleModules(next).map((m) => m.moduleId)).toEqual(['manuscript', 'bible'])
     expect(ids(next)).toEqual(ids(base))
-    expect(entry(next, 'notes')?.hidden).toBe(true)
+    expect(entry(next, 'ideas')?.hidden).toBe(true)
   })
 
   it('shows a hidden module again', () => {
-    const next = setHidden(base, 'search', false)
+    const next = setHidden(base, 'plot', false)
     expect(visibleModules(next).map((m) => m.moduleId)).toEqual(ids(base))
   })
 })
 
 describe('renameModule', () => {
   it('trims the label', () => {
-    expect(entry(renameModule(base, 'notes', '  Ideas '), 'notes')?.label).toBe('Ideas')
+    expect(entry(renameModule(base, 'ideas', '  Ideas '), 'ideas')?.label).toBe('Ideas')
   })
 
   it.each(['   ', '', null])('clears the label for %j', (label) => {
-    expect(entry(renameModule(base, 'notes', label), 'notes')?.label).toBeNull()
+    expect(entry(renameModule(base, 'ideas', label), 'ideas')?.label).toBeNull()
   })
 })
 
@@ -180,49 +180,49 @@ describe('groups', () => {
   })
 
   it('assigns and clears a module group', () => {
-    expect(entry(assignGroup(base, 'search', 'g2'), 'search')?.groupId).toBe('g2')
-    expect(entry(assignGroup(base, 'notes', null), 'notes')?.groupId).toBeNull()
+    expect(entry(assignGroup(base, 'plot', 'g2'), 'plot')?.groupId).toBe('g2')
+    expect(entry(assignGroup(base, 'ideas', null), 'ideas')?.groupId).toBeNull()
   })
 
   it('refuses to assign a group that does not exist', () => {
-    expect(() => assignGroup(base, 'notes', 'missing')).toThrow(ValidationError)
+    expect(() => assignGroup(base, 'ideas', 'missing')).toThrow(ValidationError)
   })
 })
 
 describe('availableModules', () => {
   it('excludes modules already present, hidden ones included', () => {
     const available = availableModules(base).map((m) => m.id)
-    expect(available).toHaveLength(11)
+    expect(available).toHaveLength(1)
     for (const id of ids(base)) expect(available).not.toContain(id)
-    expect(available).toContain('tasks')
+    expect(available).toContain('goals')
   })
 })
 
 describe('requiredEntityTypeKeys', () => {
   it('is the union over the modules present', () => {
-    const layout = createLayout(['characters', 'locations', 'relationships'])
-    expect([...requiredEntityTypeKeys(layout)].sort()).toEqual(['character', 'location', 'world'])
+    const layout = createLayout(['bible', 'plot'])
+    expect([...requiredEntityTypeKeys(layout)].sort()).toEqual(['character', 'event', 'location', 'term', 'world'])
   })
 
   it('includes hidden modules', () => {
-    const layout = setHidden(createLayout(['glossary']), 'glossary', true)
-    expect(requiredEntityTypeKeys(layout)).toEqual(['term'])
+    const layout = setHidden(createLayout(['bible']), 'bible', true)
+    expect(requiredEntityTypeKeys(layout)).toEqual(['character', 'world', 'location', 'term'])
   })
 })
 
 describe('immutability', () => {
   const operations: [string, (l: WorkspaceLayout) => WorkspaceLayout][] = [
-    ['addModule', (l) => addModule(l, 'tasks')],
-    ['addModule when present', (l) => addModule(l, 'notes')],
-    ['removeModule', (l) => removeModule(l, 'notes')],
-    ['moveModule', (l) => moveModule(l, 'glossary', 0)],
-    ['moveModule when absent', (l) => moveModule(l, 'tasks', 0)],
-    ['setHidden', (l) => setHidden(l, 'notes', true)],
-    ['renameModule', (l) => renameModule(l, 'notes', 'Ideas')],
+    ['addModule', (l) => addModule(l, 'goals')],
+    ['addModule when present', (l) => addModule(l, 'ideas')],
+    ['removeModule', (l) => removeModule(l, 'ideas')],
+    ['moveModule', (l) => moveModule(l, 'bible', 0)],
+    ['moveModule when absent', (l) => moveModule(l, 'goals', 0)],
+    ['setHidden', (l) => setHidden(l, 'ideas', true)],
+    ['renameModule', (l) => renameModule(l, 'ideas', 'Ideas')],
     ['createGroup', (l) => createGroup(l, 'New', () => 'g3').layout],
     ['renameGroup', (l) => renameGroup(l, 'g1', 'Draft')],
     ['deleteGroup', (l) => deleteGroup(l, 'g1')],
-    ['assignGroup', (l) => assignGroup(l, 'search', 'g1')],
+    ['assignGroup', (l) => assignGroup(l, 'plot', 'g1')],
     ['normalizeLayout', (l) => normalizeLayout(l, fallback)],
     ['normalizeLayout fallback', (l) => normalizeLayout(null, l)]
   ]
@@ -269,17 +269,17 @@ describe('normalizeLayout', () => {
   })
 
   it('drops unknown module ids', () => {
-    expect(ids(clean([raw('music'), raw('notes'), raw('toString')]))).toEqual(['notes'])
+    expect(ids(clean([raw('music'), raw('ideas'), raw('toString')]))).toEqual(['ideas'])
   })
 
   it('keeps the first of duplicate modules', () => {
-    const next = clean([raw('notes', { label: 'First' }), raw('notes', { label: 'Second' })])
-    expect(next.modules).toEqual([raw('notes', { label: 'First' })])
+    const next = clean([raw('ideas', { label: 'First' }), raw('ideas', { label: 'Second' })])
+    expect(next.modules).toEqual([raw('ideas', { label: 'First' })])
   })
 
   it('nulls a groupId that has no group', () => {
     const next = clean(
-      [raw('notes', { groupId: 'gone' }), raw('search', { groupId: 7 })],
+      [raw('ideas', { groupId: 'gone' }), raw('plot', { groupId: 7 })],
       [{ id: 'g1', label: 'Writing' }]
     )
     expect(next.modules.map((m) => m.groupId)).toEqual([null, null])
@@ -290,29 +290,29 @@ describe('normalizeLayout', () => {
       null,
       undefined,
       42,
-      'notes',
+      'ideas',
       [],
       {},
       { moduleId: 3 },
       { hidden: true },
-      raw('search')
+      raw('plot')
     ])
-    expect(ids(next)).toEqual(['search'])
+    expect(ids(next)).toEqual(['plot'])
   })
 
   it('defaults a missing or non-boolean hidden to false', () => {
-    const next = clean([{ moduleId: 'notes' }, raw('search', { hidden: 'yes' })])
+    const next = clean([{ moduleId: 'ideas' }, raw('plot', { hidden: 'yes' })])
     expect(next.modules.map((m) => m.hidden)).toEqual([false, false])
   })
 
   it('nulls a non-string label and fills missing properties', () => {
-    const next = clean([raw('notes', { label: 12 }), { moduleId: 'search' }])
-    expect(next.modules).toEqual([raw('notes'), raw('search')])
+    const next = clean([raw('ideas', { label: 12 }), { moduleId: 'plot' }])
+    expect(next.modules).toEqual([raw('ideas'), raw('plot')])
   })
 
   it('drops malformed groups', () => {
     const next = clean(
-      [raw('notes', { groupId: 'bad' })],
+      [raw('ideas', { groupId: 'bad' })],
       [
         null,
         'g',
@@ -332,7 +332,7 @@ describe('normalizeLayout', () => {
 
   it('keeps the first of duplicate group ids', () => {
     const next = clean(
-      [raw('notes', { groupId: 'g1' })],
+      [raw('ideas', { groupId: 'g1' })],
       [
         { id: 'g1', label: 'First' },
         { id: 'g1', label: 'Second' }
@@ -348,20 +348,20 @@ describe('normalizeLayout', () => {
         version: 1,
         extra: true,
         groups: [{ id: 'g1', label: 'G', color: 'red' }],
-        modules: [raw('notes', { pinned: true })]
+        modules: [raw('ideas', { pinned: true })]
       },
       fallback
     )
     expect(next).toEqual({
       version: 1,
       groups: [{ id: 'g1', label: 'G' }],
-      modules: [raw('notes')]
+      modules: [raw('ideas')]
     })
   })
 
   it.each([undefined, null, {}, 'g1', 7])('treats groups of %j as no groups', (groups) => {
-    const next = normalizeLayout({ version: 1, groups, modules: [raw('notes')] }, base)
-    expect(next).toEqual({ version: 1, groups: [], modules: [raw('notes')] })
+    const next = normalizeLayout({ version: 1, groups, modules: [raw('ideas')] }, base)
+    expect(next).toEqual({ version: 1, groups: [], modules: [raw('ideas')] })
   })
 
   it.each([
@@ -375,7 +375,7 @@ describe('normalizeLayout', () => {
     [{ version: 2, groups: [], modules: [] }],
     [{ version: '1', groups: [], modules: [] }],
     [{ version: 1 }],
-    [{ version: 1, groups: [], modules: 'notes' }]
+    [{ version: 1, groups: [], modules: 'ideas' }]
   ])('returns the fallback for %j', (value) => {
     expect(normalizeLayout(value, fallback)).toEqual(fallback)
   })

@@ -4,22 +4,7 @@ export type ThemeSetting = 'system' | 'light' | 'dark'
 
 export type BlueprintId = 'novel' | 'blank'
 
-export type ModuleId =
-  | 'manuscript'
-  | 'notes'
-  | 'search'
-  | 'assets'
-  | 'version-history'
-  | 'export'
-  | 'tasks'
-  | 'statistics'
-  | 'dashboard'
-  | 'characters'
-  | 'locations'
-  | 'timeline'
-  | 'relationships'
-  | 'scenes'
-  | 'glossary'
+export type ModuleId = 'manuscript' | 'bible' | 'plot' | 'ideas' | 'goals'
 
 export interface Project {
   id: string
@@ -84,7 +69,6 @@ export interface ModuleManifest {
   id: ModuleId
   titleKey: string
   icon: string
-  scope: 'universal' | 'fiction'
   requiredEntityTypeKeys: string[]
 }
 
