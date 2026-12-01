@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-TheWriter is an offline Windows desktop writing app for authors (Electron, React, TypeScript, `node:sqlite`): projects created from blueprints, modular workspaces, English and Arabic, local backups. No accounts, no cloud, no network traffic. The repository is private; the owner approves and merges pull requests and owns release publication. It is a ground-up build: the older web app repositories are a reference for features only.
+TheWriter is a Windows desktop writing app for novelists (Electron, React, TypeScript, `node:sqlite`): library of novels, manuscript and editor, story bible, plot planner, idea board, writing goals, export, music, English and Arabic, local backups. No accounts and no paid services of any kind; free network use only where a feature needs it (music links). The repository is private; the owner approves and merges pull requests and owns release publication. The product is defined in `docs/superpowers/specs/2026-12-01-product-rebuild-design.md`; the older web app repositories are a reference for features only.
 
 ## Commands
 
@@ -45,7 +45,7 @@ Data lives in the Electron user-data folder (`%APPDATA%\TheWriter`, and `TheWrit
 
 ## Security
 
-`contextIsolation` on, no `nodeIntegration`, sandboxed renderer, strict CSP (no injected styles or inline style attributes in production), locked navigation, single instance, no network traffic. IPC arguments are untrusted. The UI shows translated messages chosen by error code, never raw main-process text.
+`contextIsolation` on, no `nodeIntegration`, sandboxed renderer, strict CSP (no injected styles or inline style attributes in production), locked navigation, single instance, no network traffic except the music players for saved links. IPC arguments are untrusted. The UI shows translated messages chosen by error code, never raw main-process text.
 
 ## Testing
 
