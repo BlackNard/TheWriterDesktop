@@ -177,7 +177,7 @@ describe('never losing text', () => {
   it('saves when leaving for the library', async () => {
     const { user, editor } = await open()
     await type(editor, ' leaving')
-    await user.click(screen.getByRole('link', { name: en.nav.backToLibrary }))
+    await user.click(screen.getByRole('link', { name: en.library.title }))
     await waitFor(async () => expect(await savedText(first)).toContain('leaving'))
   })
 

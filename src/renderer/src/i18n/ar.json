@@ -91,7 +91,8 @@
     "applyConfirm": "تطبيق القالب",
     "deleteHeading": "هل تريد حذف هذا القالب؟",
     "deleteWarning": "سيُزال التخطيط المحفوظ. لن تتغير مشاريعك.",
-    "deleteConfirm": "حذف القالب"
+    "deleteConfirm": "حذف القالب",
+    "saved": "تم حفظ القالب."
   },
   "settings": {
     "title": "الإعدادات",
@@ -128,47 +129,17 @@
     "manuscript": {
       "title": "المخطوطة"
     },
-    "notes": {
-      "title": "الملاحظات"
+    "bible": {
+      "title": "مرجع القصة"
     },
-    "search": {
-      "title": "البحث"
+    "plot": {
+      "title": "الحبكة"
     },
-    "assets": {
-      "title": "المرفقات"
+    "ideas": {
+      "title": "الأفكار"
     },
-    "version-history": {
-      "title": "سجل الإصدارات"
-    },
-    "export": {
-      "title": "التصدير"
-    },
-    "tasks": {
-      "title": "المهام"
-    },
-    "statistics": {
-      "title": "الإحصاءات"
-    },
-    "dashboard": {
-      "title": "لوحة المتابعة"
-    },
-    "characters": {
-      "title": "الشخصيات"
-    },
-    "locations": {
-      "title": "الأماكن"
-    },
-    "timeline": {
-      "title": "الخط الزمني"
-    },
-    "relationships": {
-      "title": "العلاقات"
-    },
-    "scenes": {
-      "title": "المشاهد"
-    },
-    "glossary": {
-      "title": "المسرد"
+    "goals": {
+      "title": "أهداف الكتابة"
     }
   },
   "blueprint": {
@@ -307,5 +278,13 @@
     "typewriter": "وضع الآلة الكاتبة",
     "focusMode": "وضع التركيز",
     "leaveFocusMode": "الخروج من وضع التركيز"
+  },
+  "frame": {
+    "menu": "القائمة",
+    "menuTitle": "القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "breadcrumb": "موقعك",
+    "theme": "التبديل بين الفاتح والداكن",
+    "toastClose": "إغلاق الرسالة"
   }
 }

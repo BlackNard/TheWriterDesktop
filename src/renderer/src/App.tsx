@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { ErrorBanner } from './components/ErrorBanner'
+import { Toasts } from './components/Toasts'
 import { UnsavedBanner } from './components/UnsavedBanner'
 import { errorKey } from './errors'
 import { i18n } from './i18n'
@@ -53,6 +54,7 @@ function Shell() {
         </div>
       )}
       <UnsavedBanner />
+      <Toasts />
       <MemoryRouter>
         <Routes>
           <Route path="/" element={<LibraryScreen />} />

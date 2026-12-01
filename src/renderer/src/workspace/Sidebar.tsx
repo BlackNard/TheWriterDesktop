@@ -15,7 +15,12 @@ function sections(layout: WorkspaceLayout): [string | null, ModuleEntry[]][] {
   return [...grouped]
 }
 
-function Section(props: { projectId: string; heading?: string; entries: ModuleEntry[] }) {
+function Section(props: {
+  projectId: string
+  heading?: string
+  entries: ModuleEntry[]
+  onNavigate?: () => void
+}) {
   const { t } = useTranslation()
   const headingId = useId()
   return (
@@ -31,7 +36,11 @@ function Section(props: { projectId: string; heading?: string; entries: ModuleEn
       >
         {props.entries.map((entry) => (
           <li key={entry.moduleId}>
-            <NavLink className="nav-link" to={`/project/${props.projectId}/${entry.moduleId}`}>
+            <NavLink
+              className="nav-link"
+              to={`/project/${props.projectId}/${entry.moduleId}`}
+              onClick={props.onNavigate}
+            >
               <Icon name={getModule(entry.moduleId).icon} size={18} />
               <bdi>{moduleLabel(entry, t)}</bdi>
             </NavLink>
@@ -42,7 +51,11 @@ function Section(props: { projectId: string; heading?: string; entries: ModuleEn
   )
 }
 
-export function Sidebar(props: { projectId: string; layout: WorkspaceLayout }) {
+export function Sidebar(props: {
+  projectId: string
+  layout: WorkspaceLayout
+  onNavigate?: () => void
+}) {
   const { t } = useTranslation()
   return (
     <nav aria-label={t('workspace.modules')}>
@@ -52,6 +65,7 @@ export function Sidebar(props: { projectId: string; layout: WorkspaceLayout }) {
           projectId={props.projectId}
           heading={props.layout.groups.find((group) => group.id === groupId)?.label}
           entries={entries}
+          onNavigate={props.onNavigate}
         />
       ))}
     </nav>

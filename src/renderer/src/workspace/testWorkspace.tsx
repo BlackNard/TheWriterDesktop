@@ -30,6 +30,11 @@ export function openWorkspace(api: ReturnType<typeof fakeApi>, path = '/project/
   return user
 }
 
+export async function openMenu(user: ReturnType<typeof userEvent.setup>, strings = en.frame) {
+  await user.click(await screen.findByRole('button', { name: strings.menu }))
+  await screen.findByRole('dialog', { name: strings.menuTitle })
+}
+
 export const currentPath = () => screen.getByTestId('path').textContent
 
 export const sidebar = () => screen.getByRole('navigation', { name: en.workspace.modules })

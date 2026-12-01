@@ -7,19 +7,21 @@ import { applyLanguage } from '../i18n'
 import ar from '../i18n/ar.json'
 import en from '../i18n/en.json'
 import { useWorkspaceStore } from '../state/workspaceStore'
+import { useToasts } from '../state/toasts'
 import { fakeApi, fakeProject } from '../testApi'
 import {
   currentPath,
   held,
   named,
+  openMenu,
   openWorkspace,
   sidebar,
   sidebarLinks
 } from '../workspace/testWorkspace'
 
-const one = fakeProject('p1', 'One', { blueprintId: 'blank' })
-const two = fakeProject('p2', 'Two', { blueprintId: 'blank' })
-const { manuscript, notes, search, dashboard } = en.module
+const one = fakeProject('p1', 'One')
+const two = fakeProject('p2', 'Two')
+const { manuscript, bible, plot, ideas } = en.module
 const builtInName = en.template['builtin-minimal-writing'].name
 
 let api: ReturnType<typeof fakeApi>
@@ -30,6 +32,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  useToasts.getState().clear()
   applyLanguage('en')
 })
 
@@ -42,6 +45,7 @@ async function arrange(change: (layout: WorkspaceLayout) => WorkspaceLayout) {
 
 async function openTemplates() {
   const user = openWorkspace(api)
+  await openMenu(user)
   await user.click(await screen.findByRole('button', { name: en.workspace.templates }))
   await screen.findByRole('button', { name: named(en.templates.apply, builtInName) })
   return user
@@ -51,58 +55,62 @@ describe('WorkspaceScreen', () => {
   it('redirects a project route to the first visible module', async () => {
     await arrange((layout) => setHidden(layout, 'manuscript', true))
     openWorkspace(api)
-    expect(await heading(notes.title)).toBeInTheDocument()
-    expect(currentPath()).toBe('/project/p1/notes')
+    expect(await heading(bible.title)).toBeInTheDocument()
+    expect(currentPath()).toBe('/project/p1/bible')
     expect(screen.getByText(en.workspace.comingSoon)).toBeInTheDocument()
   })
 
   it('renders the module named by the route with its label', async () => {
-    await arrange((layout) => renameModule(layout, 'notes', 'Ideas'))
-    openWorkspace(api, '/project/p1/notes')
-    expect(await heading('Ideas')).toBeInTheDocument()
-    expect(currentPath()).toBe('/project/p1/notes')
+    await arrange((layout) => renameModule(layout, 'bible', 'Scraps'))
+    openWorkspace(api, '/project/p1/bible')
+    expect(await heading('Scraps')).toBeInTheDocument()
+    expect(currentPath()).toBe('/project/p1/bible')
   })
 
   it.each([
-    ['a hidden module', '/project/p1/search'],
-    ['a module that is not in the layout', '/project/p1/characters'],
+    ['a hidden module', '/project/p1/plot'],
+    ['a module that is not in the layout', '/project/p1/goals'],
     ['an unknown module', '/project/p1/nonsense']
   ])('redirects a route naming %s', async (_case, path) => {
-    await arrange((layout) => setHidden(layout, 'search', true))
+    await arrange((layout) => setHidden(layout, 'plot', true))
     openWorkspace(api, path)
     expect(await heading(manuscript.title)).toBeInTheDocument()
     expect(currentPath()).toBe('/project/p1/manuscript')
   })
 
   it('redirects when the module being viewed is hidden and keeps the panel open', async () => {
-    const user = openWorkspace(api, '/project/p1/notes')
+    const user = openWorkspace(api, '/project/p1/bible')
+    await openMenu(user)
     await user.click(await screen.findByRole('button', { name: en.workspace.customize }))
-    await user.click(button(named(en.customize.hide, notes.title)))
+    await user.click(button(named(en.customize.hide, bible.title)))
     await waitFor(() => expect(currentPath()).toBe('/project/p1/manuscript'))
     expect(screen.getByRole('region', { name: en.customize.heading })).toBeInTheDocument()
   })
 
   it('shows an empty state with customization when no module is visible', async () => {
     await arrange(() => createLayout([]))
-    const user = openWorkspace(api, '/project/p1/notes')
+    const user = openWorkspace(api, '/project/p1/bible')
     expect(await heading(en.workspace.emptyTitle)).toBeInTheDocument()
-    expect(currentPath()).toBe('/project/p1/notes')
+    expect(currentPath()).toBe('/project/p1/bible')
+    await openMenu(user)
     await user.click(button(en.workspace.customize))
-    await user.click(button(named(en.customize.add, search.title)))
-    expect(await heading(search.title)).toBeInTheDocument()
-    expect(currentPath()).toBe('/project/p1/search')
+    await user.click(button(named(en.customize.add, plot.title)))
+    expect(await heading(plot.title)).toBeInTheDocument()
+    expect(currentPath()).toBe('/project/p1/plot')
   })
 
   it('loads the layout once, however many sections are visited', async () => {
     const user = openWorkspace(api)
     await heading(manuscript.title)
-    await user.click(screen.getByRole('link', { name: notes.title }))
-    await heading(notes.title)
+    await openMenu(user)
+    await user.click(screen.getByRole('link', { name: bible.title }))
+    await heading(bible.title)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(api.workspace.get).toHaveBeenCalledTimes(1)
   })
 
   it('redirects an unknown project to the library', async () => {
-    openWorkspace(api, '/project/missing/notes')
+    openWorkspace(api, '/project/missing/bible')
     expect(await screen.findByText('library page')).toBeInTheDocument()
     expect(currentPath()).toBe('/')
   })
@@ -110,7 +118,7 @@ describe('WorkspaceScreen', () => {
   it('links back to the library', async () => {
     const user = openWorkspace(api)
     await heading(manuscript.title)
-    await user.click(screen.getByRole('link', { name: en.nav.backToLibrary }))
+    await user.click(screen.getByRole('link', { name: en.library.title }))
     expect(screen.getByText('library page')).toBeInTheDocument()
   })
 
@@ -131,8 +139,9 @@ describe('WorkspaceScreen', () => {
     const user = openWorkspace(api)
     await user.click(screen.getByRole('link', { name: 'switch to p2' }))
     expect(await heading(manuscript.title)).toBeInTheDocument()
-    await act(async () => slow.release(createLayout(['glossary'])))
-    expect(sidebarLinks()).toEqual([manuscript.title, notes.title, search.title, dashboard.title])
+    await act(async () => slow.release(createLayout(['bible'])))
+    await openMenu(user)
+    expect(sidebarLinks()).toEqual([manuscript.title, bible.title, plot.title, ideas.title])
     expect(currentPath()).toBe('/project/p2/manuscript')
   })
 
@@ -152,11 +161,12 @@ describe('WorkspaceScreen', () => {
     const slow = held<WorkspaceLayout>()
     api.workspace.get.mockReturnValueOnce(slow.promise)
     await user.click(screen.getByRole('link', { name: 'switch to p2' }))
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(en.common.loading)
     expect(currentPath()).toBe('/project/p2')
-    await act(async () => slow.release(createLayout(['glossary'])))
-    expect(sidebarLinks()).toEqual([en.module.glossary.title])
+    await act(async () => slow.release(createLayout(['bible'])))
+    await openMenu(user)
+    expect(sidebarLinks()).toEqual([en.module.bible.title])
   })
 })
 
@@ -165,6 +175,7 @@ describe('templates', () => {
     await api.workspace.saveTemplate('p1', 'template.builtin-blank.name')
     applyLanguage('ar')
     const user = openWorkspace(api)
+    await openMenu(user, ar.frame)
     await user.click(await screen.findByRole('button', { name: ar.workspace.templates }))
     const arabicName = ar.template['builtin-minimal-writing'].name
     expect(
@@ -189,9 +200,11 @@ describe('templates', () => {
     expect(sidebarLinks()).toHaveLength(4)
     await user.click(button(named(en.templates.apply, builtInName)))
     await user.click(button(en.templates.applyConfirm))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: en.templates.applyHeading })).not.toBeInTheDocument()
+    )
     expect(api.workspace.applyTemplate).toHaveBeenCalledWith('p1', 'builtin-minimal-writing')
-    expect(sidebarLinks()).toEqual([manuscript.title, notes.title])
+    expect(sidebarLinks()).toEqual([manuscript.title])
   })
 
   it('keeps the dialog open with one translated error when applying fails', async () => {
@@ -200,7 +213,7 @@ describe('templates', () => {
     await user.click(button(named(en.templates.apply, builtInName)))
     await user.click(button(en.templates.applyConfirm))
     expect(await screen.findByRole('alert')).toHaveTextContent(en.error.not_found)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: en.templates.applyHeading })).toBeInTheDocument()
     expect(sidebarLinks()).toHaveLength(4)
   })
 
@@ -208,12 +221,12 @@ describe('templates', () => {
     const user = await openTemplates()
     await user.click(button(en.workspace.customize))
     await user.click(button(named(en.customize.moveDown, manuscript.title)))
-    await user.click(button(named(en.customize.hide, search.title)))
+    await user.click(button(named(en.customize.hide, plot.title)))
     await user.type(
-      screen.getByRole('textbox', { name: named(en.customize.nameFor, dashboard.title) }),
+      screen.getByRole('textbox', { name: named(en.customize.nameFor, ideas.title) }),
       'Home{Enter}'
     )
-    const arranged = [notes.title, manuscript.title, 'Home']
+    const arranged = [bible.title, manuscript.title, 'Home']
     await waitFor(() => expect(sidebarLinks()).toEqual(arranged))
 
     await user.click(button(en.workspace.templates))
@@ -224,15 +237,16 @@ describe('templates', () => {
     await screen.findByRole('button', { name: named(en.templates.apply, 'Mine') })
     expect(api.workspace.saveTemplate).toHaveBeenCalledWith('p1', 'Mine')
     expect(screen.getByRole('textbox', { name: en.templates.nameLabel })).toHaveValue('')
+    expect(useToasts.getState().toasts.map((toast) => toast.message)).toEqual([en.templates.saved])
 
     await user.click(button(named(en.templates.apply, builtInName)))
     await user.click(button(en.templates.applyConfirm))
-    await waitFor(() => expect(sidebarLinks()).toEqual([manuscript.title, notes.title]))
+    await waitFor(() => expect(sidebarLinks()).toEqual([manuscript.title]))
     await user.click(button(named(en.templates.apply, 'Mine')))
     await user.click(button(en.templates.applyConfirm))
     await waitFor(() => expect(sidebarLinks()).toEqual(arranged))
     const restored = await api.workspace.get('p1')
-    expect(restored.modules.find((module) => module.moduleId === 'search')?.hidden).toBe(true)
+    expect(restored.modules.find((module) => module.moduleId === 'plot')?.hidden).toBe(true)
   })
 
   it('requires a template name', async () => {
@@ -258,6 +272,7 @@ describe('templates', () => {
   it('shows a translated failure when templates cannot be listed and can retry', async () => {
     api.workspace.listTemplates.mockRejectedValueOnce(new WriterError('internal', 'raw'))
     const user = openWorkspace(api)
+    await openMenu(user)
     await user.click(await screen.findByRole('button', { name: en.workspace.templates }))
     expect(await screen.findByRole('alert')).toHaveTextContent(en.templates.loadFailed)
     await user.click(button(en.common.retry))

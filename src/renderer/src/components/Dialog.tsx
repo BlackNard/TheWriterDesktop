@@ -26,7 +26,12 @@ function moveFocus(root: HTMLElement, step: 1 | -1): void {
   target.focus()
 }
 
-export function Dialog(props: { title: string; onClose(): void; children: ReactNode }) {
+export function Dialog(props: {
+  title: string
+  onClose(): void
+  variant?: 'drawer'
+  children: ReactNode
+}) {
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
   const close = useRef(props.onClose)
@@ -42,6 +47,8 @@ export function Dialog(props: { title: string; onClose(): void; children: ReactN
     initial.focus()
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing) return
+      const open = document.querySelectorAll('[data-dialog]')
+      if (open[open.length - 1] !== root) return
       if (event.key === 'Escape') {
         event.preventDefault()
         close.current()
@@ -59,20 +66,23 @@ export function Dialog(props: { title: string; onClose(): void; children: ReactN
 
   return (
     <div
-      className="overlay"
+      className={props.variant === 'drawer' ? 'overlay overlay-drawer' : 'overlay'}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) event.preventDefault()
       }}
     >
       <div
-        className="dialog"
+        className={props.variant === 'drawer' ? 'drawer' : 'dialog'}
+        data-dialog
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         ref={dialog}
       >
-        <h2 id={titleId}>{props.title}</h2>
+        <h2 id={titleId} className={props.variant === 'drawer' ? 'visually-hidden' : undefined}>
+          {props.title}
+        </h2>
         {props.children}
       </div>
     </div>

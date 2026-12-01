@@ -91,7 +91,8 @@
     "applyConfirm": "Apply template",
     "deleteHeading": "Delete this template?",
     "deleteWarning": "The saved layout will be removed. Your projects are not changed.",
-    "deleteConfirm": "Delete template"
+    "deleteConfirm": "Delete template",
+    "saved": "Template saved."
   },
   "settings": {
     "title": "Settings",
@@ -128,47 +129,17 @@
     "manuscript": {
       "title": "Manuscript"
     },
-    "notes": {
-      "title": "Notes"
+    "bible": {
+      "title": "Story bible"
     },
-    "search": {
-      "title": "Search"
+    "plot": {
+      "title": "Plot"
     },
-    "assets": {
-      "title": "Assets"
+    "ideas": {
+      "title": "Ideas"
     },
-    "version-history": {
-      "title": "Version history"
-    },
-    "export": {
-      "title": "Export"
-    },
-    "tasks": {
-      "title": "Tasks"
-    },
-    "statistics": {
-      "title": "Statistics"
-    },
-    "dashboard": {
-      "title": "Dashboard"
-    },
-    "characters": {
-      "title": "Characters"
-    },
-    "locations": {
-      "title": "Locations"
-    },
-    "timeline": {
-      "title": "Timeline"
-    },
-    "relationships": {
-      "title": "Relationships"
-    },
-    "scenes": {
-      "title": "Scenes"
-    },
-    "glossary": {
-      "title": "Glossary"
+    "goals": {
+      "title": "Writing goals"
     }
   },
   "blueprint": {
@@ -307,5 +278,13 @@
     "typewriter": "Typewriter mode",
     "focusMode": "Focus mode",
     "leaveFocusMode": "Leave focus mode"
+  },
+  "frame": {
+    "menu": "Menu",
+    "menuTitle": "Menu",
+    "closeMenu": "Close menu",
+    "breadcrumb": "You are here",
+    "theme": "Switch between light and dark",
+    "toastClose": "Dismiss message"
   }
 }

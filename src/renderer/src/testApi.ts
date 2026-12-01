@@ -71,7 +71,11 @@ export function fakeApi(projects: Project[] = []) {
   return {
     projects: {
       list: vi.fn<WriterApi['projects']['list']>(async () => [...projects]),
-      get: unused(),
+      get: vi.fn<WriterApi['projects']['get']>(async (id) => {
+        const found = projects.find((project) => project.id === id)
+        if (!found) throw new WriterError('not_found', `Unknown project: ${id}`)
+        return found
+      }),
       create: vi.fn<WriterApi['projects']['create']>(async ({ title, blueprintId }) =>
         fakeProject('new-id', title, { blueprintId })
       ),

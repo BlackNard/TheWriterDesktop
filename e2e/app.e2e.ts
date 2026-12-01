@@ -135,6 +135,16 @@ async function verifyAndClose(session: Session): Promise<void> {
   expect(remoteUrlsIn(session.netLog)).toEqual([NETWORK_PROBE])
 }
 
+async function openMenu(page: Page) {
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toBeVisible()
+}
+
+async function closeMenu(page: Page) {
+  await page.getByRole('button', { name: 'Close menu' }).click()
+  await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toBeHidden()
+}
+
 function sidebarLinks(page: Page) {
   return page.getByRole('navigation', { name: 'Sections' }).getByRole('link')
 }
@@ -219,33 +229,37 @@ test('creates, customizes and keeps projects without touching the network', asyn
 
   await test.step('a novel opens with every section', async () => {
     await createProject(page, 'Create your first project', /^Novel/, NOVEL_TITLE)
-    await expect(sidebarLinks(page)).toHaveCount(15)
-    await page.getByRole('link', { name: 'Back to library' }).click()
+    await openMenu(page)
+    await expect(sidebarLinks(page)).toHaveCount(4)
+    await closeMenu(page)
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
   })
 
   await test.step('a blank project opens with the essentials', async () => {
     await createProject(page, 'New project', /^Blank/, BLANK_TITLE)
-    await expect(sidebarLinks(page)).toHaveCount(4)
+    await openMenu(page)
+    await expect(sidebarLinks(page)).toHaveCount(2)
+    await closeMenu(page)
   })
 
   await test.step('the blank project is customized', async () => {
+    await openMenu(page)
     await page.getByRole('button', { name: 'Customize' }).click()
-    await page.getByRole('button', { name: 'Add Characters' }).click()
-    await expect(sidebarLinks(page)).toHaveCount(5)
-    const name = page.getByRole('textbox', { name: 'Name of Notes' })
-    await name.fill('Ideas')
+    await page.getByRole('button', { name: 'Add Story bible' }).click()
+    await expect(sidebarLinks(page)).toHaveCount(3)
+    const name = page.getByRole('textbox', { name: 'Name of Ideas' })
+    await name.fill('Scraps')
     await name.press('Enter')
-    await page.getByRole('button', { name: 'Hide Search' }).click()
-    await expect(sidebarLinks(page)).toHaveText(['Manuscript', 'Ideas', 'Dashboard', 'Characters'])
+    await page.getByRole('button', { name: 'Hide Story bible' }).click()
+    await expect(sidebarLinks(page)).toHaveText(['Manuscript', 'Scraps'])
     await expect
       .poll(() => savedSidebar(page, BLANK_TITLE))
       .toEqual([
         'manuscript||shown',
-        'notes|Ideas|shown',
-        'search||hidden',
-        'dashboard||shown',
-        'characters||shown'
+        'ideas|Scraps|shown',
+        'bible||hidden'
       ])
+    await closeMenu(page)
   })
 
   await test.step('a second launch hands over to the first', async () => {
@@ -274,12 +288,9 @@ test('creates, customizes and keeps projects without touching the network', asyn
     const reopened = second.page
     await expect(reopened.getByText(NOVEL_TITLE, { exact: true })).toBeVisible()
     await reopened.getByRole('button', { name: new RegExp(`^${BLANK_TITLE}`) }).click()
-    await expect(sidebarLinks(reopened)).toHaveText([
-      'Manuscript',
-      'Ideas',
-      'Dashboard',
-      'Characters'
-    ])
+    await openMenu(reopened)
+    await expect(sidebarLinks(reopened)).toHaveText(['Manuscript', 'Scraps'])
+    await closeMenu(reopened)
   })
 
   await test.step('a daily backup exists', async () => {
@@ -290,8 +301,9 @@ test('creates, customizes and keeps projects without touching the network', asyn
   })
 
   await test.step('a name typed just before closing is not lost', async () => {
+    await openMenu(second.page)
     await second.page.getByRole('button', { name: 'Customize' }).click()
-    await second.page.getByRole('textbox', { name: 'Name of Ideas' }).fill('Last words')
+    await second.page.getByRole('textbox', { name: 'Name of Scraps' }).fill('Last words')
   })
 
   await verifyAndClose(second)
@@ -300,12 +312,8 @@ test('creates, customizes and keeps projects without touching the network', asyn
 
   await test.step('the last edit is there', async () => {
     await third.page.getByRole('button', { name: new RegExp(`^${BLANK_TITLE}`) }).click()
-    await expect(sidebarLinks(third.page)).toHaveText([
-      'Manuscript',
-      'Last words',
-      'Dashboard',
-      'Characters'
-    ])
+    await openMenu(third.page)
+    await expect(sidebarLinks(third.page)).toHaveText(['Manuscript', 'Last words'])
   })
 
   await verifyAndClose(third)
@@ -426,7 +434,8 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
       BrowserWindow.getAllWindows()[0].setContentSize(1280, 1600)
     })
     const reopened = second.page
-    await reopened.getByRole('link', { name: 'Back to library' }).click()
+    await reopened.getByRole('link', { name: 'Library', exact: true }).click()
+    await openMenu(reopened)
     await reopened.getByRole('link', { name: 'Settings' }).click()
     await reopened.getByRole('combobox', { name: 'Language' }).selectOption('ar')
     await expect(reopened.locator('html')).toHaveAttribute('dir', 'rtl')
@@ -538,10 +547,10 @@ test('writes chapters and never loses text', async () => {
   })
 
   await test.step('text is saved on the way to another project', async () => {
-    await page.getByRole('link', { name: 'Back to library' }).click()
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
     await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 2')).toContain('هادئا')
     await createProject(page, 'New project', /^Blank/, BLANK_TITLE)
-    await page.getByRole('link', { name: 'Back to library' }).click()
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
     await page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
     await page.getByRole('link', { name: 'Write Chapter 1' }).click()
     await expect(textBox(page, 'Chapter 1')).toContainText('The sea was quiet')
@@ -627,10 +636,10 @@ test('finds, replaces and keeps the writer in view in both directions', async ()
 
   await test.step('focus mode shows only the text until Escape', async () => {
     await page.getByRole('button', { name: 'Focus mode' }).click()
-    await expect(page.getByRole('navigation', { name: 'Sections' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden()
     await expect(page.getByRole('toolbar', { name: 'Formatting' })).toBeHidden()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible()
   })
 
   await test.step('the tools work right to left', async () => {

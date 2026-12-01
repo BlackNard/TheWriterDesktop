@@ -16,7 +16,7 @@ import { useSettingsStore } from '../state/settingsStore'
 import { useStartupStore } from '../state/startupStore'
 import { fakeApi } from '../testApi'
 import { applyTheme } from '../theme/theme'
-import { held } from '../workspace/testWorkspace'
+import { held, openMenu } from '../workspace/testWorkspace'
 import { LibraryScreen } from './LibraryScreen'
 import { SettingsScreen } from './SettingsScreen'
 
@@ -142,7 +142,7 @@ describe('SettingsScreen', () => {
         <Route path="/settings" element={<SettingsScreen />} />
       </Routes>
     )
-    await user.click(screen.getByRole('link', { name: en.nav.backToLibrary }))
+    await user.click(screen.getByRole('link', { name: en.library.title }))
     expect(screen.getByText('library page')).toBeInTheDocument()
   })
 })
@@ -311,9 +311,10 @@ describe('library', () => {
       '/'
     )
     expect(await screen.findByText(en.startup.warning)).toBeInTheDocument()
+    await openMenu(user)
     await user.click(screen.getByRole('link', { name: en.settings.title }))
     expect(screen.getByRole('heading', { level: 1, name: en.settings.title })).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: en.nav.backToLibrary }))
+    await user.click(screen.getByRole('link', { name: en.library.title }))
     expect(screen.getByRole('heading', { level: 1, name: en.library.title })).toBeInTheDocument()
   })
 })
