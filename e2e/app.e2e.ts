@@ -195,6 +195,28 @@ test('creates, customizes and keeps projects without touching the network', asyn
     await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible()
   })
 
+  await test.step('the shipped fonts load without the network', async () => {
+    const loaded = await page.evaluate(async () => {
+      const faces = [
+        '14px "IBM Plex Sans"',
+        '14px "IBM Plex Sans Arabic"',
+        '18px "Literata Variable"',
+        '18px "Noto Naskh Arabic"'
+      ]
+      const used = await Promise.all(faces.map((face) => document.fonts.load(face, 'Aa ب')))
+      return used.map((list) => [...new Set(list.map((font) => `${font.family}:${font.status}`))])
+    })
+    expect(loaded).toEqual([
+      ['IBM Plex Sans:loaded'],
+      ['IBM Plex Sans Arabic:loaded'],
+      ['Literata Variable:loaded'],
+      ['Noto Naskh Arabic:loaded']
+    ])
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(
+      /^"IBM Plex Sans"/
+    )
+  })
+
   await test.step('a novel opens with every section', async () => {
     await createProject(page, 'Create your first project', /^Novel/, NOVEL_TITLE)
     await expect(sidebarLinks(page)).toHaveCount(15)

@@ -19,7 +19,8 @@ export default defineConfig({
           include: [
             'src/main/**/*.test.{ts,tsx}',
             'src/preload/**/*.test.{ts,tsx}',
-            'src/shared/**/*.test.{ts,tsx}'
+            'src/shared/**/*.test.{ts,tsx}',
+            'src/renderer/src/**/*.node.test.ts'
           ]
         }
       },
@@ -30,6 +31,7 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: ['src/renderer/**/*.test.{ts,tsx}'],
+          exclude: ['src/renderer/**/*.node.test.ts'],
           setupFiles: [resolve(import.meta.dirname, 'src/renderer/src/test-setup.ts')]
         }
       }

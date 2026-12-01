@@ -736,8 +736,9 @@ button[aria-pressed='true'] {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
-  font-size: 1.125rem;
-  line-height: 1.9;
+  font-family: var(--font-page);
+  font-size: var(--font-size-reading);
+  line-height: var(--line-height-reading);
 }
 
 .writing-footer {

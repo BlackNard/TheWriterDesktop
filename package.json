@@ -19,6 +19,10 @@
     "package": "electron-vite build && electron-builder --win"
   },
   "devDependencies": {
+    "@fontsource-variable/literata": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "5.3.0",
+    "@fontsource/noto-naskh-arabic": "5.3.0",
     "@playwright/test": "1.65.1",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
