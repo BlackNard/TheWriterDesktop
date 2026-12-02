@@ -352,34 +352,43 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
   const first = await launch()
   const { page } = first
 
-  await test.step('parts and chapters are created', async () => {
+  await test.step('chapters are created', async () => {
     await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
-    await page.getByRole('button', { name: 'New part' }).click()
-    await expect(row(page, 'Part 1')).toBeVisible()
     await page.getByRole('button', { name: 'New chapter' }).click()
     await expect(row(page, 'Chapter 1')).toBeVisible()
     await page.getByRole('button', { name: 'New chapter' }).click()
     await expect(row(page, 'Chapter 2')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'New part' })).toHaveCount(0)
   })
 
-  await test.step('a chapter is dragged into the part', async () => {
-    await row(page, 'Chapter 1').dragTo(row(page, 'Part 1'))
+  await test.step('a chapter is dragged above another', async () => {
+    await row(page, 'Chapter 2').dragTo(row(page, 'Chapter 1'), { targetPosition: { x: 10, y: 2 } })
     await expect
       .poll(() => savedManuscript(page, STORY_TITLE))
-      .toEqual(['Part 1|draft|', 'Part 1/Chapter 1|draft|', 'Chapter 2|draft|'])
+      .toEqual(['Chapter 2|draft|', 'Chapter 1|draft|'])
   })
 
   await test.step('a chapter is moved with the keyboard', async () => {
     await row(page, 'Chapter 2').focus()
+    await page.keyboard.press('Alt+ArrowDown')
+    await expect
+      .poll(() => savedManuscript(page, STORY_TITLE))
+      .toEqual(['Chapter 1|draft|', 'Chapter 2|draft|'])
+    await row(page, 'Chapter 2').focus()
     await page.keyboard.press('Alt+ArrowUp')
     await expect
       .poll(() => savedManuscript(page, STORY_TITLE))
-      .toEqual(['Chapter 2|draft|', 'Part 1|draft|', 'Part 1/Chapter 1|draft|'])
+      .toEqual(['Chapter 2|draft|', 'Chapter 1|draft|'])
   })
 
-  await test.step('a scene and planning fields are added', async () => {
-    await page.getByRole('button', { name: 'Add scene to Chapter 1' }).click()
-    await expect(row(page, 'Scene 1')).toBeVisible()
+  await test.step('scene cards and planning fields are added', async () => {
+    await page.getByRole('button', { name: 'Scenes of Chapter 1: 0' }).click()
+    await page.getByRole('button', { name: 'Add scene' }).click()
+    await expect(page.getByRole('textbox', { name: 'Scene 1, point 1' })).toBeFocused()
+    await page.keyboard.type('A letter')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('textbox', { name: 'Scene 1, point 2' })).toBeFocused()
+    await page.keyboard.type('A knock')
     await page.getByRole('combobox', { name: 'Status of Chapter 2' }).selectOption('revision')
     await row(page, 'Chapter 2').click()
     await page.getByRole('textbox', { name: 'Synopsis' }).fill('The storm arrives')
@@ -417,14 +426,15 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
   const second = await launch()
   const expected = [
     'Chapter 2|revision|The storm arrives',
-    'Part 1|draft|',
-    'Part 1/Chapter 1|draft|',
-    'Chapter 1/Scene 1|draft|'
+    'Chapter 1|draft|',
+    'Chapter 1/Scene 1|draft|A letter\nA knock'
   ]
 
-  await test.step('order, nesting and fields survive a restart', async () => {
+  await test.step('order, scene cards and fields survive a restart', async () => {
     await second.page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
-    await expect(row(second.page, 'Scene 1')).toBeVisible()
+    await expect(
+      second.page.getByRole('button', { name: 'Scenes of Chapter 1: 1' })
+    ).toBeVisible()
     expect(await savedManuscript(second.page, STORY_TITLE)).toEqual(expected)
     await expect(second.page.getByRole('radio', { name: 'Corkboard' })).toBeChecked()
   })

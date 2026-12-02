@@ -1,4 +1,3 @@
-import { holdsText } from '@shared/manuscript'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router'
@@ -42,7 +41,7 @@ export function ManuscriptModule({ projectId, itemId }: { projectId: string; ite
 
   if (!items) return <p role="status">{t('common.loading')}</p>
 
-  const writable = items.filter((item) => holdsText(item.typeKey))
+  const writable = items.filter((item) => item.typeKey === 'chapter')
   const index = writable.findIndex((item) => item.id === itemId)
 
   if (itemId && index === -1) return <Navigate to={`/project/${projectId}/manuscript`} replace />

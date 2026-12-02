@@ -1,11 +1,12 @@
-import { holdsText, STATUSES } from '@shared/manuscript'
+import { STATUSES } from '@shared/manuscript'
 import { childrenOf, wordsWithin, type DropZone } from '@shared/outline'
-import type { ManuscriptItem, ManuscriptStatus, ManuscriptType } from '@shared/types'
+import type { ManuscriptItem, ManuscriptStatus } from '@shared/types'
 import type { DragEvent, KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { SceneCards } from './SceneCards'
 
 export type View = 'list' | 'cards'
 
@@ -18,9 +19,10 @@ export interface NodeActions {
   items: ManuscriptItem[]
   view: View
   selectedId: string | null
+  openScenes: ReadonlySet<string>
   mark: DropMark | null
   select(id: string): void
-  addChild(parent: ManuscriptItem, typeKey: ManuscriptType): void
+  toggleScenes(id: string): void
   step(id: string, step: 1 | -1): void
   dragStart(event: DragEvent, id: string): void
   dragOver(event: DragEvent, item: ManuscriptItem): void
@@ -28,22 +30,16 @@ export interface NodeActions {
   dragEnd(): void
 }
 
-const CHILD_TYPE: Partial<Record<ManuscriptType, ManuscriptType>> = {
-  part: 'chapter',
-  chapter: 'scene'
-}
-
-const ADD_KEY = { chapter: 'manuscript.addChapterTo', scene: 'manuscript.addSceneTo' } as const
-
-export function Nodes(props: { parentId: string | null; actions: NodeActions }) {
-  const children = childrenOf(props.actions.items, props.parentId)
-  return children.map((item) => <Node key={item.id} item={item} actions={props.actions} />)
+export function Nodes(props: { actions: NodeActions }) {
+  const chapters = childrenOf(props.actions.items, null)
+  return chapters.map((item) => <Node key={item.id} item={item} actions={props.actions} />)
 }
 
 function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions }) {
   const { t, i18n } = useTranslation()
   const update = useManuscriptStore((state) => state.update)
-  const childType = CHILD_TYPE[item.typeKey]
+  const scenes = childrenOf(actions.items, item.id).length
+  const open = actions.openScenes.has(item.id)
   const words = wordsWithin(actions.items, item.id).toLocaleString(i18n.language)
   const dropZone = actions.mark?.id === item.id ? actions.mark.zone : undefined
 
@@ -56,14 +52,14 @@ function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions })
   return (
     <li
       data-node={item.id}
-      className={`node node-${item.typeKey}`}
-      draggable
-      onDragStart={(event) => actions.dragStart(event, item.id)}
-      onDragEnd={actions.dragEnd}
+      className="node"
     >
       <div
         className="node-row"
         data-drop-target
+        draggable
+        onDragStart={(event) => actions.dragStart(event, item.id)}
+        onDragEnd={actions.dragEnd}
         data-drop={dropZone}
         data-selected={actions.selectedId === item.id || undefined}
         onDragOver={(event) => actions.dragOver(event, item)}
@@ -83,7 +79,15 @@ function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions })
         >
           <bdi>{item.title}</bdi>
         </button>
-        <span className="muted node-type">{t(`manuscript.types.${item.typeKey}`)}</span>
+        <button
+          type="button"
+          className="node-scenes"
+          aria-label={t('scenes.toggle', { name: item.title, count: scenes })}
+          aria-expanded={open}
+          onClick={() => actions.toggleScenes(item.id)}
+        >
+          {t('scenes.short', { count: scenes })}
+        </button>
         {actions.view === 'cards' && item.synopsis && (
           <p className="node-synopsis" dir="auto">
             {item.synopsis}
@@ -108,34 +112,18 @@ function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions })
         </select>
         <span className="muted node-words">{t('manuscript.words', { number: words })}</span>
         <span className="node-actions">
-          {holdsText(item.typeKey) && (
-            <Link
-              to={`/project/${item.projectId}/manuscript/${item.id}`}
-              className="icon-link"
-              draggable={false}
-              aria-label={t('manuscript.write', { name: item.title })}
-              title={t('manuscript.write', { name: item.title })}
-            >
-              <Icon name="pencil" size={16} />
-            </Link>
-          )}
-          {childType && (
-            <button
-              type="button"
-              aria-label={t(ADD_KEY[childType as 'chapter' | 'scene'], { name: item.title })}
-              title={t(ADD_KEY[childType as 'chapter' | 'scene'], { name: item.title })}
-              onClick={() => actions.addChild(item, childType)}
-            >
-              <Icon name="plus" size={16} />
-            </button>
-          )}
+          <Link
+            to={`/project/${item.projectId}/manuscript/${item.id}`}
+            className="icon-link"
+            draggable={false}
+            aria-label={t('manuscript.write', { name: item.title })}
+            title={t('manuscript.write', { name: item.title })}
+          >
+            <Icon name="pencil" size={16} />
+          </Link>
         </span>
       </div>
-      {childrenOf(actions.items, item.id).length > 0 && (
-        <ul className="node-children">
-          <Nodes parentId={item.id} actions={actions} />
-        </ul>
-      )}
+      {open && <SceneCards chapter={item} />}
     </li>
   )
 }

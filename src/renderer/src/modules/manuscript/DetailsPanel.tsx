@@ -1,5 +1,5 @@
 import { STATUSES, TEXT_LIMITS } from '@shared/manuscript'
-import { branchIds, childrenOf, possibleParents, stepPlace, type Place } from '@shared/outline'
+import { childrenOf, stepPlace, type Place } from '@shared/outline'
 import type { ManuscriptItem, ManuscriptStatus } from '@shared/types'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,16 +30,13 @@ export function DetailsPanel(props: {
   const prefix = useId()
   const up = stepPlace(items, item.id, -1)
   const down = stepPlace(items, item.id, 1)
-  const inside = branchIds(items, item.id).length - 1
+  const scenes = childrenOf(items, item.id).length
 
   useEffect(() => {
     if (!props.focusTitle) return
     titleInput.current?.focus()
     titleInput.current?.select()
   }, [props.focusTitle])
-
-  const parentName = (id: string | null) =>
-    items.find((candidate) => candidate.id === id)?.title ?? t('manuscript.top')
 
   return (
     <aside className="details" aria-label={t('manuscript.details')}>
@@ -94,24 +91,6 @@ export function DetailsPanel(props: {
           />
         </div>
       ))}
-      <div className="field">
-        <label htmlFor={`${prefix}inside`}>{t('manuscript.inside')}</label>
-        <select
-          id={`${prefix}inside`}
-          value={item.parentId ?? ''}
-          onChange={(event) => {
-            const parentId = event.target.value || null
-            const index = childrenOf(items, parentId).length
-            props.onMove(item.id, { parentId, index })
-          }}
-        >
-          {possibleParents(items, item.id).map((id) => (
-            <option key={id ?? ''} value={id ?? ''}>
-              {parentName(id)}
-            </option>
-          ))}
-        </select>
-      </div>
       <div className="toolbar">
         <button type="button" disabled={!up} onClick={() => up && props.onMove(item.id, up)}>
           <Icon name="arrow-up" size={16} />
@@ -137,7 +116,7 @@ export function DetailsPanel(props: {
           }}
         >
           <p>{t('manuscript.deleteWarning')}</p>
-          {inside > 0 && <p>{t('manuscript.deleteInside', { number: inside })}</p>}
+          {scenes > 0 && <p>{t('manuscript.deleteScenes', { number: scenes })}</p>}
         </ConfirmDialog>
       )}
     </aside>

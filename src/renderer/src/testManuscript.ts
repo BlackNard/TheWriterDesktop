@@ -16,45 +16,67 @@ export function fakeManuscript() {
     if (!found) throw new WriterError('not_found', `Unknown manuscript item: ${id}`)
     return found
   }
+  const outlined = (projectId: string) =>
+    items.filter((item) => item.projectId === projectId && item.typeKey !== 'freewrite')
   const ordered = (projectId: string, parentId: string | null = null): ManuscriptItem[] =>
-    childrenOf(
-      items.filter((item) => item.projectId === projectId),
-      parentId
-    ).flatMap((item) => [{ ...item }, ...ordered(projectId, item.id)])
+    childrenOf(outlined(projectId), parentId).flatMap((item) => [{ ...item }, ...ordered(projectId, item.id)])
   const arrange = (parentId: string | null, ids: string[]) => {
     ids.forEach((id, position) => Object.assign(require(id), { parentId, position }))
   }
   const siblings = (projectId: string, parentId: string | null) =>
-    childrenOf(
-      items.filter((item) => item.projectId === projectId),
-      parentId
-    ).map((item) => item.id)
+    childrenOf(outlined(projectId), parentId).map((item) => item.id)
+  const blank = (id: string, projectId: string): ManuscriptItem => ({
+    id,
+    projectId,
+    typeKey: 'chapter',
+    parentId: null,
+    position: 0,
+    title: '',
+    status: 'draft',
+    synopsis: '',
+    purpose: '',
+    emotionalGoal: '',
+    direction: 'ltr',
+    wordCount: 0,
+    createdAt: '2026-11-29T10:00:00.000Z',
+    updatedAt: '2026-11-29T10:00:00.000Z'
+  })
+  const free = (projectId: string) =>
+    items.find((item) => item.projectId === projectId && item.typeKey === 'freewrite')
 
+  const create = vi.fn<Api['create']>(async (projectId, input) => {
+    created += 1
+    const id = `item-${created}`
+    items.push({
+      id,
+      projectId,
+      ...input,
+      position: siblings(projectId, input.parentId).length,
+      status: 'draft',
+      synopsis: '',
+      purpose: '',
+      emotionalGoal: '',
+      direction: 'ltr',
+      wordCount: 0,
+      createdAt: '2026-11-29T10:00:00.000Z',
+      updatedAt: '2026-11-29T10:00:00.000Z'
+    })
+    return { id, items: ordered(projectId) }
+  })
+  const saveBody = vi.fn<Api['saveBody']>(async (id, body) => {
+    const item = require(id)
+    bodies.set(id, structuredClone(body))
+    item.wordCount = countWords(plainText(body))
+    return { wordCount: item.wordCount, updatedAt: '2026-11-29T11:00:00.000Z' }
+  })
   return {
+    create,
+    saveBody,
     list: vi.fn<Api['list']>(async (projectId) => ordered(projectId)),
     get: vi.fn<Api['get']>(async (id): Promise<ManuscriptDocument> => ({
       ...require(id),
       body: bodies.get(id) ?? null
     })),
-    create: vi.fn<Api['create']>(async (projectId, input) => {
-      created += 1
-      const id = `item-${created}`
-      items.push({
-        id,
-        projectId,
-        ...input,
-        position: siblings(projectId, input.parentId).length,
-        status: 'draft',
-        synopsis: '',
-        purpose: '',
-        emotionalGoal: '',
-        direction: 'ltr',
-        wordCount: 0,
-        createdAt: '2026-11-29T10:00:00.000Z',
-        updatedAt: '2026-11-29T10:00:00.000Z'
-      })
-      return { id, items: ordered(projectId) }
-    }),
     update: vi.fn<Api['update']>(async (id, patch) => ({ ...Object.assign(require(id), patch) })),
     move: vi.fn<Api['move']>(async (id, parentId, index) => {
       const item = require(id)
@@ -72,11 +94,24 @@ export function fakeManuscript() {
       arrange(item.parentId, siblings(item.projectId, item.parentId))
       return ordered(item.projectId)
     }),
-    saveBody: vi.fn<Api['saveBody']>(async (id, body) => {
-      const item = require(id)
-      bodies.set(id, structuredClone(body))
-      item.wordCount = countWords(plainText(body))
-      return { wordCount: item.wordCount, updatedAt: '2026-11-29T11:00:00.000Z' }
+    freePage: vi.fn<Api['freePage']>(async (projectId) => {
+      let page = free(projectId)
+      if (!page) {
+        page = { ...blank(`free-${projectId}`, projectId), typeKey: 'freewrite', title: 'freewrite' }
+        items.push(page)
+      }
+      return { ...page, body: bodies.get(page.id) ?? null }
+    }),
+    makeChapter: vi.fn<Api['makeChapter']>(async (projectId, title) => {
+      const page = free(projectId)
+      const body = page && bodies.get(page.id)
+      if (!page || !body || !plainText(body).trim()) {
+        throw new WriterError('validation', 'The free writing page is empty')
+      }
+      const { id } = await create(projectId, { typeKey: 'chapter', parentId: null, title })
+      await saveBody(id, body)
+      await saveBody(page.id, { type: 'doc', content: [{ type: 'paragraph' }] })
+      return { id, items: ordered(projectId) }
     })
   }
 }

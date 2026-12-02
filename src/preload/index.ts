@@ -50,7 +50,9 @@ const bridge: Bridge<WriterApi> = {
     update: invoking(CHANNELS.manuscriptUpdate),
     move: invoking(CHANNELS.manuscriptMove),
     delete: invoking(CHANNELS.manuscriptDelete),
-    saveBody: invoking(CHANNELS.manuscriptSaveBody)
+    saveBody: invoking(CHANNELS.manuscriptSaveBody),
+    freePage: invoking(CHANNELS.manuscriptFreePage),
+    makeChapter: invoking(CHANNELS.manuscriptMakeChapter)
   },
   connections: {
     tags: invoking(CHANNELS.connectionsTags),

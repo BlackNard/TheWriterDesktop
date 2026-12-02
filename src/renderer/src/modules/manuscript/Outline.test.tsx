@@ -13,6 +13,8 @@ import { fakeApi, fakeProject } from '../../testApi'
 import { held, named, openWorkspace } from '../../workspace/testWorkspace'
 
 const m = en.manuscript
+const fill = (text: string, values: Record<string, number | string>) =>
+  Object.entries(values).reduce((out, [key, value]) => out.replace(`{{${key}}}`, String(value)), text)
 let api: ReturnType<typeof fakeApi>
 
 beforeEach(() => {
@@ -59,16 +61,18 @@ describe('the outline', () => {
     await waitFor(() => expect(field(m.title)).toHaveFocus())
   })
 
-  it('nests parts, chapters and scenes with word counts', async () => {
+  it('has one flat list of chapters and no parts', async () => {
     const user = await open()
-    await user.click(screen.getByRole('button', { name: m.newPart }))
-    await user.click(await screen.findByRole('button', { name: named(m.addChapterTo, 'Part 1') }))
-    await user.click(await screen.findByRole('button', { name: named(m.addSceneTo, 'Chapter 1') }))
-    await waitFor(() => expect(rows()).toEqual(['Part 1', 'Chapter 1', 'Scene 1']))
-    expect(within(node('Part 1')).getByRole('button', { name: named(m.select, 'Scene 1') }))
-      .toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /part/i })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: m.newChapter }))
+    await waitFor(() => expect(rows()).toEqual(['Chapter 1']))
+    await user.click(screen.getByRole('button', { name: m.newChapter }))
+    await waitFor(() => expect(rows()).toEqual(['Chapter 1', 'Chapter 2']))
     const items = await api.manuscript.list('p1')
-    expect(items.map((item) => item.typeKey)).toEqual(['part', 'chapter', 'scene'])
+    expect(items.map((item) => [item.typeKey, item.parentId])).toEqual([
+      ['chapter', null],
+      ['chapter', null]
+    ])
   })
 
   it('changes the status from the row', async () => {
@@ -186,20 +190,11 @@ describe('details', () => {
     )
   })
 
-  it('moves an item into another container', async () => {
-    await seed('part', 'P')
-    const id = await seed('chapter', 'A')
+  it('deletes after confirming, with its scene cards', async () => {
+    const chapter = await seed('chapter', 'A')
+    await seed('scene', 'S', chapter)
     const user = await open()
     await user.click(row('A'))
-    await user.selectOptions(within(details()).getByRole('combobox', { name: m.inside }), 'P')
-    await waitFor(() => expect(api.manuscript.move).toHaveBeenCalledWith(id, expect.any(String), 0))
-  })
-
-  it('deletes after confirming, with what is inside', async () => {
-    const part = await seed('part', 'P')
-    await seed('chapter', 'A', part)
-    const user = await open()
-    await user.click(row('P'))
     await user.click(within(details()).getByRole('button', { name: m.delete }))
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent('1')
@@ -209,12 +204,112 @@ describe('details', () => {
   })
 })
 
+describe('scene cards', () => {
+  const sc = en.scenes
+  const toggle = (title: string, count: number) =>
+    screen.getByRole('button', { name: fill(sc.toggle, { name: title, count }) })
+  const point = (scene: number, number: number) =>
+    screen.getByRole('textbox', { name: fill(sc.point, { scene, number }) })
+  const synopses = async () =>
+    (await api.manuscript.list('p1'))
+      .filter((item) => item.typeKey === 'scene')
+      .map((item) => item.synopsis)
+
+  it('plans scenes as numbered cards of bullet points', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(toggle('A', 0))
+    expect(screen.getByText(sc.empty)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: sc.add }))
+    await waitFor(() => expect(point(1, 1)).toHaveFocus())
+    await user.keyboard('She arrives{Enter}')
+    await waitFor(() => expect(point(1, 2)).toHaveFocus())
+    await user.keyboard('The bell rings')
+    await user.click(screen.getByRole('button', { name: sc.add }))
+    await waitFor(() => expect(point(2, 1)).toHaveFocus())
+    await user.keyboard('Night')
+    await act(() => flushPendingEdits())
+    expect(await synopses()).toEqual(['She arrives\nThe bell rings', 'Night'])
+    expect(toggle('A', 2)).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('splits a point at the cursor and removes an empty one with Backspace', async () => {
+    const chapter = await seed('chapter', 'A')
+    await api.manuscript.update(await seed('scene', 'S', chapter), { synopsis: 'onetwo' })
+    const user = await open()
+    await user.click(toggle('A', 1))
+    const first = point(1, 1) as HTMLTextAreaElement
+    await user.click(first)
+    first.setSelectionRange(3, 3)
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(point(1, 2)).toHaveFocus())
+    expect(point(1, 1)).toHaveValue('one')
+    expect(point(1, 2)).toHaveValue('two')
+    await user.clear(point(1, 2))
+    await user.keyboard('{Backspace}')
+    await waitFor(() => expect(point(1, 1)).toHaveFocus())
+    await act(() => flushPendingEdits())
+    expect(await synopses()).toEqual(['one'])
+  })
+
+  it('changes the order of the cards, which keep their points', async () => {
+    const chapter = await seed('chapter', 'A')
+    await api.manuscript.update(await seed('scene', 'S1', chapter), { synopsis: 'first' })
+    await api.manuscript.update(await seed('scene', 'S2', chapter), { synopsis: 'second' })
+    const user = await open()
+    await user.click(toggle('A', 2))
+    expect(screen.getByRole('button', { name: fill(sc.moveUp, { number: 1 }) })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: fill(sc.moveDown, { number: 1 }) }))
+    await waitFor(() => expect(point(1, 1)).toHaveValue('second'))
+    expect(point(2, 1)).toHaveValue('first')
+  })
+
+  it('asks before deleting a card with notes, and not for an empty one', async () => {
+    const chapter = await seed('chapter', 'A')
+    await api.manuscript.update(await seed('scene', 'S1', chapter), { synopsis: 'notes' })
+    await seed('scene', 'S2', chapter)
+    const user = await open()
+    await user.click(toggle('A', 2))
+    await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 2 }) }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(toggle('A', 1)).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 1 }) }))
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: sc.deleteConfirm })
+    )
+    await waitFor(() => expect(toggle('A', 0)).toBeInTheDocument())
+  })
+
+  it('asks before deleting a card whose notes are not saved yet', async () => {
+    const chapter = await seed('chapter', 'A')
+    await seed('scene', 'S', chapter)
+    const user = await open()
+    await user.click(toggle('A', 1))
+    api.manuscript.update.mockRejectedValue(new WriterError('internal', 'disk'))
+    await user.type(point(1, 1), 'unsaved')
+    await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 1 }) }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(api.manuscript.delete).not.toHaveBeenCalled()
+  })
+
+  it('plans beside the chapter being written, and hides the plan in focus mode', async () => {
+    const chapter = await seed('chapter', 'A')
+    await api.manuscript.update(await seed('scene', 'S', chapter), { synopsis: 'plan' })
+    const user = openWorkspace(api, `/project/p1/manuscript/${chapter}`)
+    await screen.findByRole('textbox', { name: named(en.editor.text, 'A') })
+    expect(screen.queryByRole('complementary', { name: sc.plan })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: sc.plan }))
+    expect(point(1, 1)).toHaveValue('plan')
+    await user.click(screen.getByRole('button', { name: en.editor.focusMode }))
+    expect(screen.queryByRole('complementary', { name: sc.plan })).not.toBeInTheDocument()
+  })
+})
+
 describe('reordering', () => {
-  let first: string
   let second: string
 
   beforeEach(async () => {
-    first = await seed('chapter', 'A')
+    await seed('chapter', 'A')
     second = await seed('chapter', 'B')
   })
 
@@ -267,7 +362,8 @@ describe('reordering', () => {
     vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
       ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect
     )
-    fireEvent.dragStart(node(from), { dataTransfer })
+    const source = node(from).querySelector('[data-drop-target]') as HTMLElement
+    fireEvent.dragStart(source, { dataTransfer })
     expect(dataTransfer.getData('text/plain')).toBe('')
     const init = { clientX: at.x ?? 50, clientY: at.y ?? 50 }
     const over = new MouseEvent('dragover', { bubbles: true, cancelable: true, ...init })
@@ -276,7 +372,7 @@ describe('reordering', () => {
     const drop = new MouseEvent('drop', { bubbles: true, cancelable: true, ...init })
     Object.defineProperty(drop, 'dataTransfer', { value: dataTransfer })
     fireEvent(target, drop)
-    fireEvent.dragEnd(node(from), { dataTransfer })
+    fireEvent.dragEnd(source, { dataTransfer })
   }
 
   it('moves by dragging before or after a row', async () => {
@@ -285,15 +381,6 @@ describe('reordering', () => {
     await waitFor(() => expect(rows()).toEqual(['B', 'A']))
     drag('B', 'A', { y: 90 })
     await waitFor(() => expect(rows()).toEqual(['A', 'B']))
-  })
-
-  it('nests by dropping onto the middle of a container', async () => {
-    await seed('part', 'P')
-    await open()
-    drag('A', 'P', { y: 50 })
-    await waitFor(() =>
-      expect(api.manuscript.move).toHaveBeenCalledWith(first, expect.any(String), 0)
-    )
   })
 
   it.each<[string, 'en' | 'ar', number]>([
@@ -307,7 +394,9 @@ describe('reordering', () => {
     const select = (title: string) =>
       screen.findByRole('button', { name: named(strings.manuscript.select, title) })
     const dataTransfer = transfer()
-    const source = (await select('B')).closest('[data-node]') as HTMLElement
+    const source = (await select('B'))
+      .closest('[data-node]')!
+      .querySelector('[data-drop-target]') as HTMLElement
     const target = (await select('A'))
       .closest('[data-node]')!
       .querySelector('[data-drop-target]') as HTMLElement

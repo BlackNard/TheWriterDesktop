@@ -118,6 +118,10 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     ),
     [CHANNELS.manuscriptDelete]: handler((id) => manuscript.delete(itemId(id))),
     [CHANNELS.manuscriptSaveBody]: handler((id, body) => manuscript.saveBody(itemId(id), body)),
+    [CHANNELS.manuscriptFreePage]: handler((id) => manuscript.freePage(projectId(id))),
+    [CHANNELS.manuscriptMakeChapter]: handler((id, title) =>
+      manuscript.makeChapter(projectId(id), title)
+    ),
     [CHANNELS.connectionsTags]: handler((id) => connections.tags(itemId(id))),
     [CHANNELS.connectionsSetTags]: handler((id, tags) => connections.setTags(itemId(id), tags)),
     [CHANNELS.connectionsLinks]: handler((id) => connections.links(itemId(id))),

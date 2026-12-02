@@ -184,17 +184,12 @@
     "outline": "مخطط المخطوطة",
     "empty": "لا فصول بعد.",
     "loadFailed": "تعذّر تحميل المخطوطة.",
-    "newPart": "جزء جديد",
     "newChapter": "فصل جديد",
-    "addChapterTo": "إضافة فصل إلى {{name}}",
-    "addSceneTo": "إضافة مشهد إلى {{name}}",
     "defaultTitle": {
-      "part": "الجزء {{number}}",
       "chapter": "الفصل {{number}}",
       "scene": "المشهد {{number}}"
     },
     "types": {
-      "part": "جزء",
       "chapter": "فصل",
       "scene": "مشهد"
     },
@@ -217,17 +212,15 @@
     "synopsis": "الملخص",
     "purpose": "الغرض",
     "emotionalGoal": "الهدف العاطفي",
-    "inside": "داخل",
-    "top": "المستوى الأعلى",
     "moveUp": "نقل لأعلى",
     "moveDown": "نقل لأسفل",
     "moved": "انتقل {{name}} إلى الموضع {{position}} من {{total}}.",
     "delete": "حذف",
     "deleteHeading": "حذف «{{title}}»؟",
     "deleteWarning": "سيُحذف نصه وملاحظات تخطيطه نهائيًا.",
-    "deleteInside": "عناصر بداخله ستُحذف أيضًا: {{number}}",
     "deleteConfirm": "حذف نهائي",
-    "write": "الكتابة في {{name}}"
+    "write": "الكتابة في {{name}}",
+    "deleteScenes": "بطاقات المشاهد التي ستُحذف أيضًا: {{number}}"
   },
   "saving": {
     "unsaved": "بعض التغييرات لم تُحفظ بعد. يواصل TheWriter المحاولة.",
@@ -264,7 +257,7 @@
       "end": "محاذاة إلى النهاية",
       "justify": "ضبط"
     },
-    "tooLarge": "هذا أكبر مما يتسع له فصل أو مشهد واحد، لذلك لم تتم إضافته.",
+    "tooLarge": "هذا أكبر مما يتسع له فصل واحد، فلم تتم إضافته.",
     "findAndReplace": "بحث واستبدال",
     "findPanel": "البحث والاستبدال في هذا النص",
     "find": "بحث",
@@ -286,5 +279,22 @@
     "breadcrumb": "موقعك",
     "theme": "التبديل بين الفاتح والداكن",
     "toastClose": "إغلاق الرسالة"
+  },
+  "scenes": {
+    "plan": "مخطط المشاهد",
+    "toggle": "مشاهد {{name}}: {{count}}",
+    "short": "المشاهد: {{count}}",
+    "list": "مشاهد {{name}}",
+    "empty": "لا توجد بطاقات مشاهد بعد. خطّط لما يحدث قبل أن تكتب.",
+    "add": "إضافة مشهد",
+    "card": "مشهد {{number}}",
+    "point": "مشهد {{scene}}، النقطة {{number}}",
+    "hint": "ماذا يحدث؟",
+    "moveUp": "تقديم المشهد {{number}}",
+    "moveDown": "تأخير المشهد {{number}}",
+    "delete": "حذف المشهد {{number}}",
+    "deleteHeading": "حذف المشهد {{number}}؟",
+    "deleteWarning": "ستُحذف ملاحظاته نهائيًا. نص الفصل لا يتأثر.",
+    "deleteConfirm": "حذف نهائي"
   }
 }

@@ -72,14 +72,12 @@ describe('creating', () => {
     expect(manuscript.get(result.id).body).toBeNull()
   })
 
-  it('lists items in reading order', () => {
-    const part = add('part', 'P1')
-    const loose = add('chapter', 'Loose')
-    const inside = add('chapter', 'C1', part)
-    add('scene', 'S2', inside)
-    add('scene', 'S1', loose)
-    add('chapter', 'C2', part)
-    expect(outline()).toEqual(['P1@0', 'P1/C1@0', 'C1/S2@0', 'P1/C2@1', 'Loose@1', 'Loose/S1@0'])
+  it('lists chapters in reading order with their scene cards', () => {
+    const first = add('chapter', 'C1')
+    const second = add('chapter', 'C2')
+    add('scene', 'S2', second)
+    add('scene', 'S1', first)
+    expect(outline()).toEqual(['C1@0', 'C1/S1@0', 'C2@1', 'C2/S2@0'])
   })
 
   it('takes the direction of the parent, or of the project language', () => {
@@ -91,16 +89,12 @@ describe('creating', () => {
   })
 
   it.each<[ManuscriptType, ManuscriptType | null]>([
-    ['part', 'part'],
-    ['part', 'chapter'],
     ['chapter', 'chapter'],
     ['chapter', 'scene'],
     ['scene', null],
-    ['scene', 'part'],
     ['scene', 'scene']
   ])('refuses a %s inside %s', (type, parentType) => {
     let parent: string | null = null
-    if (parentType === 'part') parent = add('part', 'P')
     if (parentType === 'chapter') parent = add('chapter', 'C')
     if (parentType === 'scene') parent = add('scene', 'S', add('chapter', 'C'))
     const before = manuscript.list(project).length
@@ -108,10 +102,16 @@ describe('creating', () => {
     expect(manuscript.list(project)).toHaveLength(before)
   })
 
+  it.each(['part', 'freewrite'])('refuses to create a %s', (typeKey) => {
+    expect(() => manuscript.create(project, { typeKey, parentId: null, title: 'T' })).toThrow(
+      failing('validation')
+    )
+  })
+
   it('refuses a parent from another project', () => {
     const other = projects.create({ title: 'Other', blueprintId: 'blank' }).id
-    const foreign = manuscript.create(other, { typeKey: 'part', parentId: null, title: 'F' }).id
-    expect(() => add('chapter', 'X', foreign)).toThrow(failing('not_found'))
+    const foreign = manuscript.create(other, { typeKey: 'chapter', parentId: null, title: 'F' }).id
+    expect(() => add('scene', 'X', foreign)).toThrow(failing('not_found'))
   })
 
   it.each<[string, unknown]>([
@@ -128,7 +128,7 @@ describe('creating', () => {
   it('refuses an unknown project', () => {
     expect(() => manuscript.list('missing')).toThrow(failing('not_found'))
     expect(() =>
-      manuscript.create('missing', { typeKey: 'part', parentId: null, title: 'P' })
+      manuscript.create('missing', { typeKey: 'chapter', parentId: null, title: 'P' })
     ).toThrow(failing('not_found'))
   })
 
@@ -168,7 +168,7 @@ describe('updating', () => {
     ['an unknown field', { wordCount: 9 }],
     ['an unknown status', { status: 'done' }],
     ['a numeric synopsis', { synopsis: 1 }],
-    ['a huge synopsis', { synopsis: 'a'.repeat(5001) }],
+    ['a huge synopsis', { synopsis: 'a'.repeat(20001) }],
     ['a huge purpose', { purpose: 'a'.repeat(2001) }],
     ['an unknown direction', { direction: 'up' }],
     ['an empty title', { title: '' }]
@@ -278,44 +278,42 @@ describe('saving text', () => {
     expect(() => add('chapter', 'ab\u0000cd')).toThrow(failing('validation'))
   })
 
-  it('refuses text for a part', () => {
-    expect(() => manuscript.saveBody(add('part', 'P'), body('x'))).toThrow(failing('validation'))
+  it('refuses text for a scene card', () => {
+    const scene = add('scene', 'S', add('chapter', 'C'))
+    expect(() => manuscript.saveBody(scene, body('x'))).toThrow(failing('validation'))
   })
 })
 
 describe('moving', () => {
-  let part: string
   let one: string
   let two: string
   let three: string
 
   beforeEach(() => {
-    part = add('part', 'P')
     one = add('chapter', '1')
     two = add('chapter', '2')
     three = add('chapter', '3')
   })
 
   it('reorders among siblings and keeps positions without gaps', () => {
-    manuscript.move(three, null, 1)
-    expect(outline()).toEqual(['P@0', '3@1', '1@2', '2@3'])
+    manuscript.move(three, null, 0)
+    expect(outline()).toEqual(['3@0', '1@1', '2@2'])
     manuscript.move(three, null, 99)
-    expect(outline()).toEqual(['P@0', '1@1', '2@2', '3@3'])
+    expect(outline()).toEqual(['1@0', '2@1', '3@2'])
   })
 
-  it('nests and un-nests, closing the gap left behind', () => {
-    manuscript.move(one, part, 0)
-    manuscript.move(two, part, 0)
-    expect(outline()).toEqual(['P@0', 'P/2@0', 'P/1@1', '3@1'])
-    const items = manuscript.move(two, null, 0)
-    expect(items.map((item: ManuscriptItem) => item.title)).toEqual(['2', 'P', '1', '3'])
-    expect(outline()).toEqual(['2@0', 'P@1', 'P/1@0', '3@2'])
+  it('moves a scene card to another chapter, closing the gap left behind', () => {
+    const first = add('scene', 'A', one)
+    add('scene', 'B', one)
+    const items = manuscript.move(first, two, 0)
+    expect(items.map((item: ManuscriptItem) => item.title)).toEqual(['1', 'B', '2', 'A', '3'])
+    expect(outline()).toEqual(['1@0', '1/B@0', '2@1', '2/A@0', '3@2'])
   })
 
   it.each<[string, () => [string, unknown, unknown]]>([
-    ['a part inside a chapter', () => [part, one, 0]],
+    ['a chapter inside a chapter', () => [two, one, 0]],
     ['a chapter inside itself', () => [one, one, 0]],
-    ['a negative place', () => [one, null, -1]],
+    ['a negative place', () => [three, null, -1]],
     ['a fractional place', () => [one, null, 0.5]],
     ['a missing place', () => [one, null, undefined]]
   ])('refuses %s', (_name, args) => {
@@ -327,21 +325,73 @@ describe('moving', () => {
 })
 
 describe('deleting', () => {
-  it('removes the whole branch and closes the gap', () => {
-    const part = add('part', 'P')
-    const chapter = add('chapter', 'C', part)
-    const scene = add('scene', 'S', chapter)
-    manuscript.saveBody(scene, body('lantern'))
+  it('removes a chapter with its scene cards and closes the gap', () => {
+    const chapter = add('chapter', 'C')
+    manuscript.update(add('scene', 'S', chapter), { synopsis: 'plan' })
+    manuscript.saveBody(chapter, body('lantern'))
     add('chapter', 'After')
-    expect(manuscript.delete(part).map((item) => item.title)).toEqual(['After'])
+    expect(manuscript.delete(chapter).map((item) => item.title)).toEqual(['After'])
     expect(outline()).toEqual(['After@0'])
     expect(found('lantern')).toEqual([])
   })
 
   it('removes everything when the project goes', () => {
-    manuscript.saveBody(add('scene', 'S', add('chapter', 'C', add('part', 'P'))), body('lantern'))
+    const chapter = add('chapter', 'C')
+    manuscript.saveBody(chapter, body('lantern'))
+    add('scene', 'S', chapter)
+    manuscript.saveBody(manuscript.freePage(project).id, body('stray'))
     projects.delete(project)
     expect(db.all('SELECT id FROM items')).toEqual([])
     expect(db.all('SELECT rowid FROM items_fts')).toEqual([])
+  })
+})
+
+describe('free writing', () => {
+  it('keeps one page for each project, outside the manuscript', () => {
+    const page = manuscript.freePage(project)
+    expect(page).toMatchObject({ typeKey: 'freewrite', body: null, direction: 'ltr' })
+    manuscript.saveBody(page.id, body('loose thoughts'))
+    expect(manuscript.freePage(project)).toMatchObject({ id: page.id, wordCount: 2 })
+    expect(manuscript.list(project)).toEqual([])
+    db.run("UPDATE projects SET language = 'ar' WHERE id = ?", project)
+    const other = projects.create({ title: 'Other', blueprintId: 'blank' }).id
+    expect(manuscript.freePage(other).id).not.toBe(page.id)
+  })
+
+  it('cannot be moved or deleted', () => {
+    const { id } = manuscript.freePage(project)
+    expect(() => manuscript.move(id, null, 0)).toThrow(failing('validation'))
+    expect(() => manuscript.delete(id)).toThrow(failing('validation'))
+  })
+
+  it('turns into a new chapter at the end and starts empty again', () => {
+    add('chapter', 'First')
+    const page = manuscript.freePage(project)
+    manuscript.update(page.id, { direction: 'rtl' })
+    manuscript.saveBody(page.id, body('loose thoughts'))
+    const { id, items } = manuscript.makeChapter(project, '  Second  ')
+    expect(items.map((item) => item.title)).toEqual(['First', 'Second'])
+    expect(manuscript.get(id)).toMatchObject({ body: body('loose thoughts'), wordCount: 2, direction: 'rtl' })
+    expect(manuscript.freePage(project)).toMatchObject({ id: page.id, wordCount: 0 })
+    expect(found('loose')).toEqual([id])
+  })
+
+  it('refuses to make a chapter from an empty page or without a title', () => {
+    expect(() => manuscript.makeChapter(project, 'C')).toThrow(failing('validation'))
+    const page = manuscript.freePage(project)
+    expect(() => manuscript.makeChapter(project, 'C')).toThrow(failing('validation'))
+    manuscript.saveBody(page.id, body('text'))
+    expect(() => manuscript.makeChapter(project, ' ')).toThrow(failing('validation'))
+    expect(manuscript.list(project)).toEqual([])
+    expect(manuscript.freePage(project).wordCount).toBe(1)
+  })
+
+  it('keeps the page and adds nothing when making the chapter fails', () => {
+    const page = manuscript.freePage(project)
+    manuscript.saveBody(page.id, body('text'))
+    failInsertsInto(db, 'items')
+    expect(() => manuscript.makeChapter(project, 'C')).toThrow('forced failure')
+    expect(manuscript.list(project)).toEqual([])
+    expect(manuscript.get(page.id).wordCount).toBe(1)
   })
 })

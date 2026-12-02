@@ -217,20 +217,33 @@ describe('the frozen schema 2 library', () => {
     expectOriginalData(db)
     const items = services.manuscript.list(PROJECT)
     expect(items.map((item) => [item.typeKey, item.title])).toEqual([
-      ['part', 'الجزء الأول'],
       ['chapter', 'Arrival'],
       ['scene', 'المشهد']
     ])
-    expect(services.manuscript.get(items[1].id)).toMatchObject({
+    expect(items[0].parentId).toBeNull()
+    expect(services.manuscript.get(items[0].id)).toMatchObject({
       synopsis: 'She arrives',
       status: 'revision',
-      wordCount: 3
+      wordCount: 5,
+      body: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'The quiet harbour' }] },
+          { type: 'horizontalRule' },
+          { type: 'paragraph', content: [{ type: 'text', text: 'بَحْرٌ هادئ' }] }
+        ]
+      }
     })
-    expect(count(db, 'item_links')).toBe(1)
+    expect(services.manuscript.get(items[1].id)).toMatchObject({ wordCount: 0, body: null })
+    expect(count(db, 'item_links')).toBe(0)
     expect(count(db, 'item_tags')).toBe(1)
-    expect(
-      db.get<{ n: number }>("SELECT count(*) AS n FROM items_fts WHERE items_fts MATCH 'harbour'")!.n
-    ).toBe(1)
+    for (const query of ['harbour', 'هادي']) {
+      expect(
+        db.get<{ n: number }>('SELECT count(*) AS n FROM items_fts WHERE items_fts MATCH ?', query)!.n
+      ).toBe(1)
+    }
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
   })
 
   it('matches the schema that migrations 1 and 2 create', async () => {
