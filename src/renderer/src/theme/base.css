@@ -1043,3 +1043,44 @@ button.quiet:hover {
 .scene-aside .scene-cards {
   grid-template-columns: 1fr;
 }
+
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.button-link:hover {
+  background: var(--accent-soft);
+}
+
+.writing-header h1 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-heading);
+}
+
+.book-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 40rem;
+}
+
+.book-chapter h2 {
+  margin-block: var(--space-6) 0;
+  font-family: var(--font-page);
+  text-align: center;
+}
+
+.book-chapter h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+

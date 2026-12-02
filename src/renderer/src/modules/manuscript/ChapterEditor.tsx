@@ -14,9 +14,8 @@ import { useWritingModes } from '../../state/writingModes'
 import { readable } from './readable'
 import { SceneCards } from './SceneCards'
 import { useSavedField } from './useSavedField'
+import { bodyKey } from './useTextEditor'
 import { WritingSurface } from './WritingSurface'
-
-export const bodyKey = (id: string) => `body:${id}`
 
 const PLAN_KEY = 'manuscript.scenePlan'
 
