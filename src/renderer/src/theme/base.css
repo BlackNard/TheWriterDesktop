@@ -1085,3 +1085,35 @@ button.quiet:hover {
   text-decoration: none;
 }
 
+.writing.book .writing-page {
+  padding-block: var(--space-4);
+}
+
+.writing.book .ProseMirror {
+  min-block-size: 4rem;
+}
+
+.writing.book .writing-page:not(:focus-within) {
+  border-color: transparent;
+}
+
+.writing.book .writing-tools {
+  background: var(--color-background);
+}
+
+.scene-points {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.scene-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.scene-points li::before {
+  content: '•';
+  padding-block: var(--space-1);
+}
+

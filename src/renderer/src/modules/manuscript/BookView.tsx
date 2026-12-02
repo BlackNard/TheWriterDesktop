@@ -54,7 +54,7 @@ function Text(props: {
       <div className="writing-page" dir={direction}>
         <EditorContent editor={editor} />
       </div>
-      <SaveIndicator saveKey={key} />
+      <SaveIndicator saveKey={key} quiet />
     </>
   )
 }
