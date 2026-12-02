@@ -1,6 +1,6 @@
 import { childrenOf, stepPlace, unplacedOf } from '@shared/outline'
 import type { ManuscriptItem } from '@shared/types'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useManuscriptStore } from '../../state/manuscriptStore'
@@ -20,6 +20,7 @@ export function useSceneList(parentId: string | null) {
   const remove = useManuscriptStore((state) => state.remove)
   const scenes = scenesIn(items, parentId)
   const [added, setAdded] = useState<string | null>(null)
+  const settle = useCallback(() => setAdded(null), [])
   const [deleting, setDeleting] = useState<{ id: string; number: number } | null>(null)
 
   async function add() {
@@ -31,6 +32,7 @@ export function useSceneList(parentId: string | null) {
     items,
     scenes,
     added,
+    settle,
     add: () => void add().catch(ignore),
     step(id: string, direction: 1 | -1) {
       const place = stepPlace(items, id, direction)

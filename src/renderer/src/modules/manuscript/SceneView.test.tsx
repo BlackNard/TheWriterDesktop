@@ -295,6 +295,40 @@ describe('the scene view', () => {
     expect(heading()).toHaveTextContent('One')
   })
 
+  it('leaves a text drag inside a card to the browser', async () => {
+    const one = await seed('chapter', 'One')
+    await scene(one, 'first')
+    await open()
+    for (const type of ['dragover', 'drop']) {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true })
+      Object.defineProperty(event, 'dataTransfer', { value: transfer() })
+      fireEvent(box(1, sc.fields.goal), event)
+      expect(event.defaultPrevented).toBe(false)
+    }
+  })
+
+  it('focuses a new card once, not again after coming back to its chapter', async () => {
+    await seed('chapter', 'One')
+    await seed('chapter', 'Two')
+    const user = await open()
+    await user.click(screen.getByRole('button', { name: sc.add }))
+    await waitFor(() => expect(point(1)).toHaveFocus())
+    await user.click(entry('Two', 0))
+    await user.click(entry('One', 1))
+    await act(async () => {})
+    expect(point(1)).not.toHaveFocus()
+  })
+
+  it('finds Arabic words typed without vowel marks', async () => {
+    const one = await seed('chapter', 'One')
+    await scene(one, 'رِسَالَةٌ')
+    const user = await open()
+    await user.type(screen.getByRole('searchbox', { name: sc.search }), 'رساله')
+    expect(
+      within(screen.getByRole('list', { name: sc.results })).getAllByRole('link')
+    ).toHaveLength(1)
+  })
+
   it('starts on the unplaced list when there is no chapter', async () => {
     await open()
     expect(heading()).toHaveTextContent(sc.unplaced)

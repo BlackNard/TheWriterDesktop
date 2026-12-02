@@ -9,7 +9,12 @@ interface Target {
   caret: number
 }
 
-export function ScenePoints(props: { scene: ManuscriptItem; number: number; fresh: boolean }) {
+export function ScenePoints(props: {
+  scene: ManuscriptItem
+  number: number
+  fresh: boolean
+  onFocused(): void
+}) {
   const { t } = useTranslation()
   const { scene, number, fresh } = props
   const field = useSavedField(scene.id, 'synopsis', scene.synopsis)
@@ -17,9 +22,13 @@ export function ScenePoints(props: { scene: ManuscriptItem; number: number; fres
   const list = useRef<HTMLUListElement>(null)
   const [target, setTarget] = useState<Target | null>(null)
 
+  const { onFocused } = props
+
   useEffect(() => {
-    if (fresh) setTarget({ line: 0, caret: 0 })
-  }, [fresh])
+    if (!fresh) return
+    setTarget({ line: 0, caret: 0 })
+    onFocused()
+  }, [fresh, onFocused])
 
   useEffect(() => {
     if (!target) return

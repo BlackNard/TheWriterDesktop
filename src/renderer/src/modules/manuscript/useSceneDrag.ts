@@ -49,6 +49,7 @@ export function useSceneDrag(items: ManuscriptItem[], move: (id: string, to: Pla
   }
 
   function drop(event: DragEvent, found: ReturnType<typeof into>) {
+    if (!dragged.current) return
     event.preventDefault()
     end()
     if (found) move(found.id, found.place)

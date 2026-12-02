@@ -169,6 +169,7 @@ export function ScenesView({ projectId, items }: { projectId: string; items: Man
                   number={position + 1}
                   last={position === list.scenes.length - 1}
                   fresh={list.added === scene.id}
+                  onFocused={list.settle}
                   wanted={params.get('scene') === scene.id}
                   chapters={chapters}
                   drop={drag.mark?.id === scene.id ? drag.mark.zone : undefined}

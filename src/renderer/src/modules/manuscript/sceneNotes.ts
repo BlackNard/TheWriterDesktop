@@ -1,4 +1,5 @@
 import { TEXT_LIMITS } from '@shared/manuscript'
+import { foldForSearch } from '@shared/text'
 import type { ManuscriptItem } from '@shared/types'
 import { pendingValue } from '../../state/autosave'
 
@@ -15,6 +16,6 @@ export const hasNotes = (scene: ManuscriptItem): boolean =>
   WRITTEN.some((key) => sceneText(scene, key).trim() !== '')
 
 export function matches(scene: ManuscriptItem, query: string): boolean {
-  const wanted = query.trim().toLocaleLowerCase()
-  return WRITTEN.some((key) => sceneText(scene, key).toLocaleLowerCase().includes(wanted))
+  const wanted = foldForSearch(query.trim())
+  return WRITTEN.some((key) => foldForSearch(sceneText(scene, key)).includes(wanted))
 }

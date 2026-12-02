@@ -32,6 +32,7 @@ export function SceneSheet(props: {
   number: number
   last: boolean
   fresh: boolean
+  onFocused(): void
   wanted: boolean
   chapters: ManuscriptItem[]
   drop: string | undefined
@@ -124,7 +125,12 @@ export function SceneSheet(props: {
       <div className="scene-sheet-body">
         <div>
           <p className="scene-label">{t('scenes.points')}</p>
-          <ScenePoints scene={scene} number={number} fresh={props.fresh} />
+          <ScenePoints
+            scene={scene}
+            number={number}
+            fresh={props.fresh}
+            onFocused={props.onFocused}
+          />
         </div>
         <div className="scene-details">
           {DETAIL_KEYS.map((name) => (

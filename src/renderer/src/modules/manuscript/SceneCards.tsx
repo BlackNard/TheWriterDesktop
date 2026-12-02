@@ -48,7 +48,12 @@ export function SceneCards({ chapter }: { chapter: ManuscriptItem }) {
                   {scene.heading}
                 </p>
               )}
-              <ScenePoints scene={scene} number={number} fresh={list.added === scene.id} />
+              <ScenePoints
+                scene={scene}
+                number={number}
+                fresh={list.added === scene.id}
+                onFocused={list.settle}
+              />
             </li>
           )
         })}
