@@ -9,6 +9,7 @@ interface Row {
   typeKey: string
   parentId: string | null
   title: string
+  direction: string
   attributes: string
   body: string | null
 }
@@ -21,7 +22,7 @@ const NOTE_KEYS = ['synopsis', 'purpose', 'emotionalGoal'] as const
 function manuscriptRows(db: Db): Row[] {
   return db.all<Row>(
     `SELECT id, project_id AS projectId, type_key AS typeKey, parent_id AS parentId, title,
-            attributes, body_json AS body
+            direction, attributes, body_json AS body
      FROM items WHERE kind = 'manuscript' ORDER BY position, seq`
   )
 }
@@ -51,9 +52,15 @@ function written(body: string | null): DocNode[] {
 }
 
 function joinScenes(db: Db, chapter: Row, scenes: Row[]): void {
-  const added = scenes.map((scene) => written(scene.body)).filter((content) => content.length > 0)
-  if (added.length === 0) return
-  const chunks = [written(chapter.body), ...added].filter((content) => content.length > 0)
+  const filled = scenes.filter((scene) => written(scene.body).length > 0)
+  if (filled.length === 0) return
+  const own = written(chapter.body)
+  if (own.length === 0 && new Set(filled.map((scene) => scene.direction)).size === 1) {
+    db.run('UPDATE items SET direction = ? WHERE id = ?', filled[0].direction, chapter.id)
+  }
+  const chunks = [own, ...filled.map((scene) => written(scene.body))].filter(
+    (content) => content.length > 0
+  )
   const content = chunks.flatMap((chunk, index) =>
     index === 0 ? chunk : [{ type: 'horizontalRule' }, ...chunk]
   )

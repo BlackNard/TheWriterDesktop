@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
+import { pendingValue } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { useSavedField } from './useSavedField'
 
@@ -130,7 +131,8 @@ export function SceneCards({ chapter }: { chapter: ManuscriptItem }) {
                     step(scene.id, 1)
                   )}
                   {control('scenes.delete', 'trash-2', false, () => {
-                    if (scene.synopsis.trim()) setDeleting({ id: scene.id, number })
+                    const notes = pendingValue<string>(`field:${scene.id}:synopsis`) ?? scene.synopsis
+                    if (notes.trim()) setDeleting({ id: scene.id, number })
                     else void remove(scene.id).catch(ignore)
                   })}
                 </span>
