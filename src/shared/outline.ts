@@ -65,13 +65,3 @@ export function stepPlace(
   return { parentId: item.parentId, index }
 }
 
-export function possibleParents(
-  items: readonly ManuscriptItem[],
-  id: string
-): (string | null)[] {
-  const item = find(items, id)
-  if (!item) return []
-  const containers = items.filter((candidate) => canContain(candidate.typeKey, item.typeKey))
-  const ids = containers.map((container) => container.id)
-  return canContain(null, item.typeKey) ? [null, ...ids] : ids
-}

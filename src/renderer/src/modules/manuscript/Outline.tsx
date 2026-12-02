@@ -1,5 +1,5 @@
 import { childrenOf, stepPlace, wordsWithin, type Place } from '@shared/outline'
-import type { ManuscriptItem, ManuscriptType } from '@shared/types'
+import type { ManuscriptItem } from '@shared/types'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DetailsPanel } from './DetailsPanel'
@@ -38,6 +38,7 @@ export function Outline({ items }: { items: ManuscriptItem[] }) {
   const [view, setView] = useState<View>(storedView)
   const [selection, setSelection] = useState<{ id: string; fresh: boolean } | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  const [openScenes, setOpenScenes] = useState<ReadonlySet<string>>(new Set())
   const [refocus, setRefocus] = useState<{ id: string } | null>(null)
   const tree = useRef<HTMLUListElement>(null)
   const newChapter = useRef<HTMLButtonElement>(null)
@@ -66,14 +67,20 @@ export function Outline({ items }: { items: ManuscriptItem[] }) {
 
   const drag = useDrag(items, view, (id, place) => void moveTo(id, place).catch(ignore))
 
-  async function add(typeKey: ManuscriptType, parentId: string | null) {
-    const number = items.filter((item) => item.typeKey === typeKey).length + 1
-    const title = t(`manuscript.defaultTitle.${typeKey}`, { number })
-    const id = await create({ typeKey, parentId, title })
+  async function addChapter() {
+    const number = childrenOf(items, null).length + 1
+    const title = t('manuscript.defaultTitle.chapter', { number })
+    const id = await create({ typeKey: 'chapter', parentId: null, title })
     setSelection({ id, fresh: true })
   }
 
-  const addTop = (typeKey: ManuscriptType) => void add(typeKey, null).catch(ignore)
+  function toggleScenes(id: string) {
+    setOpenScenes((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
   const total = wordsWithin(items, null).toLocaleString(i18n.language)
 
   return (
@@ -101,14 +108,11 @@ export function Outline({ items }: { items: ManuscriptItem[] }) {
                 </label>
               ))}
             </div>
-            <button type="button" onClick={() => addTop('part')}>
-              {t('manuscript.newPart')}
-            </button>
             <button
               ref={newChapter}
               type="button"
               className="primary"
-              onClick={() => addTop('chapter')}
+              onClick={() => void addChapter().catch(ignore)}
             >
               {t('manuscript.newChapter')}
             </button>
@@ -117,14 +121,14 @@ export function Outline({ items }: { items: ManuscriptItem[] }) {
         {items.length === 0 && <p className="muted">{t('manuscript.empty')}</p>}
         <ul ref={tree} className={`outline outline-${view}`} aria-label={t('manuscript.outline')}>
           <Nodes
-            parentId={null}
             actions={{
               items,
               view,
               selectedId: selected?.id ?? null,
               mark: drag.mark,
               select: (id) => setSelection({ id, fresh: false }),
-              addChild: (parent, typeKey) => void add(typeKey, parent.id).catch(ignore),
+              openScenes,
+              toggleScenes,
               step: (id, step) => {
                 const place = stepPlace(items, id, step)
                 if (!place) return

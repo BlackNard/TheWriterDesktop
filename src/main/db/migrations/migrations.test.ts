@@ -72,10 +72,11 @@ function columns(table: string): string[] {
 }
 
 describe('MIGRATIONS', () => {
-  it('lists the core and items migrations in order', () => {
+  it('lists the migrations in order', () => {
     expect(MIGRATIONS.map(({ version, name }) => ({ version, name }))).toEqual([
       { version: 1, name: 'core' },
-      { version: 2, name: 'items' }
+      { version: 2, name: 'items' },
+      { version: 3, name: 'chapters' }
     ])
   })
 
@@ -185,7 +186,7 @@ describe('MIGRATIONS', () => {
 
   it('changes nothing when run again', async () => {
     addProject('kept')
-    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 2, to: 2 })
+    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 3, to: 3 })
     expect(db.all('SELECT id FROM projects')).toEqual([{ id: 'kept' }])
   })
 })

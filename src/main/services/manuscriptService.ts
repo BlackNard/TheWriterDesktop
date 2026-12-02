@@ -23,6 +23,7 @@ type TextField = keyof typeof TEXT_LIMITS
 
 const TEXT_FIELDS = Object.keys(TEXT_LIMITS) as TextField[]
 const PATCH_KEYS: readonly string[] = ['title', 'status', 'direction', ...TEXT_FIELDS]
+const FREE_TYPE: ManuscriptType = 'freewrite'
 const EMPTY_FIELDS: ManuscriptFields = {
   status: 'draft',
   synopsis: '',
@@ -163,7 +164,7 @@ export class ManuscriptService {
 
   saveBody(id: string, body: unknown): SavedBody {
     const row = this.require(id)
-    if (!holdsText(row.typeKey as ManuscriptType)) throw new ValidationError('A part holds no text')
+    if (!holdsText(row.typeKey as ManuscriptType)) throw new ValidationError('A scene card holds no text')
     const { doc, json } = serializeDoc(body)
     const text = plainText(doc)
     const wordCount = countWords(text)
@@ -176,7 +177,7 @@ export class ManuscriptService {
   }
 
   move(id: string, parentId: unknown, index: unknown): ManuscriptItem[] {
-    const row = this.require(id)
+    const row = this.requireOutlined(id)
     const target = requireParentId(parentId)
     if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) {
       throw new ValidationError('A place must be a whole number from 0')
@@ -194,8 +195,56 @@ export class ManuscriptService {
     })
   }
 
+  freePage(projectId: string): ManuscriptDocument {
+    const project = this.requireProject(projectId)
+    const existing = this.freeRow(project.id)
+    if (existing) return this.get(existing.id)
+    return this.db.transaction(() => {
+      const timestamp = this.timestamp()
+      const id = this.newId()
+      this.items.insert({
+        id,
+        projectId: project.id,
+        kind: 'note',
+        typeKey: FREE_TYPE,
+        parentId: null,
+        position: 0,
+        title: FREE_TYPE,
+        attributes: JSON.stringify(EMPTY_FIELDS),
+        direction: project.language === 'ar' ? 'rtl' : 'ltr',
+        wordCount: 0,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      })
+      return this.get(id)
+    })
+  }
+
+  makeChapter(projectId: string, title: unknown): { id: string; items: ManuscriptItem[] } {
+    const project = this.requireProject(projectId)
+    const name = normalizeTitle(title)
+    return this.db.transaction(() => {
+      const free = this.freeRow(project.id)
+      const stored = free ? this.items.body(free.id) : null
+      if (!free || stored === null || plainText(JSON.parse(stored) as DocNode).trim() === '') {
+        throw new ValidationError('The free writing page is empty')
+      }
+      const { id } = this.create(project.id, { typeKey: 'chapter', parentId: null, title: name })
+      this.items.update({
+        id,
+        title: name,
+        direction: free.direction,
+        attributes: JSON.stringify(EMPTY_FIELDS),
+        updatedAt: this.timestamp()
+      })
+      this.saveBody(id, JSON.parse(stored))
+      this.saveBody(free.id, { type: 'doc', content: [{ type: 'paragraph' }] })
+      return { id, items: this.outline(project.id) }
+    })
+  }
+
   delete(id: string): ManuscriptItem[] {
-    const row = this.require(id)
+    const row = this.requireOutlined(id)
     return this.db.transaction(() => {
       this.items.delete(row.id)
       this.closeGap(row.projectId, row.parentId)
@@ -214,10 +263,20 @@ export class ManuscriptService {
 
   private require(id: string): ItemRow {
     const row = this.items.find(requireId(id))
-    if (!row || row.kind !== 'manuscript') {
+    if (!row || (row.kind !== 'manuscript' && row.typeKey !== FREE_TYPE)) {
       throw new NotFoundError(`Unknown manuscript item: ${String(id)}`)
     }
     return row
+  }
+
+  private requireOutlined(id: string): ItemRow {
+    const row = this.require(id)
+    if (row.kind !== 'manuscript') throw new ValidationError('This page stays where it is')
+    return row
+  }
+
+  private freeRow(projectId: string): ItemRow | undefined {
+    return this.items.list(projectId, 'note').find((row) => row.typeKey === FREE_TYPE)
   }
 
   private requireProject(id: string): Project {

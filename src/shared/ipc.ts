@@ -65,6 +65,8 @@ export const CHANNELS = {
   manuscriptMove: 'manuscript:move',
   manuscriptDelete: 'manuscript:delete',
   manuscriptSaveBody: 'manuscript:saveBody',
+  manuscriptFreePage: 'manuscript:freePage',
+  manuscriptMakeChapter: 'manuscript:makeChapter',
   connectionsTags: 'connections:tags',
   connectionsSetTags: 'connections:setTags',
   connectionsLinks: 'connections:links',
@@ -122,6 +124,8 @@ export interface WriterApi {
     move(id: string, parentId: string | null, index: number): Promise<ManuscriptItem[]>
     delete(id: string): Promise<ManuscriptItem[]>
     saveBody(id: string, body: DocNode): Promise<SavedBody>
+    freePage(projectId: string): Promise<ManuscriptDocument>
+    makeChapter(projectId: string, title: string): Promise<{ id: string; items: ManuscriptItem[] }>
   }
   connections: {
     tags(itemId: string): Promise<string[]>
@@ -189,7 +193,9 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       update: unwrapping(manuscript.update),
       move: unwrapping(manuscript.move),
       delete: unwrapping(manuscript.delete),
-      saveBody: unwrapping(manuscript.saveBody)
+      saveBody: unwrapping(manuscript.saveBody),
+      freePage: unwrapping(manuscript.freePage),
+      makeChapter: unwrapping(manuscript.makeChapter)
     },
     connections: {
       tags: unwrapping(connections.tags),

@@ -45,6 +45,8 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'manuscript:move': ['i1', null, 2],
   'manuscript:delete': ['i1'],
   'manuscript:saveBody': ['i1', { type: 'doc' }],
+  'manuscript:freePage': ['p1'],
+  'manuscript:makeChapter': ['p1', 'Two'],
   'connections:tags': ['i1'],
   'connections:setTags': ['i1', ['storm']],
   'connections:links': ['i1'],
@@ -85,7 +87,9 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       update: method('manuscript:update'),
       move: method('manuscript:move'),
       delete: method('manuscript:delete'),
-      saveBody: method('manuscript:saveBody')
+      saveBody: method('manuscript:saveBody'),
+      freePage: method('manuscript:freePage'),
+      makeChapter: method('manuscript:makeChapter')
     },
     connections: {
       tags: method('connections:tags'),

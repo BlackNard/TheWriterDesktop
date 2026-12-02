@@ -103,7 +103,7 @@ export type Direction = 'ltr' | 'rtl'
 
 export type ItemKind = 'manuscript' | 'note' | 'entity'
 
-export type ManuscriptType = 'part' | 'chapter' | 'scene'
+export type ManuscriptType = 'chapter' | 'scene' | 'freewrite'
 
 export type ManuscriptStatus = 'draft' | 'in_progress' | 'revision' | 'final'
 

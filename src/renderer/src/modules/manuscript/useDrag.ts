@@ -5,24 +5,13 @@ import type { DropMark, View } from './Node'
 
 const DRAG_TYPE = 'application/x-thewriter-item'
 
-function zoneAt(
-  event: DragEvent,
-  items: ManuscriptItem[],
-  draggedId: string,
-  target: ManuscriptItem,
-  view: View
-): DropZone {
+function zoneAt(event: DragEvent, view: View): DropZone {
   const box = event.currentTarget.getBoundingClientRect()
-  const sideways = view === 'cards' && target.typeKey === 'chapter'
+  const sideways = view === 'cards'
   let ratio = sideways
     ? (event.clientX - box.left) / box.width
     : (event.clientY - box.top) / box.height
   if (sideways && document.documentElement.dir === 'rtl') ratio = 1 - ratio
-  const nests = dropPlace(items, draggedId, target.id, 'inside') !== null
-  const beside =
-    dropPlace(items, draggedId, target.id, 'before') !== null ||
-    dropPlace(items, draggedId, target.id, 'after') !== null
-  if (nests && (!beside || (ratio > 0.25 && ratio < 0.75))) return 'inside'
   return ratio < 0.5 ? 'before' : 'after'
 }
 
@@ -33,7 +22,7 @@ export function useDrag(items: ManuscriptItem[], view: View, move: (id: string, 
   function placeFor(event: DragEvent, target: ManuscriptItem) {
     const id = dragged.current
     if (!id) return null
-    const zone = zoneAt(event, items, id, target, view)
+    const zone = zoneAt(event, view)
     const place = dropPlace(items, id, target.id, zone)
     return place && { id, zone, place }
   }

@@ -184,17 +184,12 @@
     "outline": "Manuscript outline",
     "empty": "No chapters yet.",
     "loadFailed": "Your manuscript could not be loaded.",
-    "newPart": "New part",
     "newChapter": "New chapter",
-    "addChapterTo": "Add chapter to {{name}}",
-    "addSceneTo": "Add scene to {{name}}",
     "defaultTitle": {
-      "part": "Part {{number}}",
       "chapter": "Chapter {{number}}",
       "scene": "Scene {{number}}"
     },
     "types": {
-      "part": "Part",
       "chapter": "Chapter",
       "scene": "Scene"
     },
@@ -217,17 +212,15 @@
     "synopsis": "Synopsis",
     "purpose": "Purpose",
     "emotionalGoal": "Emotional goal",
-    "inside": "Inside",
-    "top": "Top level",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "moved": "{{name}} moved to position {{position}} of {{total}}.",
     "delete": "Delete",
     "deleteHeading": "Delete “{{title}}”?",
     "deleteWarning": "Its text and planning notes will be permanently deleted.",
-    "deleteInside": "Items inside it that will also be deleted: {{number}}",
     "deleteConfirm": "Delete permanently",
-    "write": "Write {{name}}"
+    "write": "Write {{name}}",
+    "deleteScenes": "Scene cards that will also be deleted: {{number}}"
   },
   "saving": {
     "unsaved": "Some changes are not saved yet. TheWriter keeps trying.",
@@ -264,7 +257,7 @@
       "end": "Align to end",
       "justify": "Justify"
     },
-    "tooLarge": "That is more than one chapter or scene can hold, so it was not added.",
+    "tooLarge": "That is more than one chapter can hold, so it was not added.",
     "findAndReplace": "Find and replace",
     "findPanel": "Find and replace in this text",
     "find": "Find",
@@ -286,5 +279,22 @@
     "breadcrumb": "You are here",
     "theme": "Switch between light and dark",
     "toastClose": "Dismiss message"
+  },
+  "scenes": {
+    "plan": "Scene plan",
+    "toggle": "Scenes of {{name}}: {{count}}",
+    "short": "Scenes: {{count}}",
+    "list": "Scenes of {{name}}",
+    "empty": "No scene cards yet. Plan what happens before you write.",
+    "add": "Add scene",
+    "card": "Scene {{number}}",
+    "point": "Scene {{scene}}, point {{number}}",
+    "hint": "What happens?",
+    "moveUp": "Move scene {{number}} earlier",
+    "moveDown": "Move scene {{number}} later",
+    "delete": "Delete scene {{number}}",
+    "deleteHeading": "Delete scene {{number}}?",
+    "deleteWarning": "Its notes will be permanently deleted. The chapter text is not affected.",
+    "deleteConfirm": "Delete permanently"
   }
 }

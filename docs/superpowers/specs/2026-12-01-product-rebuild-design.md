@@ -19,11 +19,11 @@ The first design followed a "modular workspace" vision that did not match the we
 | Page | Replaces | Contents |
 |------|----------|----------|
 | Library | Main page, profile totals | Greeting, streak, words today, goal bar, novel cards (cover, genre, target progress), Continue writing, New novel, quick capture |
-| Manuscript | Novel page, timeline, scenes | One continuous chapter list (no paging), always reorderable by drag or keyboard, numbers from order; scenes inside chapters; status, synopsis, word counts; list and corkboard; manuscript search and to-do panel |
+| Manuscript | Novel page, timeline, scenes | One continuous chapter list (no paging), always reorderable by drag or keyboard, numbers from order; no parts; writing happens in whole chapters; scenes are numbered planning cards of bullet points inside a chapter; status, synopsis, word counts; list and corkboard; free mode (whole-book view and a free writing page that can become a chapter); manuscript search and to-do panel |
 | Editor | Chapter editor | Snapshots, readability, overused words, find, typewriter, focus, per-chapter direction, page sheet; side panel for story bible, glossary, ideas and prompts; sprint timer |
 | Story bible | Characters, character, world, locations, location, glossary, relationship map | Characters, places (optional regions) and terms listed beside one profile. A profile is one scrolling page: overview fields, questionnaire, notes (#tags, [[links]]), connections (appears in, relationships, backlinks), images. Relationship map and notes graph are views here |
-| Plot | Timeline, scenes | Structure planner (three acts, hero's journey, Save the Cat, custom) mapped to chapters and scenes; plot threads; story-time timeline of scenes |
-| Ideas | new | Free canvas of idea cards: drag, group, connect; turn a card into a chapter, scene, character, place or note; prompt deck and what-if questions |
+| Plot | Timeline, scenes | Structure planner (three acts, hero's journey, Save the Cat, custom) mapped to chapters and scene cards; plot threads; story-time timeline of scenes |
+| Ideas | new | Free canvas of idea cards: drag, group, connect; turn a card into a chapter, scene card, character, place or note; prompt deck and what-if questions |
 | Writing and settings | Profile | Daily goal, per-novel deadline, sprint history, streak, heatmap, chapters per day; name, photo, language, theme, backups, music library |
 
 Frame on every page: compact header (menu, title, save state, command palette, shortcuts, language, theme, music, search), slide-out menu per novel arranged by Customize and Templates, breadcrumb, toasts, confirm dialogs, shortcuts dialog. Quick capture (`Ctrl+Shift+I`) works from any page.
@@ -38,7 +38,7 @@ Sign-in and accounts, chapter paging, separate reorder mode, manual chapter and 
 - Stage 1 starts with a design system and clickable mockups of Library, Manuscript, Editor and Story bible in light, dark, English and Arabic, approved by the owner before the build.
 
 ## Data
-The item, link, tag and search tables of migration 002 hold chapters, scenes, characters, places, regions, terms, notes, ideas, beats and threads. Migration 003 adds novel fields (genre, period, target, deadline, cover), assets (images, audio), snapshots, writing days, sprints, tasks, board positions, structure templates, tracks and playlists. Existing projects become novels; parts become chapter groups; nothing is deleted.
+The item, link, tag and search tables of migration 002 hold chapters, scenes, characters, places, regions, terms, notes, ideas, beats and threads. Migration 003 adds novel fields (genre, period, target, deadline, cover), assets (images, audio), snapshots, writing days, sprints, tasks, board positions, structure templates, tracks and playlists. Existing projects become novels. Migration 003 (chapters, decided 2026-12-02) removes parts and joins scene text into its chapter, so later novel fields arrive in a following migration; a backup is taken first.
 
 ## Stages and issues
 1. **Foundation**: design system and mockups; app frame with menu, Customize and Templates; command palette and shortcuts; novels and Library (migration 003 core); settings basics; quick capture.
