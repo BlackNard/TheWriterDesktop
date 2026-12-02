@@ -42,7 +42,12 @@ function add(
   typeKey: string,
   parentId: string | null,
   position: number,
-  options: { title?: string; text?: string; fields?: Record<string, string> } = {}
+  options: {
+    title?: string
+    text?: string
+    fields?: Record<string, string>
+    direction?: 'ltr' | 'rtl'
+  } = {}
 ): void {
   items.insert({
     id,
@@ -59,7 +64,7 @@ function add(
       emotionalGoal: '',
       ...options.fields
     }),
-    direction: 'ltr',
+    direction: options.direction ?? 'ltr',
     wordCount: 0,
     createdAt: NOW,
     updatedAt: NOW
@@ -125,6 +130,21 @@ describe('migration 3, chapters', () => {
     add('s', 'scene', 'c', 0, { text: 'only this' })
     await upgrade()
     expect(bodyOf('c')).toEqual({ type: 'doc', content: [paragraph('only this')] })
+  })
+
+  it('takes the direction of the scenes when the chapter had no text of its own', async () => {
+    add('empty', 'chapter', null, 0)
+    add('a', 'scene', 'empty', 0, { text: 'بحر', direction: 'rtl' })
+    add('b', 'scene', 'empty', 1, { text: 'هادئ', direction: 'rtl' })
+    add('mixed', 'chapter', null, 1)
+    add('c', 'scene', 'mixed', 0, { text: 'بحر', direction: 'rtl' })
+    add('d', 'scene', 'mixed', 1, { text: 'sea' })
+    add('written', 'chapter', null, 2, { text: 'sea' })
+    add('e', 'scene', 'written', 0, { text: 'بحر', direction: 'rtl' })
+    await upgrade()
+    expect(items.find('empty')!.direction).toBe('rtl')
+    expect(items.find('mixed')!.direction).toBe('ltr')
+    expect(items.find('written')!.direction).toBe('ltr')
   })
 
   it('leaves a chapter without scene text exactly as it was', async () => {

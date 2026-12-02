@@ -1007,6 +1007,7 @@ button.quiet:hover {
 }
 
 .scene-points textarea {
+  vertical-align: top;
   field-sizing: content;
   inline-size: 100%;
   min-block-size: 1.75rem;

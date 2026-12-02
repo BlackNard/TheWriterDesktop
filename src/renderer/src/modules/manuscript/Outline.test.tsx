@@ -280,6 +280,18 @@ describe('scene cards', () => {
     await waitFor(() => expect(toggle('A', 0)).toBeInTheDocument())
   })
 
+  it('asks before deleting a card whose notes are not saved yet', async () => {
+    const chapter = await seed('chapter', 'A')
+    await seed('scene', 'S', chapter)
+    const user = await open()
+    await user.click(toggle('A', 1))
+    api.manuscript.update.mockRejectedValue(new WriterError('internal', 'disk'))
+    await user.type(point(1, 1), 'unsaved')
+    await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 1 }) }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(api.manuscript.delete).not.toHaveBeenCalled()
+  })
+
   it('plans beside the chapter being written, and hides the plan in focus mode', async () => {
     const chapter = await seed('chapter', 'A')
     await api.manuscript.update(await seed('scene', 'S', chapter), { synopsis: 'plan' })
