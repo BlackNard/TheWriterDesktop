@@ -1,12 +1,11 @@
 import { STATUSES } from '@shared/manuscript'
-import { childrenOf, wordsWithin, type DropZone } from '@shared/outline'
+import { chaptersOf, childrenOf, wordsWithin, type DropZone } from '@shared/outline'
 import type { ManuscriptItem, ManuscriptStatus } from '@shared/types'
 import type { DragEvent, KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
-import { SceneCards } from './SceneCards'
 
 export type View = 'list' | 'cards'
 
@@ -19,10 +18,8 @@ export interface NodeActions {
   items: ManuscriptItem[]
   view: View
   selectedId: string | null
-  openScenes: ReadonlySet<string>
   mark: DropMark | null
   select(id: string): void
-  toggleScenes(id: string): void
   step(id: string, step: 1 | -1): void
   dragStart(event: DragEvent, id: string): void
   dragOver(event: DragEvent, item: ManuscriptItem): void
@@ -31,7 +28,7 @@ export interface NodeActions {
 }
 
 export function Nodes(props: { actions: NodeActions }) {
-  const chapters = childrenOf(props.actions.items, null)
+  const chapters = chaptersOf(props.actions.items)
   return chapters.map((item) => <Node key={item.id} item={item} actions={props.actions} />)
 }
 
@@ -39,7 +36,6 @@ function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions })
   const { t, i18n } = useTranslation()
   const update = useManuscriptStore((state) => state.update)
   const scenes = childrenOf(actions.items, item.id).length
-  const open = actions.openScenes.has(item.id)
   const words = wordsWithin(actions.items, item.id).toLocaleString(i18n.language)
   const dropZone = actions.mark?.id === item.id ? actions.mark.zone : undefined
 
@@ -79,15 +75,14 @@ function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions })
         >
           <bdi>{item.title}</bdi>
         </button>
-        <button
-          type="button"
+        <Link
+          to={`/project/${item.projectId}/manuscript/scenes?chapter=${item.id}`}
           className="node-scenes"
+          draggable={false}
           aria-label={t('scenes.toggle', { name: item.title, count: scenes })}
-          aria-expanded={open}
-          onClick={() => actions.toggleScenes(item.id)}
         >
           {t('scenes.short', { count: scenes })}
-        </button>
+        </Link>
         {actions.view === 'cards' && item.synopsis && (
           <p className="node-synopsis" dir="auto">
             {item.synopsis}
@@ -123,7 +118,6 @@ function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions })
           </Link>
         </span>
       </div>
-      {open && <SceneCards chapter={item} />}
     </li>
   )
 }

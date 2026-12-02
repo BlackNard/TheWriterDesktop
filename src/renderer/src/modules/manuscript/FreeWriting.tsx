@@ -1,4 +1,4 @@
-import { childrenOf } from '@shared/outline'
+import { chaptersOf } from '@shared/outline'
 import type { DocNode, ManuscriptDocument, ManuscriptItem } from '@shared/types'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -53,7 +53,7 @@ export function FreeWriting({ projectId, items }: { projectId: string; items: Ma
 
   async function move() {
     setFailed(false)
-    const title = t('manuscript.defaultTitle.chapter', { number: childrenOf(items, null).length + 1 })
+    const title = t('manuscript.defaultTitle.chapter', { number: chaptersOf(items).length + 1 })
     try {
       await flushSave(bodyKey(page.id))
       const id = await makeChapter(title)

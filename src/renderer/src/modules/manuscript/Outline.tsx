@@ -1,4 +1,4 @@
-import { childrenOf, stepPlace, wordsWithin, type Place } from '@shared/outline'
+import { chaptersOf, stepPlace, wordsWithin, type Place } from '@shared/outline'
 import type { ManuscriptItem } from '@shared/types'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,7 +39,6 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
   const [view, setView] = useState<View>(storedView)
   const [selection, setSelection] = useState<{ id: string; fresh: boolean } | null>(null)
   const [announcement, setAnnouncement] = useState('')
-  const [openScenes, setOpenScenes] = useState<ReadonlySet<string>>(new Set())
   const [refocus, setRefocus] = useState<{ id: string } | null>(null)
   const tree = useRef<HTMLUListElement>(null)
   const newChapter = useRef<HTMLButtonElement>(null)
@@ -57,11 +56,12 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
     const now = useManuscriptStore.getState().items ?? []
     const moved = now.find((item) => item.id === id)
     if (!moved) return
+    const chapters = chaptersOf(now)
     setAnnouncement(
       t('manuscript.moved', {
         name: moved.title,
-        position: moved.position + 1,
-        total: childrenOf(now, moved.parentId).length
+        position: chapters.findIndex((chapter) => chapter.id === id) + 1,
+        total: chapters.length
       })
     )
   }
@@ -69,19 +69,12 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
   const drag = useDrag(items, view, (id, place) => void moveTo(id, place).catch(ignore))
 
   async function addChapter() {
-    const number = childrenOf(items, null).length + 1
+    const number = chaptersOf(items).length + 1
     const title = t('manuscript.defaultTitle.chapter', { number })
     const id = await create({ typeKey: 'chapter', parentId: null, title })
     setSelection({ id, fresh: true })
   }
 
-  function toggleScenes(id: string) {
-    setOpenScenes((current) => {
-      const next = new Set(current)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-  }
   const total = wordsWithin(items, null).toLocaleString(i18n.language)
 
   return (
@@ -109,6 +102,9 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
                 </label>
               ))}
             </div>
+            <Link to={`/project/${projectId}/manuscript/scenes`} className="button-link">
+              {t('scenes.view')}
+            </Link>
             <Link to={`/project/${projectId}/manuscript/book`} className="button-link">
               {t('book.open')}
             </Link>
@@ -125,7 +121,7 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
             </button>
           </div>
         </header>
-        {items.length === 0 && <p className="muted">{t('manuscript.empty')}</p>}
+        {chaptersOf(items).length === 0 && <p className="muted">{t('manuscript.empty')}</p>}
         <ul ref={tree} className={`outline outline-${view}`} aria-label={t('manuscript.outline')}>
           <Nodes
             actions={{
@@ -134,8 +130,6 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
               selectedId: selected?.id ?? null,
               mark: drag.mark,
               select: (id) => setSelection({ id, fresh: false }),
-              openScenes,
-              toggleScenes,
               step: (id, step) => {
                 const place = stepPlace(items, id, step)
                 if (!place) return

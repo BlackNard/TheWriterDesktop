@@ -1,9 +1,10 @@
+import type { TEXT_LIMITS } from '@shared/manuscript'
 import type { ManuscriptPatch } from '@shared/types'
 import { useRef, useState } from 'react'
 import { flushSave, pendingValue, queueSave } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 
-type TextKey = 'title' | 'synopsis' | 'purpose' | 'emotionalGoal'
+type TextKey = 'title' | keyof typeof TEXT_LIMITS
 
 export function useSavedField(id: string, key: TextKey, stored: string) {
   const saveKey = `field:${id}:${key}`

@@ -25,7 +25,19 @@ export function fakeManuscript() {
   }
   const siblings = (projectId: string, parentId: string | null) =>
     childrenOf(outlined(projectId), parentId).map((item) => item.id)
+  const card = {
+    heading: '',
+    characters: '',
+    place: '',
+    time: '',
+    goal: '',
+    conflict: '',
+    outcome: '',
+    readiness: 'idea',
+    colour: 'none'
+  } as const
   const blank = (id: string, projectId: string): ManuscriptItem => ({
+    ...card,
     id,
     projectId,
     typeKey: 'chapter',
@@ -48,6 +60,7 @@ export function fakeManuscript() {
     created += 1
     const id = `item-${created}`
     items.push({
+      ...card,
       id,
       projectId,
       ...input,

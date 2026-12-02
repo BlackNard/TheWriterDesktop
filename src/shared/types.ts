@@ -107,11 +107,24 @@ export type ManuscriptType = 'chapter' | 'scene' | 'freewrite'
 
 export type ManuscriptStatus = 'draft' | 'in_progress' | 'revision' | 'final'
 
+export type SceneReadiness = 'idea' | 'ready' | 'written'
+
+export type SceneColour = 'none' | 'red' | 'amber' | 'green' | 'blue' | 'violet'
+
 export interface ManuscriptFields {
   status: ManuscriptStatus
   synopsis: string
   purpose: string
   emotionalGoal: string
+  heading: string
+  characters: string
+  place: string
+  time: string
+  goal: string
+  conflict: string
+  outcome: string
+  readiness: SceneReadiness
+  colour: SceneColour
 }
 
 export interface ManuscriptItem extends ManuscriptFields {

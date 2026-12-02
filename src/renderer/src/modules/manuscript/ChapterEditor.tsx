@@ -158,6 +158,12 @@ export function ChapterEditor(props: {
         <WritingSurface item={props.item} body={loaded.body} header={header} />
         {planOpen && !focus && (
           <aside className="scene-aside" aria-label={t('scenes.plan')}>
+            <Link
+              to={`/project/${props.item.projectId}/manuscript/scenes?chapter=${id}`}
+              className="button-link"
+            >
+              {t('scenes.openView')}
+            </Link>
             <SceneCards chapter={props.item} />
           </aside>
         )}

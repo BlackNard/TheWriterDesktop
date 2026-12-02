@@ -295,7 +295,51 @@
     "delete": "Delete scene {{number}}",
     "deleteHeading": "Delete scene {{number}}?",
     "deleteWarning": "Its notes will be permanently deleted. The chapter text is not affected.",
-    "deleteConfirm": "Delete permanently"
+    "deleteConfirm": "Delete permanently",
+    "view": "Scene cards",
+    "openView": "Open scene cards",
+    "rail": "Chapters",
+    "railEntry": "{{name}}, scenes: {{count}}",
+    "unplaced": "Unplaced scenes",
+    "previousChapter": "Previous chapter",
+    "nextChapter": "Next chapter",
+    "openChapter": "Write this chapter",
+    "search": "Search scene cards",
+    "filter": "Show status",
+    "anyStatus": "Any status",
+    "results": "Matching scene cards",
+    "noResults": "No scene cards match.",
+    "result": "{{place}}, scene {{number}}",
+    "headingOf": "Title of scene {{number}}",
+    "headingHint": "Scene title",
+    "points": "What happens",
+    "fields": {
+      "characters": "Characters",
+      "place": "Place",
+      "time": "Time",
+      "goal": "Goal",
+      "conflict": "Conflict",
+      "outcome": "Outcome"
+    },
+    "readinessOf": "Status of scene {{number}}",
+    "readiness": {
+      "idea": "Idea",
+      "ready": "Ready to write",
+      "written": "Written"
+    },
+    "colourOf": "Colour of scene {{number}}",
+    "colours": {
+      "none": "No colour",
+      "red": "Red",
+      "amber": "Amber",
+      "green": "Green",
+      "blue": "Blue",
+      "violet": "Violet"
+    },
+    "moveTo": "Move scene {{number}} to",
+    "moveToHint": "Move to",
+    "drag": "Drag scene {{number}}",
+    "unplacedEmpty": "No unplaced scenes. Keep ideas here until they find a chapter."
   },
   "book": {
     "title": "Whole book",
