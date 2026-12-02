@@ -17,6 +17,14 @@ export function childrenOf(
     .sort((first, second) => first.position - second.position)
 }
 
+export function chaptersOf(items: readonly ManuscriptItem[]): ManuscriptItem[] {
+  return childrenOf(items, null).filter((item) => item.typeKey === 'chapter')
+}
+
+export function unplacedOf(items: readonly ManuscriptItem[]): ManuscriptItem[] {
+  return childrenOf(items, null).filter((item) => item.typeKey === 'scene')
+}
+
 export function branchIds(items: readonly ManuscriptItem[], id: string): string[] {
   return [id, ...childrenOf(items, id).flatMap((child) => branchIds(items, child.id))]
 }
@@ -60,8 +68,9 @@ export function stepPlace(
   const item = find(items, id)
   if (!item) return null
   const siblings = childrenOf(items, item.parentId)
-  const index = siblings.findIndex((sibling) => sibling.id === id) + step
-  if (index < 0 || index >= siblings.length) return null
-  return { parentId: item.parentId, index }
+  const alike = siblings.filter((sibling) => sibling.typeKey === item.typeKey)
+  const neighbour = alike[alike.findIndex((sibling) => sibling.id === id) + step]
+  if (!neighbour) return null
+  return { parentId: item.parentId, index: siblings.indexOf(neighbour) }
 }
 

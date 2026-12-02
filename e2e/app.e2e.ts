@@ -382,13 +382,14 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
   })
 
   await test.step('scene cards and planning fields are added', async () => {
-    await page.getByRole('button', { name: 'Scenes of Chapter 1: 0' }).click()
+    await page.getByRole('link', { name: 'Scenes of Chapter 1: 0' }).click()
     await page.getByRole('button', { name: 'Add scene' }).click()
     await expect(page.getByRole('textbox', { name: 'Scene 1, point 1' })).toBeFocused()
     await page.keyboard.type('A letter')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('textbox', { name: 'Scene 1, point 2' })).toBeFocused()
     await page.keyboard.type('A knock')
+    await page.getByRole('link', { name: 'Back to outline' }).click()
     await page.getByRole('combobox', { name: 'Status of Chapter 2' }).selectOption('revision')
     await row(page, 'Chapter 2').click()
     await page.getByRole('textbox', { name: 'Synopsis' }).fill('The storm arrives')
@@ -402,6 +403,14 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     await page.getByRole('button', { name: 'New chapter' }).click()
     await page.getByRole('button', { name: 'New chapter' }).click()
     await expect(row(page, 'Chapter 4')).toBeVisible()
+    const resize = (height: number) =>
+      first.app.evaluate(({ BrowserWindow }, next) => {
+        const window = BrowserWindow.getAllWindows()[0]
+        const [width, before] = window.getContentSize()
+        window.setContentSize(width, next)
+        return before
+      }, height)
+    const height = await resize(420)
     const overflow = () =>
       page.evaluate(() => {
         const main = document.querySelector('.workspace-main')!
@@ -413,6 +422,7 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
         }
       })
     await expect.poll(overflow).toEqual({ outline: true, window: [0, 0] })
+    await resize(height)
     for (const name of ['Chapter 4', 'Chapter 3']) {
       await row(page, name).click()
       await page.getByRole('button', { name: 'Delete', exact: true }).click()
@@ -433,7 +443,7 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
   await test.step('order, scene cards and fields survive a restart', async () => {
     await second.page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
     await expect(
-      second.page.getByRole('button', { name: 'Scenes of Chapter 1: 1' })
+      second.page.getByRole('link', { name: 'Scenes of Chapter 1: 1' })
     ).toBeVisible()
     expect(await savedManuscript(second.page, STORY_TITLE)).toEqual(expected)
     await expect(second.page.getByRole('radio', { name: 'Corkboard' })).toBeChecked()
@@ -686,8 +696,54 @@ test('reads the whole book and turns free writing into a chapter', async () => {
     await page.keyboard.type('She waits on the pier')
     await shot(page, 'chapter-with-plan')
     await page.getByRole('link', { name: 'Back to outline' }).click()
-    await page.getByRole('button', { name: 'Scenes of Chapter 1: 1' }).click()
-    await shot(page, 'outline-with-cards')
+  })
+
+  await test.step('scene cards are planned on their own view and moved around', async () => {
+    await page.getByRole('link', { name: 'Scenes of Chapter 1: 1' }).click()
+    const sheet = page.getByRole('listitem', { name: 'Scene 1', exact: true })
+    await sheet.getByRole('textbox', { name: 'Title of scene 1' }).fill('The pier')
+    await sheet.getByRole('textbox', { name: 'Characters' }).fill('Mara')
+    await sheet.getByRole('textbox', { name: 'Place' }).fill('Harbour')
+    await sheet.getByRole('textbox', { name: 'Goal' }).fill('Meet the boat')
+    await sheet.getByRole('combobox', { name: 'Status of scene 1' }).selectOption('ready')
+    await sheet.getByRole('combobox', { name: 'Colour of scene 1' }).selectOption('blue')
+    await page.getByRole('button', { name: 'Add scene' }).click()
+    await expect(page.getByRole('textbox', { name: 'Scene 2, point 1' })).toBeFocused()
+    await page.keyboard.type('The boat is late')
+    await shot(page, 'scene-view')
+    const handle = (number: number) => page.getByTitle(`Drag scene ${number}`)
+    await handle(2).dragTo(sheet, { targetPosition: { x: 200, y: 8 } })
+    await expect(page.getByRole('textbox', { name: 'Scene 1, point 1' })).toHaveValue(
+      'The boat is late'
+    )
+    const cards = () =>
+      savedManuscript(page, STORY_TITLE).then((rows) =>
+        rows.filter((entry) => entry.includes('Scene')).map((entry) => entry.replace(/Scene \d+\|draft\|/, ''))
+      )
+    await expect.poll(cards).toEqual(['Chapter 1/The boat is late', 'Chapter 1/She waits on the pier'])
+    await handle(1).dragTo(page.getByRole('link', { name: 'Chapter 2, scenes: 0' }))
+    await expect
+      .poll(cards)
+      .toEqual(['Chapter 1/She waits on the pier', 'Chapter 2/The boat is late'])
+    await page.getByRole('link', { name: 'Chapter 2, scenes: 1' }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Chapter 2' })).toBeVisible()
+    await page.getByRole('combobox', { name: 'Move scene 1 to' }).selectOption('unplaced')
+    await expect.poll(cards).toEqual(['Chapter 1/She waits on the pier', 'The boat is late'])
+    await page.getByRole('link', { name: 'Unplaced scenes, scenes: 1' }).click()
+    await expect(page.getByRole('textbox', { name: 'Scene 1, point 1' })).toHaveValue(
+      'The boat is late'
+    )
+    await page.getByRole('searchbox', { name: 'Search scene cards' }).fill('mara')
+    const results = page.getByRole('list', { name: 'Matching scene cards' })
+    await expect(results.getByRole('link')).toHaveCount(1)
+    await shot(page, 'scene-search')
+    await results.getByRole('link').click()
+    await expect(page.getByRole('textbox', { name: 'Title of scene 1' })).toBeFocused()
+    await expect(page.getByRole('textbox', { name: 'Title of scene 1' })).toHaveValue('The pier')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'scene-view-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.getByRole('link', { name: 'Back to outline' }).click()
   })
 
   await test.step('the whole book reads and writes on one page', async () => {
@@ -727,6 +783,23 @@ test('reads the whole book and turns free writing into a chapter', async () => {
     await again.page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
     await again.page.getByRole('link', { name: 'Free writing' }).click()
     await expect(textBox(again.page, 'Free writing')).toContainText('Kept for later')
+  })
+
+  await test.step('scene cards and unplaced scenes survive a restart', async () => {
+    await again.page.getByRole('link', { name: 'Back to outline' }).click()
+    await again.page.getByRole('link', { name: 'Scene cards', exact: true }).click()
+    await expect(again.page.getByRole('textbox', { name: 'Place' })).toHaveValue('Harbour')
+    await expect(again.page.getByRole('combobox', { name: 'Status of scene 1' })).toHaveValue(
+      'ready'
+    )
+    await again.page.getByRole('link', { name: 'Unplaced scenes, scenes: 1' }).click()
+    await expect(again.page.getByRole('textbox', { name: 'Scene 1, point 1' })).toHaveValue(
+      'The boat is late'
+    )
+    await again.page.getByRole('button', { name: 'العربية' }).click()
+    await expect(again.page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(again.page.getByRole('heading', { level: 2, name: 'مشاهد غير موزعة' })).toBeVisible()
+    await shot(again.page, 'scene-view-arabic')
   })
 
   await verifyAndClose(again)

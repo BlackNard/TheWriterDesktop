@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { serializeDoc } from '@shared/doc'
-import { canContain, holdsText, MANUSCRIPT_TYPES, STATUSES, TEXT_LIMITS } from '@shared/manuscript'
+import {
+  canContain,
+  COLOURS,
+  holdsText,
+  MANUSCRIPT_TYPES,
+  READINESS,
+  STATUSES,
+  TEXT_LIMITS
+} from '@shared/manuscript'
 import { countWords, plainText } from '@shared/text'
 import type {
   Direction,
@@ -22,13 +30,29 @@ import { requireId } from './ids'
 type TextField = keyof typeof TEXT_LIMITS
 
 const TEXT_FIELDS = Object.keys(TEXT_LIMITS) as TextField[]
-const PATCH_KEYS: readonly string[] = ['title', 'status', 'direction', ...TEXT_FIELDS]
+const PATCH_KEYS: readonly string[] = [
+  'title',
+  'status',
+  'direction',
+  'readiness',
+  'colour',
+  ...TEXT_FIELDS
+]
 const FREE_TYPE: ManuscriptType = 'freewrite'
 const EMPTY_FIELDS: ManuscriptFields = {
   status: 'draft',
   synopsis: '',
   purpose: '',
-  emotionalGoal: ''
+  emotionalGoal: '',
+  heading: '',
+  characters: '',
+  place: '',
+  time: '',
+  goal: '',
+  conflict: '',
+  outcome: '',
+  readiness: 'idea',
+  colour: 'none'
 }
 
 function requireOneOf<T extends string>(raw: unknown, allowed: readonly T[], name: string): T {
@@ -46,18 +70,14 @@ function fieldsOf(row: ItemRow): ManuscriptFields {
 }
 
 function toItem(row: ItemRow): ManuscriptItem {
-  const { status, synopsis, purpose, emotionalGoal } = fieldsOf(row)
   return {
+    ...fieldsOf(row),
     id: row.id,
     projectId: row.projectId,
     typeKey: row.typeKey as ManuscriptType,
     parentId: row.parentId,
     position: row.position,
     title: row.title,
-    status,
-    synopsis,
-    purpose,
-    emotionalGoal,
     direction: row.direction,
     wordCount: row.wordCount,
     createdAt: row.createdAt,
@@ -145,6 +165,10 @@ export class ManuscriptService {
       direction = requireOneOf<Direction>(patch.direction, ['ltr', 'rtl'], 'direction')
     }
     if (patch.status !== undefined) fields.status = requireOneOf(patch.status, STATUSES, 'status')
+    if (patch.readiness !== undefined) {
+      fields.readiness = requireOneOf(patch.readiness, READINESS, 'scene status')
+    }
+    if (patch.colour !== undefined) fields.colour = requireOneOf(patch.colour, COLOURS, 'colour')
     for (const key of TEXT_FIELDS) {
       const value = patch[key]
       if (value === undefined) continue

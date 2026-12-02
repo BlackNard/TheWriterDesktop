@@ -295,7 +295,51 @@
     "delete": "حذف المشهد {{number}}",
     "deleteHeading": "حذف المشهد {{number}}؟",
     "deleteWarning": "ستُحذف ملاحظاته نهائيًا. نص الفصل لا يتأثر.",
-    "deleteConfirm": "حذف نهائي"
+    "deleteConfirm": "حذف نهائي",
+    "view": "بطاقات المشاهد",
+    "openView": "فتح بطاقات المشاهد",
+    "rail": "الفصول",
+    "railEntry": "{{name}}، المشاهد: {{count}}",
+    "unplaced": "مشاهد غير موزعة",
+    "previousChapter": "الفصل السابق",
+    "nextChapter": "الفصل التالي",
+    "openChapter": "اكتب هذا الفصل",
+    "search": "ابحث في بطاقات المشاهد",
+    "filter": "عرض الحالة",
+    "anyStatus": "كل الحالات",
+    "results": "البطاقات المطابقة",
+    "noResults": "لا توجد بطاقات مطابقة.",
+    "result": "{{place}}، المشهد {{number}}",
+    "headingOf": "عنوان المشهد {{number}}",
+    "headingHint": "عنوان المشهد",
+    "points": "ماذا يحدث",
+    "fields": {
+      "characters": "الشخصيات",
+      "place": "المكان",
+      "time": "الزمن",
+      "goal": "الهدف",
+      "conflict": "الصراع",
+      "outcome": "النتيجة"
+    },
+    "readinessOf": "حالة المشهد {{number}}",
+    "readiness": {
+      "idea": "فكرة",
+      "ready": "جاهز للكتابة",
+      "written": "مكتوب"
+    },
+    "colourOf": "لون المشهد {{number}}",
+    "colours": {
+      "none": "بلا لون",
+      "red": "أحمر",
+      "amber": "كهرماني",
+      "green": "أخضر",
+      "blue": "أزرق",
+      "violet": "بنفسجي"
+    },
+    "moveTo": "انقل المشهد {{number}} إلى",
+    "moveToHint": "انقل إلى",
+    "drag": "اسحب المشهد {{number}}",
+    "unplacedEmpty": "لا توجد مشاهد غير موزعة. احتفظ بالأفكار هنا حتى تجد فصلها."
   },
   "book": {
     "title": "الكتاب كاملاً",

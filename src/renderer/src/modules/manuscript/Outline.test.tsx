@@ -206,8 +206,13 @@ describe('details', () => {
 
 describe('scene cards', () => {
   const sc = en.scenes
-  const toggle = (title: string, count: number) =>
-    screen.getByRole('button', { name: fill(sc.toggle, { name: title, count }) })
+  async function plan() {
+    const chapter = (await api.manuscript.list('p1'))[0].id
+    const user = openWorkspace(api, `/project/p1/manuscript/${chapter}`)
+    await screen.findByRole('textbox', { name: named(en.editor.text, 'A') })
+    await user.click(screen.getByRole('button', { name: sc.plan }))
+    return user
+  }
   const point = (scene: number, number: number) =>
     screen.getByRole('textbox', { name: fill(sc.point, { scene, number }) })
   const synopses = async () =>
@@ -217,8 +222,7 @@ describe('scene cards', () => {
 
   it('plans scenes as numbered cards of bullet points', async () => {
     await seed('chapter', 'A')
-    const user = await open()
-    await user.click(toggle('A', 0))
+    const user = await plan()
     expect(screen.getByText(sc.empty)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: sc.add }))
     await waitFor(() => expect(point(1, 1)).toHaveFocus())
@@ -230,14 +234,12 @@ describe('scene cards', () => {
     await user.keyboard('Night')
     await act(() => flushPendingEdits())
     expect(await synopses()).toEqual(['She arrives\nThe bell rings', 'Night'])
-    expect(toggle('A', 2)).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('splits a point at the cursor and removes an empty one with Backspace', async () => {
     const chapter = await seed('chapter', 'A')
     await api.manuscript.update(await seed('scene', 'S', chapter), { synopsis: 'onetwo' })
-    const user = await open()
-    await user.click(toggle('A', 1))
+    const user = await plan()
     const first = point(1, 1) as HTMLTextAreaElement
     await user.click(first)
     first.setSelectionRange(3, 3)
@@ -256,8 +258,7 @@ describe('scene cards', () => {
     const chapter = await seed('chapter', 'A')
     await api.manuscript.update(await seed('scene', 'S1', chapter), { synopsis: 'first' })
     await api.manuscript.update(await seed('scene', 'S2', chapter), { synopsis: 'second' })
-    const user = await open()
-    await user.click(toggle('A', 2))
+    const user = await plan()
     expect(screen.getByRole('button', { name: fill(sc.moveUp, { number: 1 }) })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: fill(sc.moveDown, { number: 1 }) }))
     await waitFor(() => expect(point(1, 1)).toHaveValue('second'))
@@ -268,23 +269,21 @@ describe('scene cards', () => {
     const chapter = await seed('chapter', 'A')
     await api.manuscript.update(await seed('scene', 'S1', chapter), { synopsis: 'notes' })
     await seed('scene', 'S2', chapter)
-    const user = await open()
-    await user.click(toggle('A', 2))
+    const user = await plan()
     await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 2 }) }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await waitFor(() => expect(toggle('A', 1)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getAllByRole('listitem', { name: /^Scene \d+$/ })).toHaveLength(1))
     await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 1 }) }))
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: sc.deleteConfirm })
     )
-    await waitFor(() => expect(toggle('A', 0)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(sc.empty)).toBeInTheDocument())
   })
 
   it('asks before deleting a card whose notes are not saved yet', async () => {
     const chapter = await seed('chapter', 'A')
     await seed('scene', 'S', chapter)
-    const user = await open()
-    await user.click(toggle('A', 1))
+    const user = await plan()
     api.manuscript.update.mockRejectedValue(new WriterError('internal', 'disk'))
     await user.type(point(1, 1), 'unsaved')
     await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 1 }) }))

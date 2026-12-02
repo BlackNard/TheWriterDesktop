@@ -64,6 +64,15 @@ describe('creating', () => {
       synopsis: '',
       purpose: '',
       emotionalGoal: '',
+      heading: '',
+      characters: '',
+      place: '',
+      time: '',
+      goal: '',
+      conflict: '',
+      outcome: '',
+      readiness: 'idea',
+      colour: 'none',
       direction: 'ltr',
       wordCount: 0,
       createdAt: result.items[0].createdAt,
@@ -91,7 +100,6 @@ describe('creating', () => {
   it.each<[ManuscriptType, ManuscriptType | null]>([
     ['chapter', 'chapter'],
     ['chapter', 'scene'],
-    ['scene', null],
     ['scene', 'scene']
   ])('refuses a %s inside %s', (type, parentType) => {
     let parent: string | null = null
@@ -321,6 +329,45 @@ describe('moving', () => {
     const before = outline()
     expect(() => manuscript.move(id, parent, index)).toThrow(failing('validation'))
     expect(outline()).toEqual(before)
+  })
+})
+
+describe('scene cards', () => {
+  it('waits unplaced and moves into a chapter and out again', () => {
+    const chapter = add('chapter', 'C')
+    const loose = add('scene', 'L')
+    expect(outline()).toEqual(['C@0', 'L@1'])
+    manuscript.move(loose, chapter, 0)
+    expect(outline()).toEqual(['C@0', 'C/L@0'])
+    manuscript.move(loose, null, 1)
+    expect(outline()).toEqual(['C@0', 'L@1'])
+  })
+
+  it('keeps the planning fields of a card', () => {
+    const scene = add('scene', 'S')
+    const patch = {
+      heading: 'The harbour',
+      characters: 'Mara',
+      place: 'Docks',
+      time: 'Night',
+      goal: 'Find him',
+      conflict: 'Fog',
+      outcome: 'Lost',
+      readiness: 'written',
+      colour: 'violet'
+    }
+    manuscript.update(scene, patch)
+    expect(manuscript.get(scene)).toMatchObject(patch)
+  })
+
+  it.each<[string, unknown]>([
+    ['an unknown status', { readiness: 'done' }],
+    ['an unknown colour', { colour: '#fff' }],
+    ['a heading that is too long', { heading: 'x'.repeat(201) }],
+    ['a goal that is not text', { goal: 7 }]
+  ])('refuses %s', (_name, patch) => {
+    const scene = add('scene', 'S')
+    expect(() => manuscript.update(scene, patch)).toThrow(failing('validation'))
   })
 })
 

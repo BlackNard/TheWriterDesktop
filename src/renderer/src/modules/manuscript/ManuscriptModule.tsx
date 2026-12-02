@@ -8,6 +8,7 @@ import { BookView } from './BookView'
 import { ChapterEditor } from './ChapterEditor'
 import { FreeWriting } from './FreeWriting'
 import { Outline } from './Outline'
+import { ScenesView } from './ScenesView'
 
 export function ManuscriptModule({ projectId, itemId }: { projectId: string; itemId?: string }) {
   const { t } = useTranslation()
@@ -46,7 +47,7 @@ export function ManuscriptModule({ projectId, itemId }: { projectId: string; ite
   const writable = items.filter((item) => item.typeKey === 'chapter')
   const index = writable.findIndex((item) => item.id === itemId)
 
-  const page = itemId === 'book' || itemId === 'free' ? itemId : undefined
+  const page = itemId === 'book' || itemId === 'free' || itemId === 'scenes' ? itemId : undefined
 
   if (itemId && !page && index === -1) return <Navigate to={`/project/${projectId}/manuscript`} replace />
 
@@ -59,6 +60,8 @@ export function ManuscriptModule({ projectId, itemId }: { projectId: string; ite
       )}
       {page === 'book' ? (
         <BookView projectId={projectId} chapters={writable} />
+      ) : page === 'scenes' ? (
+        <ScenesView projectId={projectId} items={items} />
       ) : page === 'free' ? (
         <FreeWriting projectId={projectId} items={items} />
       ) : itemId ? (
