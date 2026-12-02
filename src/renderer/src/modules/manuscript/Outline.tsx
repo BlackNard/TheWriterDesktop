@@ -2,6 +2,7 @@ import { childrenOf, stepPlace, wordsWithin, type Place } from '@shared/outline'
 import type { ManuscriptItem } from '@shared/types'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { DetailsPanel } from './DetailsPanel'
 import { Nodes, type View } from './Node'
 import { useDrag } from './useDrag'
@@ -31,7 +32,7 @@ function rememberView(view: View): void {
   }
 }
 
-export function Outline({ items }: { items: ManuscriptItem[] }) {
+export function Outline({ projectId, items }: { projectId: string; items: ManuscriptItem[] }) {
   const { t, i18n } = useTranslation()
   const create = useManuscriptStore((state) => state.create)
   const move = useManuscriptStore((state) => state.move)
@@ -108,6 +109,12 @@ export function Outline({ items }: { items: ManuscriptItem[] }) {
                 </label>
               ))}
             </div>
+            <Link to={`/project/${projectId}/manuscript/book`} className="button-link">
+              {t('book.open')}
+            </Link>
+            <Link to={`/project/${projectId}/manuscript/free`} className="button-link">
+              {t('free.open')}
+            </Link>
             <button
               ref={newChapter}
               type="button"

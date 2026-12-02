@@ -13,6 +13,7 @@ interface ManuscriptState {
   failure: string | null
   load(projectId: string): Promise<void>
   create(input: NewManuscriptItem): Promise<string>
+  makeChapter(title: string): Promise<string>
   update(id: string, patch: ManuscriptPatch): Promise<void>
   move(id: string, place: Place): Promise<void>
   remove(id: string): Promise<void>
@@ -70,6 +71,14 @@ export const useManuscriptStore = create<ManuscriptState>()((set, get) => {
         (result) => result.items
       )
       return created.id
+    },
+    async makeChapter(title) {
+      const projectId = current()
+      const made = await change(
+        () => getApi().manuscript.makeChapter(projectId, title),
+        (result) => result.items
+      )
+      return made.id
     },
     async update(id, patch) {
       await change(

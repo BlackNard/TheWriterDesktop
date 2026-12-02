@@ -296,5 +296,18 @@
     "deleteHeading": "Delete scene {{number}}?",
     "deleteWarning": "Its notes will be permanently deleted. The chapter text is not affected.",
     "deleteConfirm": "Delete permanently"
+  },
+  "book": {
+    "title": "Whole book",
+    "open": "Whole book"
+  },
+  "free": {
+    "title": "Free writing",
+    "open": "Free writing",
+    "hint": "Write without committing to a chapter. Turn the page into one when it is ready.",
+    "makeChapter": "Make it a chapter",
+    "moved": "Moved into {{name}}.",
+    "empty": "Write something first.",
+    "failed": "The text was not moved. It is still on this page."
   }
 }

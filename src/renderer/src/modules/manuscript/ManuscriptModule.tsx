@@ -4,7 +4,9 @@ import { Navigate } from 'react-router'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { errorKey } from '../../errors'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { BookView } from './BookView'
 import { ChapterEditor } from './ChapterEditor'
+import { FreeWriting } from './FreeWriting'
 import { Outline } from './Outline'
 
 export function ManuscriptModule({ projectId, itemId }: { projectId: string; itemId?: string }) {
@@ -44,7 +46,9 @@ export function ManuscriptModule({ projectId, itemId }: { projectId: string; ite
   const writable = items.filter((item) => item.typeKey === 'chapter')
   const index = writable.findIndex((item) => item.id === itemId)
 
-  if (itemId && index === -1) return <Navigate to={`/project/${projectId}/manuscript`} replace />
+  const page = itemId === 'book' || itemId === 'free' ? itemId : undefined
+
+  if (itemId && !page && index === -1) return <Navigate to={`/project/${projectId}/manuscript`} replace />
 
   return (
     <>
@@ -53,7 +57,11 @@ export function ManuscriptModule({ projectId, itemId }: { projectId: string; ite
           {t('workspace.saveFailed')} {t(failure)}
         </p>
       )}
-      {itemId ? (
+      {page === 'book' ? (
+        <BookView projectId={projectId} chapters={writable} />
+      ) : page === 'free' ? (
+        <FreeWriting projectId={projectId} items={items} />
+      ) : itemId ? (
         <ChapterEditor
           key={itemId}
           item={writable[index]}
@@ -61,7 +69,7 @@ export function ManuscriptModule({ projectId, itemId }: { projectId: string; ite
           next={writable[index + 1]}
         />
       ) : (
-        <Outline items={items} />
+        <Outline projectId={projectId} items={items} />
       )}
     </>
   )

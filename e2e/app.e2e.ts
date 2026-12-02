@@ -668,3 +668,72 @@ test('finds, replaces and keeps the writer in view in both directions', async ()
 
   await verifyAndClose(session)
 })
+
+test('reads the whole book and turns free writing into a chapter', async () => {
+  const session = await launch()
+  const { page } = session
+
+  await test.step('two chapters are written', async () => {
+    await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The first tide')
+    await page.getByRole('button', { name: 'Scene plan' }).click()
+    await page.getByRole('button', { name: 'Add scene' }).click()
+    await expect(page.getByRole('textbox', { name: 'Scene 1, point 1' })).toBeFocused()
+    await page.keyboard.type('She waits on the pier')
+    await shot(page, 'chapter-with-plan')
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await page.getByRole('button', { name: 'Scenes of Chapter 1: 1' }).click()
+    await shot(page, 'outline-with-cards')
+  })
+
+  await test.step('the whole book reads and writes on one page', async () => {
+    await page.getByRole('link', { name: 'Whole book' }).click()
+    await expect(textBox(page, 'Chapter 1')).toContainText('The first tide')
+    await textBox(page, 'Chapter 2').click()
+    await page.keyboard.type('The second tide')
+    await expect(page.getByText('Words: 6')).toBeVisible()
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 2')).toContain('second tide')
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.press('Control+A')
+    await page.getByRole('button', { name: 'Bold' }).click()
+    await expect(textBox(page, 'Chapter 1').locator('strong')).toHaveCount(1)
+    await expect(textBox(page, 'Chapter 2').locator('strong')).toHaveCount(0)
+    await shot(page, 'whole-book')
+  })
+
+  await test.step('free writing becomes the next chapter', async () => {
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await page.getByRole('link', { name: 'Free writing' }).click()
+    await textBox(page, 'Free writing').click()
+    await page.keyboard.type('A loose thought')
+    await shot(page, 'free-writing')
+    await page.getByRole('button', { name: 'Make it a chapter' }).click()
+    await expect(textBox(page, 'Chapter 3')).toContainText('A loose thought')
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await page.getByRole('link', { name: 'Free writing' }).click()
+    await expect(textBox(page, 'Free writing')).toHaveText('')
+    await textBox(page, 'Free writing').click()
+    await page.keyboard.type('Kept for later')
+  })
+
+  await verifyAndClose(session)
+  const again = await launch()
+
+  await test.step('the free page survives a restart', async () => {
+    await again.page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.page.getByRole('link', { name: 'Free writing' }).click()
+    await expect(textBox(again.page, 'Free writing')).toContainText('Kept for later')
+  })
+
+  await verifyAndClose(again)
+})
+
+async function shot(page: Page, name: string) {
+  if (process.env.SHOTS_DIR) {
+    await page.screenshot({ path: join(process.env.SHOTS_DIR, `${name}.png`) })
+  }
+}
