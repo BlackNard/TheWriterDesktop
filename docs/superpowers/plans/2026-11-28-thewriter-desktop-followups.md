@@ -29,6 +29,9 @@
 - Invisible bidi characters are written literally in `src/main/startupMessages.ts`; use `\u` escapes.
 - The spell-check network test is meaningful only where Windows lacks German spell checking.
 - `loadURL` failures are unhandled; migration version numbers are not validated; a failing rollback hides the original error.
+- Unsaved changes in the novel card editor are discarded without asking when a shortcut, navigation or closing the window leaves the Library.
+- Free writing stays editable while "Make it a chapter" runs; make it read-only while busy.
+- A one-character idea can remain if the Library capture line is erased and the page is left by keyboard without the line losing focus.
 
 ## Not yet verified
 
