@@ -387,5 +387,54 @@
     "search": "Search event cards",
     "result": "Event {{number}}",
     "boardMove": "Move event {{number}} on the board: drag, or use the arrow keys"
+  },
+  "palette": {
+    "title": "Command palette",
+    "input": "Search or run a command",
+    "results": "Results",
+    "none": "Nothing matches.",
+    "loadFailed": "Your projects and chapters could not all be loaded. Actions still work.",
+    "failed": "That did not work.",
+    "newChapter": "New chapter",
+    "newScene": "Add scene card",
+    "newEvent": "Add event card",
+    "goLibrary": "Go to Library",
+    "goSettings": "Open Settings",
+    "language": "Switch language",
+    "kind": {
+      "page": "Page",
+      "action": "Action",
+      "chapter": "Chapter",
+      "scene": "Scene",
+      "event": "Event",
+      "project": "Project"
+    }
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "close": "Close",
+    "sections": {
+      "everywhere": "Anywhere",
+      "writing": "While writing",
+      "cards": "Scenario cards"
+    },
+    "rows": {
+      "palette": "Command palette",
+      "help": "This list",
+      "library": "Library",
+      "pages": "Pages of the open project, in menu order",
+      "new": "New chapter, or new project in the Library",
+      "settings": "Settings",
+      "save": "Save now",
+      "find": "Find and replace",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "undo": "Undo",
+      "redo": "Redo",
+      "leave": "Close find, or leave focus mode",
+      "boardMove": "Move an event on the free board, with its handle focused",
+      "cancelDrag": "Cancel a drag"
+    }
   }
 }

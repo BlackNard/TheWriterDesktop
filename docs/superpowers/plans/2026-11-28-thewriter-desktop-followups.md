@@ -11,6 +11,7 @@
 
 ## Can wait
 
+- The command palette has no characters, places or ideas yet; add them with the story bible and idea board.
 - A failed upgrade can leave an older non-WAL library switched to WAL (data unaffected).
 - A broken link that existed before an upgrade blocks every upgrade, and the message gives no way forward.
 - Startup warnings are not logged and carry raw text; the daily backup runs only at startup; the damaged-library message gives no restore steps; startup detail lines are English.

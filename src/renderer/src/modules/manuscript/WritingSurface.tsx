@@ -2,6 +2,8 @@ import type { Direction, DocNode, ManuscriptItem } from '@shared/types'
 import { EditorContent } from '@tiptap/react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router'
+import { arrivalOf } from '../../commands/arrival'
 import { Icon } from '../../components/Icon'
 import { flushSave } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
@@ -31,7 +33,14 @@ export function WritingSurface(props: {
   const [findRequest, setFindRequest] = useState(0)
   const finding = findRequest > 0
 
+  const location = useLocation()
+  const asked = arrivalOf(location.state).write ? location.key : null
+
   useTypewriter(editor, typewriter)
+
+  useEffect(() => {
+    if (asked) editor.commands.focus('end')
+  }, [editor, asked])
 
   const closeFind = useCallback(() => {
     const { matches, current } = matchState(editor.state)
@@ -69,7 +78,6 @@ export function WritingSurface(props: {
   }, [editor, key, finding, setFocus, closeFind])
 
   useEffect(() => () => setFocus(false), [setFocus])
-
 
   function enterFocus() {
     setFocus(true)

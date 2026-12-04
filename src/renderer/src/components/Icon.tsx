@@ -92,6 +92,7 @@ const ICONS: Record<string, LucideIcon> = {
   bold: Bold,
   'chevron-down': ChevronDown,
   'chevron-up': ChevronUp,
+  help: CircleQuestionMark,
   heading: Heading2,
   italic: Italic,
   'list-ordered': ListOrdered,

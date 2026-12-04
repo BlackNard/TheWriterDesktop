@@ -2,6 +2,8 @@ import { stepPlace } from '@shared/outline'
 import type { ManuscriptItem, NewManuscriptItem } from '@shared/types'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router'
+import { arrivalOf } from '../../commands/arrival'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import type { CardKind } from './PlanCard'
@@ -14,8 +16,11 @@ export function useCards(kind: CardKind, items: ManuscriptItem[]) {
   const create = useManuscriptStore((state) => state.create)
   const move = useManuscriptStore((state) => state.move)
   const remove = useManuscriptStore((state) => state.remove)
-  const [added, setAdded] = useState<string | null>(null)
-  const [wanted, setWanted] = useState<string | null>(null)
+  const arrived = arrivalOf(useLocation().state).card
+  const [added, setAdded] = useState<string | null>(arrived?.fresh ? arrived.id : null)
+  const [wanted, setWanted] = useState<string | null>(
+    arrived && !arrived.fresh ? arrived.id : null
+  )
   const [deleting, setDeleting] = useState<{ id: string; number: number } | null>(null)
 
   const settle = useCallback(() => {

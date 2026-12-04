@@ -1,7 +1,8 @@
-import type { Language } from '@shared/types'
 import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { OTHER_LANGUAGE, switchLanguage, switchTheme } from '../state/appearance'
+import { useCommands } from '../state/commandStore'
 import { useSettingsStore } from '../state/settingsStore'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
@@ -12,11 +13,7 @@ export interface Crumb {
 }
 
 const APP_NAME = 'TheWriter'
-
-const OTHER_LANGUAGE: Record<Language, { value: Language; name: string; short: string }> = {
-  en: { value: 'ar', name: 'العربية', short: 'ع' },
-  ar: { value: 'en', name: 'English', short: 'EN' }
-}
+const ignore = () => undefined
 
 function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
   const { t } = useTranslation()
@@ -46,13 +43,8 @@ function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
 function Controls({ actions }: { actions: ReactNode }) {
   const { t } = useTranslation()
   const settings = useSettingsStore((state) => state.settings)
-  const update = useSettingsStore((state) => state.update)
+  const show = useCommands((state) => state.show)
   const other = OTHER_LANGUAGE[settings?.language ?? 'en']
-
-  function switchTheme() {
-    const showing = document.documentElement.getAttribute('data-theme')
-    void update({ theme: showing === 'dark' ? 'light' : 'dark' }).catch(() => undefined)
-  }
 
   return (
     <div className="header-actions">
@@ -60,10 +52,28 @@ function Controls({ actions }: { actions: ReactNode }) {
       <button
         type="button"
         className="quiet"
+        aria-label={t('palette.title')}
+        title={`${t('palette.title')} (Ctrl+K)`}
+        onClick={() => show('palette')}
+      >
+        <Icon name="search" size={17} />
+      </button>
+      <button
+        type="button"
+        className="quiet"
+        aria-label={t('shortcuts.title')}
+        title={`${t('shortcuts.title')} (?)`}
+        onClick={() => show('help')}
+      >
+        <Icon name="help" size={17} />
+      </button>
+      <button
+        type="button"
+        className="quiet"
         lang={other.value}
         aria-label={other.name}
         disabled={!settings}
-        onClick={() => void update({ language: other.value }).catch(() => undefined)}
+        onClick={() => void switchLanguage().catch(ignore)}
       >
         {other.short}
       </button>
@@ -72,7 +82,7 @@ function Controls({ actions }: { actions: ReactNode }) {
         className="quiet"
         aria-label={t('frame.theme')}
         disabled={!settings}
-        onClick={switchTheme}
+        onClick={() => void switchTheme().catch(ignore)}
       >
         <Icon name="moon" size={17} />
       </button>

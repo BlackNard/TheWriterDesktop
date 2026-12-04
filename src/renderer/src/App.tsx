@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { CommandCenter } from './commands/CommandCenter'
 import { ErrorBanner } from './components/ErrorBanner'
 import { Toasts } from './components/Toasts'
 import { UnsavedBanner } from './components/UnsavedBanner'
@@ -61,6 +62,7 @@ function Shell() {
           <Route path="/project/:projectId/:moduleId?/:itemId?" element={<WorkspaceScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
         </Routes>
+        <CommandCenter />
       </MemoryRouter>
     </>
   )
