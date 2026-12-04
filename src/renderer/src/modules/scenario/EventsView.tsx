@@ -47,6 +47,7 @@ export function EventsView({ items }: { items: ManuscriptItem[] }) {
     .filter(({ card }) => matches(card, query))
 
   function add() {
+    setQuery('')
     const title = t('manuscript.defaultTitle.event', { number: events.length + 1 })
     cards.add({ typeKey: 'event', parentId: null, title })
   }

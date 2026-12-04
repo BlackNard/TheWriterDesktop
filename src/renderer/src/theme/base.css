@@ -1291,6 +1291,15 @@ input[type='search'] {
   padding: var(--space-3);
 }
 
+.events-board .plan-card:focus-within {
+  z-index: 1;
+}
+
+.events-board .card-points {
+  max-block-size: 6rem;
+  overflow-y: auto;
+}
+
 .events-board .card-heading {
   order: 1;
   flex-basis: 100%;

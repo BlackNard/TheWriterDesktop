@@ -156,6 +156,23 @@ describe('moving scene cards to the scenario', () => {
     expect(rows('loose', null).map((row) => row.id)).toEqual(['ls'])
   })
 
+  it('installs the event type with the scenario page', async () => {
+    project('with')
+    add('with', 'ws', 'scene', null, 0)
+    project('without')
+    await migrate()
+    expect(db.all('SELECT * FROM entity_types')).toEqual([
+      {
+        project_id: 'with',
+        key: 'event',
+        label_key: 'entityType.event.label',
+        icon: 'calendar',
+        parent_key: null,
+        fields: '[]'
+      }
+    ])
+  })
+
   it('changes nothing in a library without cards', async () => {
     project('p')
     add('p', 'c1', 'chapter', null, 0)

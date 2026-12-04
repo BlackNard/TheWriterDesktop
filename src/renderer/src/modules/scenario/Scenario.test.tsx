@@ -235,6 +235,48 @@ describe('the scenes board', () => {
     )
   })
 
+  it('shows a new card or label even while searching or filtering', async () => {
+    await card('scene', 'old')
+    const user = await open('scenes')
+    const search = screen.getByRole('searchbox', { name: sc.search })
+    const filter = screen.getByRole('combobox', { name: sc.filter })
+    await user.click(screen.getByRole('checkbox', { name: fill(sc.select, { number: 1 }) }))
+    await user.type(search, 'zzz')
+    expect(button(sc.group)).toBeDisabled()
+    await user.click(button(sc.add))
+    expect(search).toHaveValue('')
+    await waitFor(() => expect(point(sc, 2)).toHaveFocus())
+    await user.selectOptions(filter, sc.readiness.written)
+    await user.click(button(sc.addLabel))
+    expect(filter).toHaveValue('')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: sc.labelTitle })).toHaveFocus())
+  })
+
+  it('moves a scene from the keyboard only once the label is confirmed', async () => {
+    const first = await seed('scenegroup', 'One')
+    const second = await seed('scenegroup', 'Two')
+    const loose = await card('scene', 'loose')
+    await open('scenes')
+    const target = () => screen.getByRole('combobox', { name: fill(sc.moveTo, { number: 1 }) })
+    const browse = (value: string) => {
+      fireEvent.keyDown(target(), { key: 'ArrowDown' })
+      fireEvent.change(target(), { target: { value } })
+    }
+    browse(first)
+    browse(second)
+    expect(api.manuscript.move).not.toHaveBeenCalled()
+    expect(target()).toHaveValue(second)
+    fireEvent.blur(target())
+    expect(target()).toHaveValue('')
+    browse(second)
+    fireEvent.keyDown(target(), { key: 'Enter' })
+    await waitFor(async () => expect((await stored(loose)).parentId).toBe(second))
+    expect(api.manuscript.move).toHaveBeenCalledTimes(1)
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: fill(sc.headingOf, { number: 1 }) })).toHaveFocus()
+    )
+  })
+
   it('filters by status and says when nothing matches', async () => {
     await card('scene', 'idea')
     await api.manuscript.update(await card('scene', 'done'), { readiness: 'written' })
@@ -296,6 +338,16 @@ describe('the events views', () => {
       heading: 'Spring',
       colour: 'blue'
     })
+  })
+
+  it('shows a new event even while searching', async () => {
+    await card('event', 'old')
+    const user = await open('events')
+    const search = screen.getByRole('searchbox', { name: ev.search })
+    await user.type(search, 'zzz')
+    await user.click(button(ev.add))
+    expect(search).toHaveValue('')
+    await waitFor(() => expect(point(ev, 2)).toHaveFocus())
   })
 
   it('reorders the sequence by buttons and by dragging', async () => {

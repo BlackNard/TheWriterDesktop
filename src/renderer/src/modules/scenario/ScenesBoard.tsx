@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { LabelSection } from './LabelSection'
+import { MoveSelect } from './MoveSelect'
 import { IconButton, PlanCard } from './PlanCard'
 import { matches } from './planNotes'
 import { SearchResults } from './SearchResults'
@@ -51,7 +52,13 @@ export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
       })
     }))
 
+  function reveal() {
+    setQuery('')
+    setReadiness('')
+  }
+
   function addScene(parentId: string | null) {
+    reveal()
     const title = t('manuscript.defaultTitle.scene', { number: scenes.length + 1 })
     cards.add({ typeKey: 'scene', parentId, title })
   }
@@ -70,7 +77,7 @@ export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
       target === FREE
         ? { parentId: null, index: childrenOf(items, null).findIndex((item) => item.id === scene.parentId) + 1 }
         : { parentId: target, index: childrenOf(items, target).length }
-    void move(scene.id, place).catch(ignore)
+    void move(scene.id, place).then(() => cards.want(scene.id), ignore)
   }
 
   function toggle(id: string) {
@@ -119,23 +126,17 @@ export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
               onClick={() => cards.step(scene.id, 1)}
             />
             {(groups.length > 0 || scene.parentId !== null) && (
-              <select
-                aria-label={t('scenes.moveTo', { number })}
-                value=""
-                onChange={(event) => send(scene, event.target.value)}
-              >
-                <option value="" disabled>
-                  {t('scenes.moveToHint')}
-                </option>
-                {groups
-                  .filter((candidate) => candidate.id !== scene.parentId)
-                  .map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.title}
-                    </option>
-                  ))}
-                {scene.parentId !== null && <option value={FREE}>{t('scenes.noChapter')}</option>}
-              </select>
+              <MoveSelect
+                label={t('scenes.moveTo', { number })}
+                hint={t('scenes.moveToHint')}
+                choices={[
+                  ...groups
+                    .filter((candidate) => candidate.id !== scene.parentId)
+                    .map((candidate) => ({ value: candidate.id, name: candidate.title })),
+                  ...(scene.parentId === null ? [] : [{ value: FREE, name: t('scenes.noChapter') }])
+                ]}
+                onPick={(target) => send(scene, target)}
+              />
             )}
           </>
         }
@@ -152,11 +153,14 @@ export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
         </button>
         <button
           type="button"
-          onClick={() => cards.add({ typeKey: 'scenegroup', parentId: null, title: labelName() })}
+          onClick={() => {
+            reveal()
+            cards.add({ typeKey: 'scenegroup', parentId: null, title: labelName() })
+          }}
         >
           {t('scenes.addLabel')}
         </button>
-        <button type="button" disabled={!together} onClick={() => void group().catch(ignore)}>
+        <button type="button" disabled={!together || searching} onClick={() => void group().catch(ignore)}>
           {t('scenes.group')}
         </button>
         {chosen.length > 0 && !together && <span className="muted">{t('scenes.groupHint')}</span>}
@@ -186,8 +190,7 @@ export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
         <SearchResults
           found={found}
           onOpen={(id) => {
-            setQuery('')
-            setReadiness('')
+            reveal()
             cards.want(id)
           }}
         />

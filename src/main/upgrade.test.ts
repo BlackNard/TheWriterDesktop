@@ -102,9 +102,9 @@ function count(db: Db, table: string): number {
   return db.get<{ n: number }>(`SELECT count(*) AS n FROM ${table}`)!.n
 }
 
-function expectOriginalData(db: Db): void {
+function expectOriginalData(db: Db, entityTypes = 1): void {
   for (const table of ['projects', ...CHILD_TABLES, 'layout_templates', 'settings']) {
-    expect(count(db, table)).toBe(1)
+    expect(count(db, table)).toBe(table === 'entity_types' ? entityTypes : 1)
   }
   expect(db.get('SELECT title FROM projects')).toEqual({ title: 'رواية 😀' })
 }
@@ -215,7 +215,7 @@ describe('the frozen schema 2 library', () => {
 
   it('opens with its writing, links, tags and search index', async () => {
     const { db, services } = await upgraded()
-    expectOriginalData(db)
+    expectOriginalData(db, 2)
     const items = services.manuscript.list(PROJECT)
     expect(items.map((item) => [item.typeKey, item.title])).toEqual([
       ['chapter', 'Arrival'],

@@ -61,6 +61,12 @@ function showScenarioPage(db: Db, projectId: string): void {
   if (isRecord(found)) found.hidden = false
   else modules.push({ moduleId: 'plot', groupId: null, hidden: false, label: null })
   db.run('UPDATE workspaces SET layout = ? WHERE project_id = ?', JSON.stringify(layout), projectId)
+  db.run(
+    `INSERT INTO entity_types (project_id, key, label_key, icon, parent_key, fields)
+     VALUES (?, 'event', 'entityType.event.label', 'calendar', NULL, '[]')
+     ON CONFLICT (project_id, key) DO NOTHING`,
+    projectId
+  )
 }
 
 function convertProject(db: Db, rows: Row[], timestamp: string): void {

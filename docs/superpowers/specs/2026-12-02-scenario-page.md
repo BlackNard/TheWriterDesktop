@@ -17,6 +17,7 @@ This replaces the scene view of issue 92 and the scene entry points on the manus
 
 - Events sequence: cards move by dragging or with buttons. Search lists matches; opening one focuses its title.
 - Events board: each card has a place, moved by pointer or with the arrow keys on its handle, mirrored right to left. A card without a place gets the first empty slot, which is then saved. Moving never changes the sequence. The chosen mode is remembered on the device.
+- Adding a card clears the search and filter so the new card is visible. "Move to" waits for Enter when the choices are stepped through with the keyboard.
 - Scenes: numbering runs through labels and free scenes. Labels are renamed, moved as a block and removed without deleting their scenes.
 
 ## Data
@@ -27,7 +28,7 @@ Cards stay in `items` with kind `manuscript`, so the service, store and autosave
 
 ## Migration 004
 
-For each project with scene cards: one label per chapter that has scenes, titled after the chapter, in chapter order; unplaced scenes follow as free scenes; the Scenario page is added to the menu or shown again. Chapters and their text are untouched, and the usual backup is taken first. `schema-3.sql` is the frozen starting point for the upgrade tests.
+For each project with scene cards: one label per chapter that has scenes, titled after the chapter, in chapter order; unplaced scenes follow as free scenes; the Scenario page is added to the menu or shown again, with the `event` entity type it requires. Chapters and their text are untouched, and the usual backup is taken first. `schema-3.sql` is the frozen starting point for the upgrade tests.
 
 ## Not done
 

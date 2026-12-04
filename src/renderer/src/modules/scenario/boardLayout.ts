@@ -6,10 +6,10 @@ export interface Spot {
   y: number
 }
 
-const SLOT = { x: 300, y: 260 }
+const SLOT = { x: 300, y: 340 }
 const COLUMNS = 3
 
-export const CARD = { width: 272, height: 240 }
+export const CARD = { width: 272, height: 320 }
 export const NUDGE = 20
 
 export const onBoard = (value: number): number =>
@@ -34,7 +34,7 @@ export function boardSpots(cards: ManuscriptItem[]): Map<string, Spot> {
       spot = { x: (slot % COLUMNS) * SLOT.x, y: Math.floor(slot / COLUMNS) * SLOT.y }
       slot += 1
     } while (!free(spot) && spot.y < BOARD_LIMIT)
-    spots.set(card.id, spot)
+    spots.set(card.id, { x: onBoard(spot.x), y: onBoard(spot.y) })
   }
   return spots
 }
