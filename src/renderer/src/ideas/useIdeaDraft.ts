@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { flushSave, pendingValue, queueSave } from '../state/autosave'
 import { useIdeasStore } from '../state/ideasStore'
 
@@ -16,12 +16,19 @@ export const newDraft = (projectId: string | null): IdeaDraft => ({
   text: ''
 })
 
+export function useKeeping(id: string) {
+  const keep = useIdeasStore((state) => state.keep)
+  return (content: Content) =>
+    queueSave(`idea:${id}`, content, (latest) => keep(id, latest.projectId, latest.text))
+}
+
 export function useIdeaDraft(initial: IdeaDraft) {
   const key = `idea:${initial.id}`
   const [content, setContent] = useState<Content>(
     () => pendingValue<Content>(key) ?? { projectId: initial.projectId, text: initial.text }
   )
-  const keep = useIdeasStore((state) => state.keep)
+  const queue = useKeeping(initial.id)
+  const emptied = useRef(false)
 
   return {
     ...content,
@@ -29,8 +36,13 @@ export function useIdeaDraft(initial: IdeaDraft) {
     change(patch: Partial<Content>) {
       const next = { ...content, ...patch }
       setContent(next)
-      queueSave(key, next, (latest) => keep(initial.id, latest.projectId, latest.text))
+      emptied.current = next.text.trim() === ''
+      if (!emptied.current) queue(next)
     },
-    finish: () => flushSave(key)
+    finish() {
+      if (emptied.current) queue(content)
+      emptied.current = false
+      return flushSave(key)
+    }
   }
 }

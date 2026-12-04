@@ -10,7 +10,7 @@
 ## Never lost
 
 - Text is saved a moment after typing stops, using the autosave with retries and the close-time flush.
-- Every way of closing the box keeps the idea. Only "Discard" throws a new one away. An idea emptied of text is removed.
+- Every way of closing the box keeps the idea. Only "Discard" throws a new one away. An idea closed with no text is removed; a pause while rewriting never removes it.
 - A save that fails keeps retrying; closing the app while it fails shows the usual unsaved warning.
 
 ## Data

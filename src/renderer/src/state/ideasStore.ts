@@ -1,7 +1,7 @@
 import type { Idea } from '@shared/types'
 import { create } from 'zustand'
 import { getApi } from '../api'
-import { discardSaves } from './autosave'
+import { discardSaves, pendingValue, queueSave } from './autosave'
 import { trackSave } from './flush'
 
 interface IdeasState {
@@ -28,7 +28,16 @@ export const useIdeasStore = create<IdeasState>()((set, get) => ({
     if (ideas) set({ ideas: replaced(ideas, id, kept) })
   },
   async remove(id) {
+    const key = `idea:${id}`
+    const unsaved = pendingValue<{ projectId: string | null; text: string }>(key)
     discardSaves([id])
-    await trackSave(get().keep(id, null, ''))
+    try {
+      await trackSave(get().keep(id, null, ''))
+    } catch (error) {
+      if (unsaved) {
+        queueSave(key, unsaved, (latest) => get().keep(id, latest.projectId, latest.text))
+      }
+      throw error
+    }
   }
 }))

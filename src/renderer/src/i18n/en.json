@@ -492,7 +492,8 @@
     "discard": "Discard",
     "hint": "Closing keeps the idea. Shift+Enter starts a new line.",
     "saved": "Saved to the inbox",
-    "retrying": "The idea is not saved yet. TheWriter keeps trying."
+    "retrying": "The idea is not saved yet. TheWriter keeps trying.",
+    "discarding": "The idea is not removed yet. TheWriter keeps trying."
   },
   "inbox": {
     "title": "Ideas inbox",

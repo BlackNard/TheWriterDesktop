@@ -175,6 +175,36 @@ describe('the capture box', () => {
     expect(api.ideas.stored()).toHaveLength(1)
   })
 
+  it('keeps trying to throw an idea away when that fails', async () => {
+    const user = await start()
+    shortcut()
+    await user.type(text(), 'Gone soon')
+    await user.keyboard('{Escape}')
+    await gone()
+    api.ideas.put(OLD, null, 'Stays')
+    shortcut()
+    await user.type(text(), 'Throwaway')
+    await waitFor(() => expect(api.ideas.stored()).toHaveLength(3), { timeout: 3000 })
+    api.ideas.keep.mockRejectedValueOnce(new WriterError('internal', 'x'))
+    await user.click(inDialog(c.discard))
+    await gone()
+    await waitFor(() =>
+      expect(useToasts.getState().toasts.map((toast) => toast.message)).toContain(c.discarding)
+    )
+    await act(() => flushPendingEdits())
+    expect(api.ideas.stored().map((idea) => idea.text)).toEqual(['Stays', 'Gone soon'])
+  })
+
+  it('does not claim the general inbox while the novels are unknown', async () => {
+    const user = await start()
+    await openNovel(user)
+    api.projects.list.mockRejectedValue(new WriterError('internal', 'x'))
+    shortcut()
+    await act(async () => undefined)
+    expect(where()).toHaveValue('p1')
+    expect(where()).toHaveDisplayValue(en.common.loading)
+  })
+
   it('works in Arabic', async () => {
     await start()
     applyLanguage('ar')
@@ -221,6 +251,45 @@ describe('the inbox in the library', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(api.ideas.stored()).toEqual([{ projectId: 'p1', text: 'The sea remembers everything' }])
     expect(await within(inbox()).findByText('The sea remembers everything')).toBeVisible()
+  })
+
+  it('keeps an idea while its text is being replaced', async () => {
+    old()
+    const user = await start()
+    await user.click(await within(inbox()).findByRole('button', { name: 'The sea remembers' }))
+    const box = within(screen.getByRole('dialog')).getByRole('textbox', { name: c.text })
+    await user.clear(box)
+    await act(() => flushPendingEdits())
+    expect(api.ideas.stored()).toHaveLength(1)
+    await user.click(box)
+    await user.type(box, 'New words{Enter}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.ideas.stored()).toEqual([{ projectId: 'p1', text: 'New words' }])
+  })
+
+  it('removes an idea closed with no text', async () => {
+    old()
+    const user = await start()
+    await user.click(await within(inbox()).findByRole('button', { name: 'The sea remembers' }))
+    await user.clear(within(screen.getByRole('dialog')).getByRole('textbox', { name: c.text }))
+    await user.keyboard('{Escape}')
+    expect(await within(inbox()).findByText(i.empty)).toBeVisible()
+  })
+
+  it('keeps unsaved edits when a delete fails', async () => {
+    old()
+    const user = await start()
+    api.ideas.keep.mockRejectedValue(new WriterError('internal', 'x'))
+    await user.click(await within(inbox()).findByRole('button', { name: 'The sea remembers' }))
+    await user.type(within(screen.getByRole('dialog')).getByRole('textbox', { name: c.text }), ' more')
+    await user.keyboard('{Escape}')
+    await user.click(within(inbox()).getByRole('button', { name: fill(i.delete, 'The sea remembers') }))
+    await user.click(screen.getByRole('button', { name: i.deleteConfirm }))
+    expect(await screen.findByRole('alert')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: en.common.cancel }))
+    api.ideas.keep.mockImplementation(async (id, projectId, value) => api.ideas.put(id, projectId, value))
+    await act(() => flushPendingEdits())
+    expect(api.ideas.stored()).toEqual([{ projectId: 'p1', text: 'The sea remembers more' }])
   })
 
   it('deletes an idea after asking', async () => {

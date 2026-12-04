@@ -5,14 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { getApi } from '../api'
 import { Dialog } from '../components/Dialog'
 import { useSingleFlight } from '../components/useSingleFlight'
-import { useIdeasStore } from '../state/ideasStore'
+import { flushSave } from '../state/autosave'
 import { useToasts } from '../state/toasts'
-import { useIdeaDraft, type IdeaDraft } from './useIdeaDraft'
+import { useIdeaDraft, useKeeping, type IdeaDraft } from './useIdeaDraft'
 
 export function CaptureBox(props: { initial: IdeaDraft; existing: boolean; onClose(): void }) {
   const { t } = useTranslation()
   const draft = useIdeaDraft(props.initial)
-  const remove = useIdeasStore((state) => state.remove)
+  const queue = useKeeping(props.initial.id)
   const request = useSingleFlight()
   const [projects, setProjects] = useState<Project[]>([])
   const textId = useId()
@@ -47,7 +47,8 @@ export function CaptureBox(props: { initial: IdeaDraft; existing: boolean; onClo
   }
 
   function discard() {
-    void remove(draft.id).catch(() => toast('palette.failed'))
+    queue({ projectId: null, text: '' })
+    void flushSave(`idea:${draft.id}`).catch(() => toast('capture.discarding'))
     props.onClose()
   }
 
@@ -84,6 +85,9 @@ export function CaptureBox(props: { initial: IdeaDraft; existing: boolean; onClo
           onChange={(event) => draft.change({ projectId: event.target.value || null })}
         >
           <option value="">{t('capture.general')}</option>
+          {draft.projectId && !projects.some((project) => project.id === draft.projectId) && (
+            <option value={draft.projectId}>{t('common.loading')}</option>
+          )}
           {projects.map((project) => (
             <option key={project.id} value={project.id}>
               {project.title}
