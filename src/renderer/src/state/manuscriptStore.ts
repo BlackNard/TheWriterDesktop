@@ -14,6 +14,8 @@ interface ManuscriptState {
   load(projectId: string): Promise<void>
   create(input: NewManuscriptItem): Promise<string>
   makeChapter(title: string): Promise<string>
+  groupScenes(sceneIds: string[], title: string): Promise<string>
+  ungroup(id: string): Promise<void>
   update(id: string, patch: ManuscriptPatch): Promise<void>
   move(id: string, place: Place): Promise<void>
   remove(id: string): Promise<void>
@@ -79,6 +81,21 @@ export const useManuscriptStore = create<ManuscriptState>()((set, get) => {
         (result) => result.items
       )
       return made.id
+    },
+    async groupScenes(sceneIds, title) {
+      const projectId = current()
+      const made = await change(
+        () => getApi().manuscript.groupScenes(projectId, sceneIds, title),
+        (result) => result.items
+      )
+      return made.id
+    },
+    async ungroup(id) {
+      await change(
+        () => getApi().manuscript.ungroup(id),
+        (items) => items
+      )
+      discardSaves([id])
     },
     async update(id, patch) {
       await change(

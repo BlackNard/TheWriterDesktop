@@ -52,7 +52,9 @@ const bridge: Bridge<WriterApi> = {
     delete: invoking(CHANNELS.manuscriptDelete),
     saveBody: invoking(CHANNELS.manuscriptSaveBody),
     freePage: invoking(CHANNELS.manuscriptFreePage),
-    makeChapter: invoking(CHANNELS.manuscriptMakeChapter)
+    makeChapter: invoking(CHANNELS.manuscriptMakeChapter),
+    groupScenes: invoking(CHANNELS.manuscriptGroupScenes),
+    ungroup: invoking(CHANNELS.manuscriptUngroup)
   },
   connections: {
     tags: invoking(CHANNELS.connectionsTags),

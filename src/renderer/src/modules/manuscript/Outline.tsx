@@ -102,9 +102,6 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
                 </label>
               ))}
             </div>
-            <Link to={`/project/${projectId}/manuscript/scenes`} className="button-link">
-              {t('scenes.view')}
-            </Link>
             <Link to={`/project/${projectId}/manuscript/book`} className="button-link">
               {t('book.open')}
             </Link>

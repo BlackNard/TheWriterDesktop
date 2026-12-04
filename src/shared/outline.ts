@@ -21,8 +21,20 @@ export function chaptersOf(items: readonly ManuscriptItem[]): ManuscriptItem[] {
   return childrenOf(items, null).filter((item) => item.typeKey === 'chapter')
 }
 
-export function unplacedOf(items: readonly ManuscriptItem[]): ManuscriptItem[] {
-  return childrenOf(items, null).filter((item) => item.typeKey === 'scene')
+export function eventsOf(items: readonly ManuscriptItem[]): ManuscriptItem[] {
+  return childrenOf(items, null).filter((item) => item.typeKey === 'event')
+}
+
+export function sequenceOf(items: readonly ManuscriptItem[]): ManuscriptItem[] {
+  return childrenOf(items, null).filter((item) => family(item) === 'sequence')
+}
+
+export function groupsOf(items: readonly ManuscriptItem[]): ManuscriptItem[] {
+  return childrenOf(items, null).filter((item) => item.typeKey === 'scenegroup')
+}
+
+function family(item: ManuscriptItem): string {
+  return item.typeKey === 'scene' || item.typeKey === 'scenegroup' ? 'sequence' : item.typeKey
 }
 
 export function branchIds(items: readonly ManuscriptItem[], id: string): string[] {
@@ -68,7 +80,7 @@ export function stepPlace(
   const item = find(items, id)
   if (!item) return null
   const siblings = childrenOf(items, item.parentId)
-  const alike = siblings.filter((sibling) => sibling.typeKey === item.typeKey)
+  const alike = siblings.filter((sibling) => family(sibling) === family(item))
   const neighbour = alike[alike.findIndex((sibling) => sibling.id === id) + step]
   if (!neighbour) return null
   return { parentId: item.parentId, index: siblings.indexOf(neighbour) }

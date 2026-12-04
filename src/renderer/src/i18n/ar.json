@@ -133,7 +133,7 @@
       "title": "مرجع القصة"
     },
     "plot": {
-      "title": "الحبكة"
+      "title": "السيناريو"
     },
     "ideas": {
       "title": "الأفكار"
@@ -187,11 +187,14 @@
     "newChapter": "فصل جديد",
     "defaultTitle": {
       "chapter": "الفصل {{number}}",
-      "scene": "المشهد {{number}}"
+      "scene": "المشهد {{number}}",
+      "event": "حدث {{number}}"
     },
     "types": {
       "chapter": "فصل",
-      "scene": "مشهد"
+      "scene": "مشهد",
+      "scenegroup": "عنوان فصل",
+      "event": "حدث"
     },
     "statuses": {
       "draft": "مسودة",
@@ -219,8 +222,7 @@
     "deleteHeading": "حذف «{{title}}»؟",
     "deleteWarning": "سيُحذف نصه وملاحظات تخطيطه نهائيًا.",
     "deleteConfirm": "حذف نهائي",
-    "write": "الكتابة في {{name}}",
-    "deleteScenes": "بطاقات المشاهد التي ستُحذف أيضًا: {{number}}"
+    "write": "الكتابة في {{name}}"
   },
   "saving": {
     "unsaved": "بعض التغييرات لم تُحفظ بعد. يواصل TheWriter المحاولة.",
@@ -281,38 +283,26 @@
     "toastClose": "إغلاق الرسالة"
   },
   "scenes": {
-    "plan": "مخطط المشاهد",
-    "toggle": "مشاهد {{name}}: {{count}}",
-    "short": "المشاهد: {{count}}",
-    "list": "مشاهد {{name}}",
-    "empty": "لا توجد بطاقات مشاهد بعد. خطّط لما يحدث قبل أن تكتب.",
+    "empty": "لا توجد بطاقات مشاهد بعد. خطط قصتك قبل كتابتها.",
     "add": "إضافة مشهد",
     "card": "مشهد {{number}}",
-    "point": "مشهد {{scene}}، النقطة {{number}}",
-    "hint": "ماذا يحدث؟",
-    "moveUp": "تقديم المشهد {{number}}",
-    "moveDown": "تأخير المشهد {{number}}",
+    "point": "المشهد {{scene}}، النقطة {{number}}",
+    "headingOf": "عنوان المشهد {{number}}",
+    "headingHint": "عنوان المشهد",
+    "colourOf": "لون المشهد {{number}}",
+    "moveUp": "قدّم المشهد {{number}}",
+    "moveDown": "أخّر المشهد {{number}}",
     "delete": "حذف المشهد {{number}}",
     "deleteHeading": "حذف المشهد {{number}}؟",
-    "deleteWarning": "ستُحذف ملاحظاته نهائيًا. نص الفصل لا يتأثر.",
+    "deleteWarning": "ستُحذف ملاحظاته نهائياً.",
     "deleteConfirm": "حذف نهائي",
-    "view": "بطاقات المشاهد",
-    "openView": "فتح بطاقات المشاهد",
-    "rail": "الفصول",
-    "railEntry": "{{name}}، المشاهد: {{count}}",
-    "unplaced": "مشاهد غير موزعة",
-    "previousChapter": "الفصل السابق",
-    "nextChapter": "الفصل التالي",
-    "openChapter": "اكتب هذا الفصل",
+    "drag": "اسحب المشهد {{number}}",
+    "list": "تسلسل المشاهد",
     "search": "ابحث في بطاقات المشاهد",
     "filter": "عرض الحالة",
     "anyStatus": "كل الحالات",
-    "results": "البطاقات المطابقة",
-    "noResults": "لا توجد بطاقات مطابقة.",
     "result": "{{place}}، المشهد {{number}}",
-    "headingOf": "عنوان المشهد {{number}}",
-    "headingHint": "عنوان المشهد",
-    "points": "ماذا يحدث",
+    "noChapter": "بلا فصل",
     "fields": {
       "characters": "الشخصيات",
       "place": "المكان",
@@ -327,19 +317,21 @@
       "ready": "جاهز للكتابة",
       "written": "مكتوب"
     },
-    "colourOf": "لون المشهد {{number}}",
-    "colours": {
-      "none": "بلا لون",
-      "red": "أحمر",
-      "amber": "كهرماني",
-      "green": "أخضر",
-      "blue": "أزرق",
-      "violet": "بنفسجي"
-    },
     "moveTo": "انقل المشهد {{number}} إلى",
     "moveToHint": "انقل إلى",
-    "drag": "اسحب المشهد {{number}}",
-    "unplacedEmpty": "لا توجد مشاهد غير موزعة. احتفظ بالأفكار هنا حتى تجد فصلها."
+    "select": "تحديد المشهد {{number}}",
+    "group": "اجمعها في فصل",
+    "groupHint": "اختر مشاهد حرة متتالية.",
+    "addLabel": "إضافة عنوان فصل",
+    "labelDefault": "الفصل {{number}}",
+    "labelTitle": "عنوان الفصل",
+    "removeLabel": "إزالة العنوان {{name}} مع إبقاء مشاهده",
+    "addTo": "أضف مشهداً إلى {{name}}",
+    "labelUp": "قدّم العنوان {{name}}",
+    "labelDown": "أخّر العنوان {{name}}",
+    "dragLabel": "اسحب العنوان {{name}}",
+    "labelEmpty": "اسحب المشاهد إلى هنا أو أضف مشهداً.",
+    "under": "مشاهد {{name}}"
   },
   "book": {
     "title": "الكتاب كاملاً",
@@ -353,5 +345,45 @@
     "moved": "نُقل النص إلى {{name}}.",
     "empty": "اكتب شيئًا أولاً.",
     "failed": "لم يُنقل النص. ما زال في هذه الصفحة."
+  },
+  "plan": {
+    "views": "طرق عرض السيناريو",
+    "events": "الأحداث",
+    "scenes": "المشاهد",
+    "loadFailed": "تعذر تحميل السيناريو.",
+    "hint": "ماذا يحدث؟",
+    "colours": {
+      "none": "بلا لون",
+      "red": "أحمر",
+      "amber": "كهرماني",
+      "green": "أخضر",
+      "blue": "أزرق",
+      "violet": "بنفسجي"
+    },
+    "results": "البطاقات المطابقة",
+    "noResults": "لا توجد بطاقات مطابقة."
+  },
+  "events": {
+    "empty": "لا توجد بطاقات أحداث بعد. رتّب ما يحدث في قصتك.",
+    "add": "إضافة حدث",
+    "card": "حدث {{number}}",
+    "point": "الحدث {{event}}، النقطة {{number}}",
+    "headingOf": "عنوان الحدث {{number}}",
+    "headingHint": "عنوان الحدث",
+    "colourOf": "لون الحدث {{number}}",
+    "moveUp": "قدّم الحدث {{number}}",
+    "moveDown": "أخّر الحدث {{number}}",
+    "delete": "حذف الحدث {{number}}",
+    "deleteHeading": "حذف الحدث {{number}}؟",
+    "deleteWarning": "ستُحذف ملاحظاته نهائياً.",
+    "deleteConfirm": "حذف نهائي",
+    "drag": "اسحب الحدث {{number}}",
+    "list": "تسلسل الأحداث",
+    "board": "لوحة حرة",
+    "sequence": "تسلسل",
+    "mode": "طريقة عرض الأحداث",
+    "search": "ابحث في بطاقات الأحداث",
+    "result": "الحدث {{number}}",
+    "boardMove": "حرّك الحدث {{number}} على اللوحة بالسحب أو بمفاتيح الأسهم"
   }
 }

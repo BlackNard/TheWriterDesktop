@@ -11,6 +11,7 @@ import { MIGRATIONS } from './db/migrations'
 const FIXTURE = readFileSync(join(__dirname, 'db/fixtures/schema-1.sql'), 'utf8')
 const PROJECT = '11111111-1111-4111-8111-111111111111'
 const SCHEMA_2 = readFileSync(join(__dirname, 'db/fixtures/schema-2.sql'), 'utf8')
+const SCHEMA_3 = readFileSync(join(__dirname, 'db/fixtures/schema-3.sql'), 'utf8')
 const NEXT = MIGRATIONS.length + 1
 const CHILD_TABLES = ['entity_types', 'workspaces']
 
@@ -218,9 +219,10 @@ describe('the frozen schema 2 library', () => {
     const items = services.manuscript.list(PROJECT)
     expect(items.map((item) => [item.typeKey, item.title])).toEqual([
       ['chapter', 'Arrival'],
+      ['scenegroup', 'Arrival'],
       ['scene', 'المشهد']
     ])
-    expect(items[0].parentId).toBeNull()
+    expect(items[2].parentId).toBe(items[1].id)
     expect(services.manuscript.get(items[0].id)).toMatchObject({
       synopsis: 'She arrives',
       status: 'revision',
@@ -234,7 +236,7 @@ describe('the frozen schema 2 library', () => {
         ]
       }
     })
-    expect(services.manuscript.get(items[1].id)).toMatchObject({ wordCount: 0, body: null })
+    expect(services.manuscript.get(items[2].id)).toMatchObject({ wordCount: 0, body: null })
     expect(count(db, 'item_links')).toBe(0)
     expect(count(db, 'item_tags')).toBe(1)
     for (const query of ['harbour', 'هادي']) {
@@ -252,6 +254,48 @@ describe('the frozen schema 2 library', () => {
     const fresh = openDatabase(join(folder, 'fresh.db'))
     opened.push(fresh)
     await runMigrations(fresh, MIGRATIONS.slice(0, 2))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 3 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_3)
+    db.close()
+  })
+
+  it('moves its scene cards into labels and shows the scenario page', async () => {
+    const { db, services } = await upgraded()
+    const items = services.manuscript.list(PROJECT)
+    expect(items.map((item) => [item.typeKey, item.title, item.parentId === null])).toEqual([
+      ['chapter', 'Arrival', true],
+      ['chapter', 'Departure', true],
+      ['scenegroup', 'Arrival', true],
+      ['scene', 'Scene 1', false],
+      ['scene', 'Scene 2', false],
+      ['scene', 'Scene 3', true]
+    ])
+    expect(services.manuscript.get(items[0].id)).toMatchObject({ wordCount: 3 })
+    expect(items[3]).toMatchObject({ synopsis: 'A letter', place: 'Docks', colour: 'blue' })
+    expect(items[5]).toMatchObject({ synopsis: 'Loose idea', boardX: null })
+    expect(services.workspace.get(PROJECT).modules.map((entry) => entry.moduleId)).toEqual([
+      'manuscript',
+      'ideas',
+      'plot'
+    ])
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 3 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_3)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 3))
     expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
     frozen.close()
   })

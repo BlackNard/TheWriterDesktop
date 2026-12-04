@@ -1,5 +1,5 @@
 import { WriterError, type WriterApi } from '@shared/ipc'
-import { branchIds, childrenOf } from '@shared/outline'
+import { branchIds, childrenOf, sequenceOf } from '@shared/outline'
 import { countWords, plainText } from '@shared/text'
 import type { DocNode, ManuscriptDocument, ManuscriptItem } from '@shared/types'
 import { vi } from 'vitest'
@@ -34,7 +34,9 @@ export function fakeManuscript() {
     conflict: '',
     outcome: '',
     readiness: 'idea',
-    colour: 'none'
+    colour: 'none',
+    boardX: null,
+    boardY: null
   } as const
   const blank = (id: string, projectId: string): ManuscriptItem => ({
     ...card,
@@ -114,6 +116,26 @@ export function fakeManuscript() {
         items.push(page)
       }
       return { ...page, body: bodies.get(page.id) ?? null }
+    }),
+    groupScenes: vi.fn<Api['groupScenes']>(async (projectId, sceneIds, title) => {
+      const sequence = sequenceOf(outlined(projectId))
+      const chosen = sequence.filter((item) => sceneIds.includes(item.id)).map((item) => item.id)
+      const top = siblings(projectId, null)
+      const place = top.indexOf(chosen[0])
+      const { id } = await create(projectId, { typeKey: 'scenegroup', parentId: null, title })
+      const rest = top.filter((item) => !chosen.includes(item))
+      rest.splice(place, 0, id)
+      arrange(id, chosen)
+      arrange(null, rest)
+      return { id, items: ordered(projectId) }
+    }),
+    ungroup: vi.fn<Api['ungroup']>(async (id) => {
+      const group = require(id)
+      const top = siblings(group.projectId, null)
+      top.splice(top.indexOf(id), 1, ...siblings(group.projectId, id))
+      items = items.filter((item) => item.id !== id)
+      arrange(null, top)
+      return ordered(group.projectId)
     }),
     makeChapter: vi.fn<Api['makeChapter']>(async (projectId, title) => {
       const page = free(projectId)

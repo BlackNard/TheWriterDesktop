@@ -8,7 +8,7 @@ The first design followed a "modular workspace" vision that did not match the we
 ## Decisions
 - Keep the desktop engine: database, safe upgrades, backups, close protection, autosave, editor engine, find and replace, typewriter mode, focus mode, paste cleaning, Customize and Templates.
 - Redesign every screen with a new visual design.
-- Cut or rework from the web app: events and scenes on separate pages, worlds above locations, profiles split into separate tabs and pages, chapter paging and manual numbers.
+- Cut or rework from the web app: separate timeline and scene pages (now one Scenario page with two views), worlds above locations, profiles split into separate tabs and pages, chapter paging and manual numbers.
 - Add: idea board with quick capture, story structure planner, writing sprints and goals, creative prompts and questionnaires.
 - Shaped for a writer who mixes planning and drafting.
 - Export: PDF (chapter and book), Word, Markdown, novel backup file.
@@ -19,17 +19,17 @@ The first design followed a "modular workspace" vision that did not match the we
 | Page | Replaces | Contents |
 |------|----------|----------|
 | Library | Main page, profile totals | Greeting, streak, words today, goal bar, novel cards (cover, genre, target progress), Continue writing, New novel, quick capture |
-| Manuscript | Novel page, timeline, scenes | One continuous chapter list (no paging), always reorderable by drag or keyboard, numbers from order; no parts; writing happens in whole chapters; scenes are numbered planning cards of bullet points inside a chapter; status, synopsis, word counts; list and corkboard; free mode (whole-book view and a free writing page that can become a chapter); manuscript search and to-do panel |
+| Manuscript | Novel page | One continuous chapter list (no paging), always reorderable by drag or keyboard, numbers from order; no parts; writing happens in whole chapters; planning is not done here (decided 2026-12-04); status, synopsis, word counts; list and corkboard; free mode (whole-book view and a free writing page that can become a chapter); manuscript search and to-do panel |
 | Editor | Chapter editor | Snapshots, readability, overused words, find, typewriter, focus, per-chapter direction, page sheet; side panel for story bible, glossary, ideas and prompts; sprint timer |
 | Story bible | Characters, character, world, locations, location, glossary, relationship map | Characters, places (optional regions) and terms listed beside one profile. A profile is one scrolling page: overview fields, questionnaire, notes (#tags, [[links]]), connections (appears in, relationships, backlinks), images. Relationship map and notes graph are views here |
-| Plot | Timeline, scenes | Structure planner (three acts, hero's journey, Save the Cat, custom) mapped to chapters and scene cards; plot threads; story-time timeline of scenes |
+| Scenario | Timeline, scenes | A planning sheet used before writing, linked to nothing else. Events: cards with title, bullet points and colour, as a numbered sequence or on a free board. Scenes: one sequence of scene cards, optionally grouped under chapter labels. Stage 4 adds the structure planner (three acts, hero's journey, Save the Cat, custom) and plot threads to this page |
 | Ideas | new | Free canvas of idea cards: drag, group, connect; turn a card into a chapter, scene card, character, place or note; prompt deck and what-if questions |
 | Writing and settings | Profile | Daily goal, per-novel deadline, sprint history, streak, heatmap, chapters per day; name, photo, language, theme, backups, music library |
 
 Frame on every page: compact header (menu, title, save state, command palette, shortcuts, language, theme, music, search), slide-out menu per novel arranged by Customize and Templates, breadcrumb, toasts, confirm dialogs, shortcuts dialog. Quick capture (`Ctrl+Shift+I`) works from any page.
 
 ## Cut from the web app
-Sign-in and accounts, chapter paging, separate reorder mode, manual chapter and scene numbers, events separate from chapters, worlds above locations, separate gallery and notes pages, menus that differ from page to page, arc notes kept in browser storage, plain-text location notes.
+Sign-in and accounts, chapter paging, separate reorder mode, manual chapter and scene numbers, worlds above locations, separate gallery and notes pages, menus that differ from page to page, arc notes kept in browser storage, plain-text location notes.
 
 ## Look: paper and ink
 - Warm off-white page, white writing sheet, deep ink text, one muted accent, status colours used sparingly; a matching warm dark mode. Colours are tokens, contrast-checked in both modes.
@@ -44,7 +44,7 @@ The item, link, tag and search tables of migration 002 hold chapters, scenes, ch
 1. **Foundation**: design system and mockups; app frame with menu, Customize and Templates; command palette and shortcuts; novels and Library (migration 003 core); settings basics; quick capture.
 2. **Manuscript and editor**: manuscript page; editor redesign with word tracking; snapshots; readability and overused words; to-do and manuscript search; sprint timer.
 3. **Story bible**: story bible page; profiles; notes with links and tags; connections, relationship map and graph; editor side panel.
-4. **Plot**: structure planner; plot threads; story timeline.
+4. **Scenario**: structure planner; plot threads (events and scenes cards arrived in stage 1).
 5. **Ideas and prompts**: idea board; turning cards into items; prompts and questionnaires.
 6. **Writing goals**: goals and deadlines; statistics and heatmap.
 7. **Export**: PDF; Word and Markdown; novel backup file.

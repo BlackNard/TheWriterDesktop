@@ -338,6 +338,8 @@ describe('manuscript and connection handlers', () => {
     [CHANNELS.manuscriptSaveBody, [null, { type: 'doc' }]],
     [CHANNELS.manuscriptFreePage, [7]],
     [CHANNELS.manuscriptMakeChapter, [null, 'T']],
+    [CHANNELS.manuscriptGroupScenes, [null, [], 'T']],
+    [CHANNELS.manuscriptUngroup, [7]],
     [CHANNELS.connectionsTags, [1]],
     [CHANNELS.connectionsSetTags, [null, []]],
     [CHANNELS.connectionsLinks, [undefined]],

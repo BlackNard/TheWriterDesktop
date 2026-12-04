@@ -1,5 +1,5 @@
 import { STATUSES, TEXT_LIMITS } from '@shared/manuscript'
-import { childrenOf, stepPlace, type Place } from '@shared/outline'
+import { stepPlace, type Place } from '@shared/outline'
 import type { ManuscriptItem, ManuscriptStatus } from '@shared/types'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,7 +30,6 @@ export function DetailsPanel(props: {
   const prefix = useId()
   const up = stepPlace(items, item.id, -1)
   const down = stepPlace(items, item.id, 1)
-  const scenes = childrenOf(items, item.id).length
 
   useEffect(() => {
     if (!props.focusTitle) return
@@ -116,7 +115,6 @@ export function DetailsPanel(props: {
           }}
         >
           <p>{t('manuscript.deleteWarning')}</p>
-          {scenes > 0 && <p>{t('manuscript.deleteScenes', { number: scenes })}</p>}
         </ConfirmDialog>
       )}
     </aside>

@@ -133,7 +133,7 @@
       "title": "Story bible"
     },
     "plot": {
-      "title": "Plot"
+      "title": "Scenario"
     },
     "ideas": {
       "title": "Ideas"
@@ -187,11 +187,14 @@
     "newChapter": "New chapter",
     "defaultTitle": {
       "chapter": "Chapter {{number}}",
-      "scene": "Scene {{number}}"
+      "scene": "Scene {{number}}",
+      "event": "Event {{number}}"
     },
     "types": {
       "chapter": "Chapter",
-      "scene": "Scene"
+      "scene": "Scene",
+      "scenegroup": "Chapter label",
+      "event": "Event"
     },
     "statuses": {
       "draft": "Draft",
@@ -219,8 +222,7 @@
     "deleteHeading": "Delete “{{title}}”?",
     "deleteWarning": "Its text and planning notes will be permanently deleted.",
     "deleteConfirm": "Delete permanently",
-    "write": "Write {{name}}",
-    "deleteScenes": "Scene cards that will also be deleted: {{number}}"
+    "write": "Write {{name}}"
   },
   "saving": {
     "unsaved": "Some changes are not saved yet. TheWriter keeps trying.",
@@ -281,38 +283,26 @@
     "toastClose": "Dismiss message"
   },
   "scenes": {
-    "plan": "Scene plan",
-    "toggle": "Scenes of {{name}}: {{count}}",
-    "short": "Scenes: {{count}}",
-    "list": "Scenes of {{name}}",
-    "empty": "No scene cards yet. Plan what happens before you write.",
+    "empty": "No scene cards yet. Plan your story before you write it.",
     "add": "Add scene",
     "card": "Scene {{number}}",
     "point": "Scene {{scene}}, point {{number}}",
-    "hint": "What happens?",
+    "headingOf": "Title of scene {{number}}",
+    "headingHint": "Scene title",
+    "colourOf": "Colour of scene {{number}}",
     "moveUp": "Move scene {{number}} earlier",
     "moveDown": "Move scene {{number}} later",
     "delete": "Delete scene {{number}}",
     "deleteHeading": "Delete scene {{number}}?",
-    "deleteWarning": "Its notes will be permanently deleted. The chapter text is not affected.",
+    "deleteWarning": "Its notes will be permanently deleted.",
     "deleteConfirm": "Delete permanently",
-    "view": "Scene cards",
-    "openView": "Open scene cards",
-    "rail": "Chapters",
-    "railEntry": "{{name}}, scenes: {{count}}",
-    "unplaced": "Unplaced scenes",
-    "previousChapter": "Previous chapter",
-    "nextChapter": "Next chapter",
-    "openChapter": "Write this chapter",
+    "drag": "Drag scene {{number}}",
+    "list": "Scene sequence",
     "search": "Search scene cards",
     "filter": "Show status",
     "anyStatus": "Any status",
-    "results": "Matching scene cards",
-    "noResults": "No scene cards match.",
     "result": "{{place}}, scene {{number}}",
-    "headingOf": "Title of scene {{number}}",
-    "headingHint": "Scene title",
-    "points": "What happens",
+    "noChapter": "No chapter",
     "fields": {
       "characters": "Characters",
       "place": "Place",
@@ -327,19 +317,21 @@
       "ready": "Ready to write",
       "written": "Written"
     },
-    "colourOf": "Colour of scene {{number}}",
-    "colours": {
-      "none": "No colour",
-      "red": "Red",
-      "amber": "Amber",
-      "green": "Green",
-      "blue": "Blue",
-      "violet": "Violet"
-    },
     "moveTo": "Move scene {{number}} to",
     "moveToHint": "Move to",
-    "drag": "Drag scene {{number}}",
-    "unplacedEmpty": "No unplaced scenes. Keep ideas here until they find a chapter."
+    "select": "Select scene {{number}}",
+    "group": "Group as chapter",
+    "groupHint": "Pick free scenes that follow each other.",
+    "addLabel": "Add chapter label",
+    "labelDefault": "Chapter {{number}}",
+    "labelTitle": "Chapter label",
+    "removeLabel": "Remove label {{name}}, keeping its scenes",
+    "addTo": "Add scene to {{name}}",
+    "labelUp": "Move label {{name}} earlier",
+    "labelDown": "Move label {{name}} later",
+    "dragLabel": "Drag label {{name}}",
+    "labelEmpty": "Drag scenes here, or add one.",
+    "under": "Scenes under {{name}}"
   },
   "book": {
     "title": "Whole book",
@@ -353,5 +345,45 @@
     "moved": "Moved into {{name}}.",
     "empty": "Write something first.",
     "failed": "The text was not moved. It is still on this page."
+  },
+  "plan": {
+    "views": "Scenario views",
+    "events": "Events",
+    "scenes": "Scenes",
+    "loadFailed": "Your scenario could not be loaded.",
+    "hint": "What happens?",
+    "colours": {
+      "none": "No colour",
+      "red": "Red",
+      "amber": "Amber",
+      "green": "Green",
+      "blue": "Blue",
+      "violet": "Violet"
+    },
+    "results": "Matching cards",
+    "noResults": "No cards match."
+  },
+  "events": {
+    "empty": "No event cards yet. Lay out what happens in your story.",
+    "add": "Add event",
+    "card": "Event {{number}}",
+    "point": "Event {{event}}, point {{number}}",
+    "headingOf": "Title of event {{number}}",
+    "headingHint": "Event title",
+    "colourOf": "Colour of event {{number}}",
+    "moveUp": "Move event {{number}} earlier",
+    "moveDown": "Move event {{number}} later",
+    "delete": "Delete event {{number}}",
+    "deleteHeading": "Delete event {{number}}?",
+    "deleteWarning": "Its notes will be permanently deleted.",
+    "deleteConfirm": "Delete permanently",
+    "drag": "Drag event {{number}}",
+    "list": "Event sequence",
+    "board": "Free board",
+    "sequence": "Sequence",
+    "mode": "How events are shown",
+    "search": "Search event cards",
+    "result": "Event {{number}}",
+    "boardMove": "Move event {{number}} on the board: drag, or use the arrow keys"
   }
 }

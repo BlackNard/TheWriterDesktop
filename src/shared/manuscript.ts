@@ -1,6 +1,13 @@
 import type { ManuscriptStatus, ManuscriptType, SceneColour, SceneReadiness } from './types'
 
-export const MANUSCRIPT_TYPES: readonly ManuscriptType[] = ['chapter', 'scene']
+export const MANUSCRIPT_TYPES: readonly ManuscriptType[] = [
+  'chapter',
+  'scene',
+  'scenegroup',
+  'event'
+]
+
+export const BOARD_LIMIT = 20000
 
 export const STATUSES: readonly ManuscriptStatus[] = ['draft', 'in_progress', 'revision', 'final']
 
@@ -23,7 +30,9 @@ export const TEXT_LIMITS = {
 
 const PARENTS: Record<ManuscriptType, readonly (ManuscriptType | null)[]> = {
   chapter: [null],
-  scene: ['chapter', null],
+  scene: [null, 'scenegroup'],
+  scenegroup: [null],
+  event: [null],
   freewrite: []
 }
 
@@ -32,5 +41,5 @@ export function canContain(parent: ManuscriptType | null, child: ManuscriptType)
 }
 
 export function holdsText(type: ManuscriptType): boolean {
-  return type !== 'scene'
+  return type === 'chapter' || type === 'freewrite'
 }
