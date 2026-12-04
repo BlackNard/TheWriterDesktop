@@ -33,6 +33,7 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
   const { events, cards } = props
   const update = useManuscriptStore((state) => state.update)
   const [moving, setMoving] = useState<Moving | null>(null)
+  const [carried, setCarried] = useState<string | null>(null)
   const latest = useRef<Moving | null>(null)
   const grip = useRef<Grip | null>(null)
   const settling = useRef(new Set<string>())
@@ -97,13 +98,16 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
 
   function onPointerMove(event: PointerEvent) {
     const next = dragged(event)
-    if (next) show(next)
+    if (!next) return
+    setCarried(next.id)
+    show(next)
   }
 
   function onPointerUp(event: PointerEvent) {
     const next = dragged(event)
     const held = grip.current
     grip.current = null
+    setCarried(null)
     if (!next || !held) return
     if (next.x === held.from.x && next.y === held.from.y) {
       show(null)
@@ -135,6 +139,7 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
               wanted={cards.wanted === event.id}
               onFocused={cards.settle}
               onDelete={() => cards.discard(event, number)}
+              carried={carried === event.id}
               style={{ '--card-x': `${spot.x}px`, '--card-y': `${spot.y}px` } as CSSProperties}
               pointer={{
                 onPointerDown: (pressed) => onPointerDown(pressed, event.id),
@@ -142,6 +147,7 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
                 onPointerUp,
                 onPointerCancel: () => {
                   grip.current = null
+                  setCarried(null)
                   show(null)
                 }
               }}

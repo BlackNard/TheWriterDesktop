@@ -34,10 +34,10 @@ function rememberMode(mode: Mode): void {
   }
 }
 
-export function EventsView({ items }: { items: ManuscriptItem[] }) {
+export function EventsView(props: { items: ManuscriptItem[] }) {
   const { t } = useTranslation()
+  const { items, dragging } = usePlanDrag(props.items)
   const cards = useCards('events', items)
-  const { dragging } = usePlanDrag(items)
   const [mode, setMode] = useState<Mode>(storedMode)
   const [query, setQuery] = useState('')
   const events = eventsOf(items)

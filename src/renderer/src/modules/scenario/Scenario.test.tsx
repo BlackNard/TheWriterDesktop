@@ -24,6 +24,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(document, 'elementFromPoint')
   resetSaves()
   useManuscriptStore.getState().reset()
   useWorkspaceStore.getState().reset()
@@ -60,42 +62,37 @@ const points = () =>
   screen.queryAllByRole('textbox', { name: /point 1$/ }).map((box) => (box as HTMLTextAreaElement).value)
 const button = (name: string) => screen.getByRole('button', { name })
 const label = (name: string) => screen.getByRole('region', { name })
-const transfer = () => ({ setData: vi.fn(), getData: () => '', effectAllowed: '', dropEffect: '' })
-
 const BOX = { left: 0, top: 0, width: 100, height: 100 } as DOMRect
 
-function drag(from: HTMLElement, to: HTMLElement, y: number) {
-  const dataTransfer = transfer()
-  vi.spyOn(to, 'getBoundingClientRect').mockReturnValue(BOX)
-  const source = lift(from, dataTransfer)
-  hover(to, dataTransfer, y, 'dragover', 'drop')
-  fireEvent.dragEnd(source, { dataTransfer })
+function send(target: EventTarget, type: string, x: number, y: number) {
+  act(() => {
+    target.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    )
+  })
 }
 
-const grabbed = (element: Element) =>
-  (element.closest('li.plan-card') ?? element.closest('header')) as HTMLElement
+const lift = (from: Element) => send(from.querySelector('.drag-handle') ?? from, 'pointerdown', 0, 0)
 
-function lift(from: HTMLElement, dataTransfer: ReturnType<typeof transfer>) {
-  const grip = from.querySelector('.drag-handle') as HTMLElement
-  const source = grabbed(grip)
-  fireEvent.pointerDown(grip)
-  expect(source.draggable).toBe(true)
-  fireEvent.dragStart(source, { dataTransfer })
-  return source
+function over(target: Element, y: number) {
+  Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => target })
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(BOX)
+  send(window, 'pointermove', 50, y)
 }
 
-function hover(
-  to: HTMLElement,
-  dataTransfer: ReturnType<typeof transfer>,
-  y: number,
-  ...types: string[]
-) {
-  for (const type of types) {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY: y })
-    Object.defineProperty(event, 'dataTransfer', { value: dataTransfer })
-    fireEvent(to, event)
-  }
+const release = (y = 10) => send(window, 'pointerup', 50, y)
+
+function drag(from: Element, to: Element, y: number) {
+  lift(from)
+  over(to, y)
+  release()
 }
+
+const head = (name: string) => label(name).querySelector('[data-head]') as HTMLElement
+const carried = () => document.querySelector('.drag-float')
+const escape = () => act(() => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+})
 
 describe('the scenario page', () => {
   it('opens on events and switches to scenes', async () => {
@@ -234,9 +231,9 @@ describe('the scenes board', () => {
     await open('scenes')
     drag(sheet(sc, 2), sheet(sc, 1), 10)
     await waitFor(() => expect(points()).toEqual(['second', 'first']))
-    drag(sheet(sc, 2), label('Act').querySelector('[data-drop-target]') as HTMLElement, 50)
+    drag(sheet(sc, 2), head('Act'), 50)
     await waitFor(async () => expect((await stored(first)).parentId).toBe(group))
-    drag(label('Act').querySelector('header') as HTMLElement, sheet(sc, 1), 10)
+    drag(head('Act'), sheet(sc, 1), 10)
     await waitFor(() => expect(points()).toEqual(['first', 'second']))
   })
 
@@ -253,18 +250,17 @@ describe('the scenes board', () => {
     await card('scene', 'a')
     await seed('scenegroup', 'Act')
     await open('scenes')
-    const sheetOne = sheet(sc, 1)
-    fireEvent.pointerDown(within(sheetOne).getByText(fill(sc.card, { number: 1 })))
-    expect(sheetOne.draggable).toBe(true)
-    fireEvent.pointerDown(point(sc, 1))
-    expect(sheetOne.draggable).toBe(false)
-    fireEvent.pointerDown(sheetOne)
-    expect(sheetOne.draggable).toBe(true)
-    const header = label('Act').querySelector('header') as HTMLElement
-    fireEvent.pointerDown(header)
-    expect(header.draggable).toBe(true)
-    fireEvent.pointerDown(within(header).getByRole('textbox', { name: sc.labelTitle }))
-    expect(header.draggable).toBe(false)
+    const attempt = (from: Element) => {
+      send(from, 'pointerdown', 0, 0)
+      over(head('Act'), 50)
+      const lifted = carried() !== null
+      escape()
+      return lifted
+    }
+    expect(attempt(within(sheet(sc, 1)).getByText(fill(sc.card, { number: 1 })))).toBe(true)
+    expect(attempt(point(sc, 1))).toBe(false)
+    expect(attempt(head('Act'))).toBe(true)
+    expect(attempt(within(head('Act')).getByRole('textbox', { name: sc.labelTitle }))).toBe(false)
   })
 
   it('drags a scene out of a label, before it or to the very end', async () => {
@@ -272,19 +268,34 @@ describe('the scenes board', () => {
     const first = await card('scene', 'first', group)
     const second = await card('scene', 'second', group)
     await open('scenes')
-    const header = () => label('Act').querySelector('[data-drop-target]') as HTMLElement
-    drag(sheet(sc, 1), header(), 10)
+    drag(sheet(sc, 1), head('Act'), 10)
     await waitFor(async () => expect((await stored(first)).parentId).toBeNull())
     expect((await stored(first)).position).toBeLessThan((await stored(group)).position)
     expect(screen.queryByText(sc.dropEnd)).not.toBeInTheDocument()
-    const dataTransfer = transfer()
-    const source = lift(sheet(sc, 2), dataTransfer)
-    hover(source, dataTransfer, 10, 'dragover')
-    expect(source).toHaveAttribute('data-lifted', 'true')
-    hover(screen.getByText(sc.dropEnd), dataTransfer, 10, 'dragover', 'drop')
+    lift(sheet(sc, 2))
+    over(head('Act'), 50)
+    over(screen.getByText(sc.dropEnd), 50)
+    expect(within(label('Act')).queryByRole('textbox', { name: /point 1$/ })).not.toBeInTheDocument()
+    expect(api.manuscript.move).toHaveBeenCalledTimes(1)
+    release()
     await waitFor(async () => expect((await stored(second)).parentId).toBeNull())
     expect((await stored(second)).position).toBeGreaterThan((await stored(group)).position)
     expect(screen.queryByText(sc.dropEnd)).not.toBeInTheDocument()
+  })
+
+  it('shows a scene inside a label before it is released there', async () => {
+    const group = await seed('scenegroup', 'Act')
+    await card('scene', 'inside', group)
+    const loose = await card('scene', 'loose')
+    await open('scenes')
+    lift(sheet(sc, 2))
+    over(head('Act'), 50)
+    const inside = within(label('Act')).getAllByRole('textbox', { name: /point 1$/ })
+    expect(inside.map((box) => (box as HTMLTextAreaElement).value)).toEqual(['loose', 'inside'])
+    expect(sheet(sc, 1)).toHaveAttribute('data-lifted', 'true')
+    expect((await stored(loose)).parentId).toBeNull()
+    release()
+    await waitFor(async () => expect((await stored(loose)).parentId).toBe(group))
   })
 
   it('searches across labels and opens the card found', async () => {
@@ -427,6 +438,73 @@ describe('the events views', () => {
     await waitFor(() => expect(points()).toEqual(['a', 'b']))
   })
 
+  it('carries a copy of the card and shows where it will land before saving', async () => {
+    await card('event', 'a')
+    await card('event', 'b')
+    await open('events')
+    lift(sheet(ev, 2))
+    expect(carried()).toBeNull()
+    over(sheet(ev, 1), 10)
+    expect(carried()).toHaveTextContent(fill(ev.card, { number: 2 }))
+    expect(carried()).toHaveAttribute('aria-hidden', 'true')
+    expect(points()).toEqual(['b', 'a'])
+    expect(sheet(ev, 1)).toHaveAttribute('data-lifted', 'true')
+    expect(api.manuscript.move).not.toHaveBeenCalled()
+    release()
+    expect(carried()).toBeNull()
+    await waitFor(() => expect(api.manuscript.move).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(sheet(ev, 1)).not.toHaveAttribute('data-lifted'))
+    expect(points()).toEqual(['b', 'a'])
+  })
+
+  it('puts everything back on Escape and ignores a small wobble', async () => {
+    await card('event', 'a')
+    await card('event', 'b')
+    await open('events')
+    lift(sheet(ev, 2))
+    over(sheet(ev, 1), 10)
+    escape()
+    expect(carried()).toBeNull()
+    expect(points()).toEqual(['a', 'b'])
+    release()
+    send(sheet(ev, 2), 'pointerdown', 50, 50)
+    send(window, 'pointermove', 52, 52)
+    expect(carried()).toBeNull()
+    send(window, 'pointerup', 52, 52)
+    expect(api.manuscript.move).not.toHaveBeenCalled()
+  })
+
+  it('uses the release point even while the cards are still sliding', async () => {
+    await card('event', 'a')
+    await card('event', 'b')
+    await open('events')
+    let sliding: { finish(): void }[] = [{ finish: () => (sliding = []) }]
+    Object.defineProperty(Element.prototype, 'getAnimations', {
+      configurable: true,
+      value: () => sliding
+    })
+    try {
+      lift(sheet(ev, 2))
+      over(sheet(ev, 1), 10)
+      expect(points()).toEqual(['a', 'b'])
+      release()
+      await waitFor(() => expect(api.manuscript.move).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(points()).toEqual(['b', 'a']))
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations')
+    }
+  })
+
+  it('returns the card if the move cannot be saved', async () => {
+    await card('event', 'a')
+    await card('event', 'b')
+    await open('events')
+    api.manuscript.move.mockRejectedValueOnce(new WriterError('internal', 'disk'))
+    drag(sheet(ev, 2), sheet(ev, 1), 10)
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.error.internal)
+    await waitFor(() => expect(points()).toEqual(['a', 'b']))
+  })
+
   it('remembers the free board and keeps places apart from the sequence', async () => {
     const first = await card('event', 'a')
     await card('event', 'b')
@@ -463,14 +541,17 @@ describe('the events views', () => {
     localStorage.setItem('scenario.events', 'board')
     await open('events')
     const pull = (from: Element) => {
-      for (const [type, x] of [['pointerdown', 500], ['pointermove', 560], ['pointerup', 560]] as const) {
-        fireEvent(from, new MouseEvent(type, { bubbles: true, clientX: x, clientY: 500, button: 0 }))
-      }
+      send(from, 'pointerdown', 500, 500)
+      send(from, 'pointermove', 560, 500)
+      const during = sheet(ev, 1).getAttribute('data-carried')
+      send(from, 'pointerup', 560, 500)
+      return during
     }
-    pull(point(ev, 1))
+    expect(pull(point(ev, 1))).toBeNull()
     await act(async () => {})
     expect(await place(first)).toEqual([100, 100])
-    pull(within(sheet(ev, 1)).getByText(fill(ev.card, { number: 1 })))
+    expect(pull(within(sheet(ev, 1)).getByText(fill(ev.card, { number: 1 })))).toBe('true')
+    expect(sheet(ev, 1)).not.toHaveAttribute('data-carried')
     await waitFor(async () => expect(await place(first)).toEqual([160, 100]))
   })
 

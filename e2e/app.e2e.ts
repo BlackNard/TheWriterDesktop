@@ -783,6 +783,7 @@ async function openScenario(page: Page) {
 }
 
 test('plans a scenario with event and scene cards, apart from the chapters', async () => {
+  test.slow()
   const first = await launch()
   const { page } = first
   const card = (name: string) => page.getByRole('listitem', { name, exact: true })
@@ -799,9 +800,29 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
       await page.getByRole('textbox', { name: `Title of event ${index + 1}` }).fill(title)
     }
     await page.getByRole('combobox', { name: 'Colour of event 1' }).selectOption('blue')
-    await card('Event 2').getByText('Event 2', { exact: true }).dragTo(card('Event 1'), {
-      targetPosition: { x: 200, y: 8 }
-    })
+    const held = (await card('Event 2').getByText('Event 2', { exact: true }).boundingBox())!
+    const goal = (await card('Event 1').boundingBox())!
+    await page.mouse.move(held.x + 5, held.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(goal.x + 200, goal.y + 20, { steps: 3 })
+    await expect(page.locator('.drag-float')).toContainText('Event 2')
+    await expect(page.getByRole('textbox', { name: 'Title of event 1' })).toHaveValue('The letter')
+    await expect(card('Event 1')).toHaveAttribute('data-lifted', 'true')
+    expect(await savedPlan(page, STORY_TITLE)).toEqual([
+      'event:The storm',
+      'event:The letter',
+      'event:The boat'
+    ])
+    await shot(page, 'events-carrying')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.drag-float')).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: 'Title of event 1' })).toHaveValue('The storm')
+    await page.mouse.up()
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+    await page.mouse.move(held.x + 5, held.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(goal.x + 200, goal.y + 20, { steps: 3 })
+    await page.mouse.up()
     await expect
       .poll(() => savedPlan(page, STORY_TITLE))
       .toEqual(['event:The letter', 'event:The storm', 'event:The boat'])
@@ -868,8 +889,23 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
     await page.keyboard.press('Control+A')
     await page.keyboard.type('Ending')
     await expect(page.getByRole('region', { name: 'Ending' })).toBeVisible()
+    const scroll = () =>
+      page.evaluate(() => {
+        let at = document.querySelector('.plan')!.parentElement
+        while (at && at.scrollTop === 0 && at.scrollHeight <= at.clientHeight) at = at.parentElement
+        return (at ?? document.scrollingElement!).scrollTop
+      })
+    await page.getByRole('searchbox', { name: 'Search scene cards' }).scrollIntoViewIfNeeded()
+    const top = (await card('Scene 1').getByText('Scene 1', { exact: true }).boundingBox())!
+    const from = await scroll()
+    await page.mouse.move(top.x + 5, top.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(top.x + 60, (await page.evaluate(() => innerHeight)) - 10, { steps: 3 })
+    await expect.poll(scroll).toBeGreaterThan(from + 200)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
     const number = card('Scene 3').getByText('Scene 3', { exact: true })
-    const intoEnding = page.getByRole('region', { name: 'Ending' }).locator('[data-drop-target]')
+    const intoEnding = page.getByRole('region', { name: 'Ending' }).locator('[data-head]')
     await number.dragTo(intoEnding)
     await expect
       .poll(() => savedPlan(page, STORY_TITLE))
@@ -877,22 +913,28 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
     const grip = (await number.boundingBox())!
     await page.mouse.move(grip.x + 5, grip.y + 5)
     await page.mouse.down()
-    await page.mouse.move(grip.x + 40, grip.y + 40, { steps: 6 })
+    await page.mouse.move(grip.x + 40, grip.y + 40, { steps: 2 })
     const strip = page.getByText('Drop here to move to the end')
     await expect(strip).toBeVisible()
     await shot(page, 'scenes-dragging')
-    await strip.hover()
-    await strip.hover()
+    const landing = (await strip.boundingBox())!
+    await page.mouse.move(landing.x + 200, landing.y + landing.height / 2, { steps: 2 })
+    await shot(page, 'scenes-carrying')
     await page.mouse.up()
     await expect
       .poll(() => savedPlan(page, STORY_TITLE))
       .toEqual(expect.arrayContaining(['scene:The wreck']))
     await expect(strip).toHaveCount(0)
     await card('Scene 3').getByText('Scene 3', { exact: true }).dragTo(intoEnding)
+    await expect
+      .poll(() => savedPlan(page, STORY_TITLE))
+      .toEqual(expect.arrayContaining(['scene:Ending/The wreck']))
     await page.getByRole('combobox', { name: 'Colour of label Opening' }).selectOption('blue')
     await page.getByRole('combobox', { name: 'Colour of label Ending' }).selectOption('amber')
     const ordered = await savedPlan(page, STORY_TITLE)
-    const heading = (await page.getByRole('textbox', { name: 'Title of scene 3' }).boundingBox())!
+    const wreck = page.getByRole('textbox', { name: 'Title of scene 3' })
+    await wreck.scrollIntoViewIfNeeded()
+    const heading = (await wreck.boundingBox())!
     await page.mouse.move(heading.x + 12, heading.y + heading.height / 2)
     await page.mouse.down()
     await page.mouse.move(heading.x + 80, heading.y + heading.height / 2, { steps: 6 })

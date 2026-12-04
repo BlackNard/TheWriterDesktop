@@ -72,6 +72,19 @@ export function dropPlace(
   return unchanged ? null : { parentId, index }
 }
 
+export function movedItems(
+  items: readonly ManuscriptItem[],
+  id: string,
+  place: Place
+): ManuscriptItem[] {
+  const moved = find(items, id)
+  if (!moved) return [...items]
+  const siblings = childrenOf(items, place.parentId).filter((item) => item.id !== id)
+  siblings.splice(place.index, 0, { ...moved, parentId: place.parentId })
+  const placed = new Map(siblings.map((item, position) => [item.id, { ...item, position }]))
+  return items.map((item) => placed.get(item.id) ?? item)
+}
+
 export function stepPlace(
   items: readonly ManuscriptItem[],
   id: string,

@@ -7,7 +7,8 @@ import {
   eventsOf,
   sequenceOf,
   stepPlace,
-  wordsWithin
+  wordsWithin,
+  movedItems
 } from './outline'
 import type { ManuscriptItem, ManuscriptType } from './types'
 
@@ -121,5 +122,28 @@ describe('stepPlace', () => {
     expect(stepPlace(items, 'sceneA', 1)).toEqual({ parentId: 'group', index: 1 })
     expect(stepPlace(items, 'one', -1)).toBeNull()
     expect(stepPlace(items, 'three', 1)).toBeNull()
+  })
+})
+
+describe('previewing a move', () => {
+  const list = [
+    item('a', 'scene', null, 0),
+    item('g', 'scenegroup', null, 1),
+    item('b', 'scene', 'g', 0),
+    item('c', 'scene', null, 2)
+  ]
+  const titles = (items: typeof list, parentId: string | null) =>
+    childrenOf(items, parentId).map((entry) => entry.id)
+
+  it('places the item without changing the original list', () => {
+    const moved = movedItems(list, 'c', { parentId: 'g', index: 0 })
+    expect(titles(moved, null)).toEqual(['a', 'g'])
+    expect(titles(moved, 'g')).toEqual(['c', 'b'])
+    expect(titles(list, null)).toEqual(['a', 'g', 'c'])
+  })
+
+  it('moves a label among the cards and ignores an unknown id', () => {
+    expect(titles(movedItems(list, 'g', { parentId: null, index: 0 }), null)).toEqual(['g', 'a', 'c'])
+    expect(movedItems(list, 'x', { parentId: null, index: 0 })).toEqual(list)
   })
 })
