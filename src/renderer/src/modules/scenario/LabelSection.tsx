@@ -35,17 +35,16 @@ export function LabelSection(props: {
   }, [fresh, onFocused])
 
   return (
-    <li className="plan-label">
-      <section aria-label={name} data-colour={group.colour}>
+    <li className="plan-label" data-flow={group.id}>
+      <section
+        aria-label={name}
+        data-colour={group.colour}
+        data-label={group.id}
+        data-lifted={dragging.lifted || undefined}
+      >
         <header
-          data-drop-target
-          data-drop={dragging.mark}
-          data-lifted={dragging.lifted || undefined}
+          data-head={group.id}
           onPointerDown={dragging.onGrab}
-          onDragStart={dragging.onStart}
-          onDragEnd={dragging.onEnd}
-          onDragOver={dragging.onOver}
-          onDrop={dragging.onDrop}
         >
           <span className="drag-handle" title={t('scenes.dragLabel', { name })}>
             <Icon name="grip-vertical" size={16} />
@@ -78,11 +77,20 @@ export function LabelSection(props: {
           />
           <IconButton label={t('scenes.removeLabel', { name })} icon="x" onClick={props.onRemove} />
         </header>
-        {props.empty && <p className="muted">{t('scenes.labelEmpty')}</p>}
+        {props.empty && (
+          <p className="muted" data-tail={group.id}>
+            {t('scenes.labelEmpty')}
+          </p>
+        )}
         <ol className="plan-cards" aria-label={t('scenes.under', { name })}>
           {props.children}
         </ol>
-        <button type="button" aria-label={t('scenes.addTo', { name })} onClick={props.onAdd}>
+        <button
+          type="button"
+          data-tail={group.id}
+          aria-label={t('scenes.addTo', { name })}
+          onClick={props.onAdd}
+        >
           <Icon name="plus" size={16} />
           {t('scenes.add')}
         </button>

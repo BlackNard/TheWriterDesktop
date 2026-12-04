@@ -5,7 +5,6 @@ import {
   useId,
   useRef,
   type CSSProperties,
-  type DragEvent,
   type HTMLAttributes,
   type PointerEvent,
   type ReactNode
@@ -38,13 +37,8 @@ function Detail({ card, name }: { card: ManuscriptItem; name: (typeof DETAIL_KEY
 }
 
 export interface Dragging {
-  mark: string | undefined
   lifted: boolean
   onGrab(event: PointerEvent<HTMLElement>): void
-  onStart(event: DragEvent): void
-  onOver(event: DragEvent): void
-  onDrop(event: DragEvent): void
-  onEnd(): void
 }
 
 export function PlanCard(props: {
@@ -61,6 +55,7 @@ export function PlanCard(props: {
     'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'
   >
   handle?: ReactNode
+  carried?: boolean
   actions?: ReactNode
   select?: ReactNode
   style?: CSSProperties
@@ -85,14 +80,12 @@ export function PlanCard(props: {
       className="plan-card"
       aria-label={t(`${kind}.card`, { number })}
       data-colour={card.colour}
-      data-drop={dragging?.mark}
+      data-card={dragging && card.id}
+      data-flow={dragging && card.id}
       data-lifted={dragging?.lifted || undefined}
+      data-carried={props.carried || undefined}
       style={props.style}
       onPointerDown={dragging?.onGrab}
-      onDragStart={dragging?.onStart}
-      onDragEnd={dragging?.onEnd}
-      onDragOver={dragging?.onOver}
-      onDrop={dragging?.onDrop}
       {...props.pointer}
     >
       <div className="plan-card-header">

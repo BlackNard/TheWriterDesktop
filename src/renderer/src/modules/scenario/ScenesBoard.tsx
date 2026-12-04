@@ -16,13 +16,13 @@ import { usePlanDrag } from './usePlanDrag'
 const FREE = 'free'
 const ignore = () => undefined
 
-export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
+export function ScenesBoard(props: { items: ManuscriptItem[] }) {
   const { t } = useTranslation()
   const move = useManuscriptStore((state) => state.move)
   const groupScenes = useManuscriptStore((state) => state.groupScenes)
   const ungroup = useManuscriptStore((state) => state.ungroup)
+  const { items, carried, dragging } = usePlanDrag(props.items)
   const cards = useCards('scenes', items)
-  const { dragging, ending } = usePlanDrag(items)
   const [query, setQuery] = useState('')
   const [readiness, setReadiness] = useState<SceneReadiness | ''>('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
@@ -220,13 +220,8 @@ export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
               )
             })}
           </ol>
-          {ending.active && (
-            <div
-              className="plan-drop-end"
-              data-drop={ending.marked || undefined}
-              onDragOver={ending.onOver}
-              onDrop={ending.onDrop}
-            >
+          {carried && (
+            <div className="plan-drop-end" data-end="">
               {t('scenes.dropEnd')}
             </div>
           )}

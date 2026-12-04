@@ -1,112 +1,167 @@
-import { childrenOf, dropPlace, type DropZone, type Place } from '@shared/outline'
+import { childrenOf, movedItems, type Place } from '@shared/outline'
 import type { ManuscriptItem } from '@shared/types'
-import { useRef, useState, type DragEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { createFloat, scrollerOf, scrollNearEdge, type Float } from './dragFloat'
+import { isSettling, placeUnder } from './dragTargets'
 import { isField } from './grab'
 import type { Dragging } from './PlanCard'
+import { finishReflow, useReflow } from './useReflow'
 
-const DRAG_TYPE = 'application/x-thewriter-card'
-const END = 'end'
+const SLACK = 6
 const ignore = () => undefined
 
-export interface Ending {
-  active: boolean
-  marked: boolean
-  onOver(event: DragEvent): void
-  onDrop(event: DragEvent): void
+interface Preview {
+  id: string
+  place: Place
 }
 
-export function usePlanDrag(items: ManuscriptItem[]) {
+const originOf = (items: readonly ManuscriptItem[], id: string): Place | null => {
+  const item = items.find((candidate) => candidate.id === id)
+  if (!item) return null
+  const index = childrenOf(items, item.parentId).findIndex((other) => other.id === id)
+  return { parentId: item.parentId, index }
+}
+
+const samePlace = (first: Place, second: Place): boolean =>
+  first.parentId === second.parentId && first.index === second.index
+
+const orderOf = (items: readonly ManuscriptItem[]): string =>
+  items.map((item) => `${item.id}:${item.parentId}:${item.position}`).join()
+
+export function usePlanDrag(stored: ManuscriptItem[]) {
   const move = useManuscriptStore((state) => state.move)
-  const dragged = useRef<string | null>(null)
-  const [lifted, setLifted] = useState<string | null>(null)
-  const [mark, setMark] = useState<{ id: string; zone: DropZone } | null>(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [carried, setCarried] = useState<string | null>(null)
+  const shown = preview ? movedItems(stored, preview.id, preview.place) : stored
+  const remember = useReflow(orderOf(shown))
+  const live = useRef({ stored, shown, preview, remember })
+  const cancel = useRef<(() => void) | null>(null)
 
-  function end() {
-    dragged.current = null
-    setLifted(null)
-    setMark(null)
+  useEffect(() => {
+    live.current = { stored, shown, preview, remember }
+  })
+
+  useEffect(() => () => cancel.current?.(), [])
+
+  function show(next: Preview | null) {
+    live.current.remember()
+    live.current.preview = next
+    live.current.shown = next
+      ? movedItems(live.current.stored, next.id, next.place)
+      : live.current.stored
+    setPreview(next)
   }
 
-  function found(event: DragEvent, target: ManuscriptItem) {
-    const id = dragged.current
-    const item = items.find((candidate) => candidate.id === id)
-    if (!id || !item) return null
-    const box = event.currentTarget.getBoundingClientRect()
-    const share = (event.clientY - box.top) / box.height
-    let zone: DropZone = share < 0.5 ? 'before' : 'after'
-    if (target.typeKey === 'scenegroup' && item.typeKey === 'scene') {
-      zone = share < 1 / 3 && dropPlace(items, id, target.id, 'before') ? 'before' : 'inside'
+  function start(id: string, source: HTMLElement, from: { x: number; y: number }) {
+    let float: Float | null = null
+    let scroller: Element | null = null
+    let at = from
+    let frame = 0
+    let drawn = 0
+    let waiting = false
+
+    function aim() {
+      const pointed = document.elementFromPoint(at.x, at.y)
+      if (!pointed) return
+      waiting = isSettling(pointed)
+      if (waiting) return
+      const place = placeUnder(live.current.shown, id, pointed, at.y)
+      const current = originOf(live.current.shown, id)
+      if (place && current && !samePlace(current, place)) show({ id, place })
     }
-    const place: Place | null = dropPlace(items, id, target.id, zone)
-    return place && { id, zone, place }
-  }
 
-  function last(): { id: string; place: Place } | null {
-    const id = dragged.current
-    if (!id) return null
-    const others = childrenOf(items, null).filter((item) => item.id !== id)
-    return { id, place: { parentId: null, index: others.length } }
+    function roll(now: number) {
+      const elapsed = drawn ? now - drawn : 0
+      drawn = now
+      const scrolled = scroller !== null && scrollNearEdge(scroller, at.y, elapsed)
+      if (scrolled || waiting) aim()
+      frame = requestAnimationFrame(roll)
+    }
+
+    function pointerMoved(event: PointerEvent) {
+      at = { x: event.clientX, y: event.clientY }
+      if (!float) {
+        if (Math.hypot(at.x - from.x, at.y - from.y) < SLACK) return
+        scroller = scrollerOf(source)
+        float = createFloat(source, from.x, from.y)
+        window.getSelection()?.removeAllRanges()
+        setCarried(id)
+        frame = requestAnimationFrame(roll)
+      }
+      float.follow(at.x, at.y)
+      aim()
+    }
+
+    function finish() {
+      window.removeEventListener('pointermove', pointerMoved)
+      window.removeEventListener('pointerup', dropped)
+      window.removeEventListener('pointercancel', abandoned)
+      window.removeEventListener('blur', abandoned)
+      window.removeEventListener('keydown', pressed, true)
+      window.removeEventListener('scroll', scrolled, true)
+      cancelAnimationFrame(frame)
+      float?.remove()
+      cancel.current = null
+      setCarried(null)
+    }
+
+    function dropped() {
+      const lifted = float !== null
+      if (lifted && waiting) {
+        finishReflow()
+        aim()
+      }
+      finish()
+      const next = live.current.preview
+      if (!lifted || !next) return
+      const origin = originOf(live.current.stored, next.id)
+      if (!origin || samePlace(origin, next.place)) {
+        show(null)
+        return
+      }
+      void move(next.id, next.place)
+        .catch(ignore)
+        .then(() => {
+          if (live.current.preview === next) show(null)
+        })
+    }
+
+    function abandoned() {
+      finish()
+      show(null)
+    }
+
+    function pressed(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || !float) return
+      event.preventDefault()
+      event.stopPropagation()
+      abandoned()
+    }
+
+    function scrolled() {
+      if (float) aim()
+    }
+
+    window.addEventListener('pointermove', pointerMoved)
+    window.addEventListener('pointerup', dropped)
+    window.addEventListener('pointercancel', abandoned)
+    window.addEventListener('blur', abandoned)
+    window.addEventListener('keydown', pressed, true)
+    window.addEventListener('scroll', scrolled, true)
+    cancel.current = finish
   }
 
   function dragging(target: ManuscriptItem): Dragging {
     return {
-      mark: mark?.id === target.id ? mark.zone : undefined,
-      lifted: lifted === target.id,
-      onGrab(event: PointerEvent<HTMLElement>) {
-        event.currentTarget.draggable = !isField(event.target)
-      },
-      onStart(event) {
-        if (event.target !== event.currentTarget) return
-        event.stopPropagation()
-        dragged.current = target.id
-        event.dataTransfer.effectAllowed = 'move'
-        event.dataTransfer.setData(DRAG_TYPE, target.id)
-      },
-      onOver(event) {
-        if (!dragged.current) return
-        event.stopPropagation()
-        setLifted(dragged.current)
-        const result = found(event, target)
-        if (!result) {
-          setMark(null)
-          return
-        }
-        event.preventDefault()
-        event.dataTransfer.dropEffect = 'move'
-        if (mark?.id !== target.id || mark.zone !== result.zone) {
-          setMark({ id: target.id, zone: result.zone })
-        }
-      },
-      onDrop(event) {
-        if (!dragged.current) return
-        event.stopPropagation()
-        event.preventDefault()
-        const result = found(event, target)
-        end()
-        if (result) void move(result.id, result.place).catch(ignore)
-      },
-      onEnd: end
+      lifted: preview?.id === target.id || carried === target.id,
+      onGrab(event: ReactPointerEvent<HTMLElement>) {
+        if (event.button !== 0 || isField(event.target) || cancel.current) return
+        const source = event.currentTarget.closest('li')
+        if (source) start(target.id, source, { x: event.clientX, y: event.clientY })
+      }
     }
   }
 
-  const ending: Ending = {
-    active: lifted !== null,
-    marked: mark?.id === END,
-    onOver(event) {
-      if (!dragged.current) return
-      event.preventDefault()
-      event.dataTransfer.dropEffect = 'move'
-      if (mark?.id !== END) setMark({ id: END, zone: 'after' })
-    },
-    onDrop(event) {
-      if (!dragged.current) return
-      event.preventDefault()
-      const result = last()
-      end()
-      if (result) void move(result.id, result.place).catch(ignore)
-    }
-  }
-
-  return { dragging, ending }
+  return { items: shown, carried, dragging }
 }

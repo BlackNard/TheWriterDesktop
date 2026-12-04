@@ -23,8 +23,14 @@ This replaces the scene view of issue 92 and the scene entry points on the manus
 ## Colour and dragging (issue 96)
 
 - Labels take the same five colours as cards; the colour tints the whole group.
-- A card or label can be grabbed anywhere that is not a field or button. The element becomes draggable only for such a press, so selecting text in a field still works. The free board uses pointer movement with the same rule.
-- Dropping a scene on the top third of a label places it before the label, elsewhere on the header inside it. While dragging in the scenes view a strip at the bottom moves the card to the end, outside any label.
+- A card or label can be grabbed anywhere that is not a field or button. The free board uses the same rule.
+
+## Live dragging (issue 98)
+
+- The system drag image is not used. After the pointer has travelled a few pixels, a tilted, reduced copy follows it, and the list is redrawn with the item in its prospective place, numbers included; other cards slide there unless reduced motion is asked for.
+- Nothing is saved until release. Escape, losing the window or a cancelled pointer restores the list; a failed save does too.
+- Over a card, the pointer's half decides before or after. A scene over the top third of a label's name bar goes before the label, over the rest to the top of it, over its "Add scene" button to its end. A strip at the bottom of the scenes view means the very end.
+- The list scrolls while the pointer is near its top or bottom edge.
 
 ## Data
 
