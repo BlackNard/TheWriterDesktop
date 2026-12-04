@@ -20,6 +20,12 @@ This replaces the scene view of issue 92 and the scene entry points on the manus
 - Adding a card clears the search and filter so the new card is visible. "Move to" waits for Enter when the choices are stepped through with the keyboard.
 - Scenes: numbering runs through labels and free scenes. Labels are renamed, moved as a block and removed without deleting their scenes.
 
+## Colour and dragging (issue 96)
+
+- Labels take the same five colours as cards; the colour tints the whole group.
+- A card or label can be grabbed anywhere that is not a field or button. The element becomes draggable only for such a press, so selecting text in a field still works. The free board uses pointer movement with the same rule.
+- Dropping a scene on the top third of a label places it before the label, elsewhere on the header inside it. While dragging in the scenes view a strip at the bottom moves the card to the end, outside any label.
+
 ## Data
 
 Cards stay in `items` with kind `manuscript`, so the service, store and autosave are shared. New types: `scenegroup` (a label, top level) and `event` (top level). A scene's parent is nothing or a `scenegroup`. `boardX` and `boardY` are whole numbers from 0 to 20000 in `attributes`.

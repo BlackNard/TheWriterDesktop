@@ -2,7 +2,9 @@ import type { ManuscriptItem } from '@shared/types'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
+import { useManuscriptStore } from '../../state/manuscriptStore'
 import { useSavedField } from '../manuscript/useSavedField'
+import { ColourSelect } from './ColourSelect'
 import { IconButton, type Dragging } from './PlanCard'
 
 export function LabelSection(props: {
@@ -22,6 +24,7 @@ export function LabelSection(props: {
   const { group, dragging, fresh, onFocused } = props
   const title = useSavedField(group.id, 'title', group.title)
   const input = useRef<HTMLInputElement>(null)
+  const update = useManuscriptStore((state) => state.update)
   const name = group.title
 
   useEffect(() => {
@@ -33,20 +36,18 @@ export function LabelSection(props: {
 
   return (
     <li className="plan-label">
-      <section aria-label={name}>
+      <section aria-label={name} data-colour={group.colour}>
         <header
           data-drop-target
           data-drop={dragging.mark}
+          data-lifted={dragging.lifted || undefined}
+          onPointerDown={dragging.onGrab}
+          onDragStart={dragging.onStart}
+          onDragEnd={dragging.onEnd}
           onDragOver={dragging.onOver}
           onDrop={dragging.onDrop}
         >
-          <span
-            className="drag-handle"
-            draggable
-            title={t('scenes.dragLabel', { name })}
-            onDragStart={dragging.onStart}
-            onDragEnd={dragging.onEnd}
-          >
+          <span className="drag-handle" title={t('scenes.dragLabel', { name })}>
             <Icon name="grip-vertical" size={16} />
           </span>
           <input
@@ -57,6 +58,11 @@ export function LabelSection(props: {
             aria-label={t('scenes.labelTitle')}
             maxLength={200}
             {...title}
+          />
+          <ColourSelect
+            label={t('scenes.labelColour', { name })}
+            value={group.colour}
+            onChange={(colour) => void update(group.id, { colour }).catch(() => undefined)}
           />
           <IconButton
             label={t('scenes.labelUp', { name })}

@@ -1,11 +1,13 @@
-import { COLOURS, READINESS, TEXT_LIMITS } from '@shared/manuscript'
-import type { ManuscriptItem, ManuscriptPatch, SceneColour, SceneReadiness } from '@shared/types'
+import { READINESS, TEXT_LIMITS } from '@shared/manuscript'
+import type { ManuscriptItem, ManuscriptPatch, SceneReadiness } from '@shared/types'
 import {
   useEffect,
   useId,
   useRef,
   type CSSProperties,
   type DragEvent,
+  type HTMLAttributes,
+  type PointerEvent,
   type ReactNode
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +15,7 @@ import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { useSavedField } from '../manuscript/useSavedField'
 import { CardPoints } from './CardPoints'
+import { ColourSelect } from './ColourSelect'
 import { DETAIL_KEYS } from './planNotes'
 
 const ignore = () => undefined
@@ -36,6 +39,8 @@ function Detail({ card, name }: { card: ManuscriptItem; name: (typeof DETAIL_KEY
 
 export interface Dragging {
   mark: string | undefined
+  lifted: boolean
+  onGrab(event: PointerEvent<HTMLElement>): void
   onStart(event: DragEvent): void
   onOver(event: DragEvent): void
   onDrop(event: DragEvent): void
@@ -51,6 +56,10 @@ export function PlanCard(props: {
   onFocused(): void
   onDelete(): void
   dragging?: Dragging
+  pointer?: Pick<
+    HTMLAttributes<HTMLLIElement>,
+    'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'
+  >
   handle?: ReactNode
   actions?: ReactNode
   select?: ReactNode
@@ -77,20 +86,19 @@ export function PlanCard(props: {
       aria-label={t(`${kind}.card`, { number })}
       data-colour={card.colour}
       data-drop={dragging?.mark}
+      data-lifted={dragging?.lifted || undefined}
       style={props.style}
+      onPointerDown={dragging?.onGrab}
+      onDragStart={dragging?.onStart}
+      onDragEnd={dragging?.onEnd}
       onDragOver={dragging?.onOver}
       onDrop={dragging?.onDrop}
+      {...props.pointer}
     >
       <div className="plan-card-header">
         {props.handle ??
           (dragging && (
-            <span
-              className="drag-handle"
-              draggable
-              title={t(`${kind}.drag`, { number })}
-              onDragStart={dragging.onStart}
-              onDragEnd={dragging.onEnd}
-            >
+            <span className="drag-handle" title={t(`${kind}.drag`, { number })}>
               <Icon name="grip-vertical" size={16} />
             </span>
           ))}
@@ -119,17 +127,11 @@ export function PlanCard(props: {
             ))}
           </select>
         )}
-        <select
-          aria-label={t(`${kind}.colourOf`, { number })}
+        <ColourSelect
+          label={t(`${kind}.colourOf`, { number })}
           value={card.colour}
-          onChange={(event) => change({ colour: event.target.value as SceneColour })}
-        >
-          {COLOURS.map((value) => (
-            <option key={value} value={value}>
-              {t(`plan.colours.${value}`)}
-            </option>
-          ))}
-        </select>
+          onChange={(colour) => change({ colour })}
+        />
       </div>
       <CardPoints
         card={card}
