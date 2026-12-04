@@ -1,4 +1,4 @@
-import type { Project } from '@shared/types'
+import type { Novel } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -7,24 +7,26 @@ import { ErrorBanner } from '../components/ErrorBanner'
 import { Frame } from '../components/Frame'
 import { Icon } from '../components/Icon'
 import { NewProjectDialog } from '../components/NewProjectDialog'
-import { ProjectCard } from '../components/ProjectCard'
 import { StartupWarnings } from '../components/StartupWarnings'
 import { errorKey } from '../errors'
-import { useProjectsStore } from '../state/projectsStore'
+import { useLibraryStore } from '../state/libraryStore'
+import { Dashboard } from './library/Dashboard'
+import { NovelCard } from './library/NovelCard'
 
 export function LibraryScreen() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const projects = useProjectsStore((state) => state.projects)
-  const loaded = useProjectsStore((state) => state.loaded)
-  const load = useProjectsStore((state) => state.load)
-  const remove = useProjectsStore((state) => state.remove)
+  const overview = useLibraryStore((state) => state.overview)
+  const load = useLibraryStore((state) => state.load)
+  const remove = useLibraryStore((state) => state.remove)
   const [loadFailure, setLoadFailure] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
-  const [doomed, setDoomed] = useState<Project | null>(null)
+  const [doomed, setDoomed] = useState<Novel | null>(null)
   const [refocus, setRefocus] = useState(false)
   const createButton = useRef<HTMLButtonElement>(null)
-  const empty = loaded && projects.length === 0
+  const loaded = overview !== null
+  const novels = overview?.novels ?? []
+  const empty = loaded && novels.length === 0
 
   const reload = useCallback(async () => {
     try {
@@ -67,23 +69,9 @@ export function LibraryScreen() {
         </nav>
       )}
     >
-    <div className="screen">
-      <header className="screen-header">
-        <h1>{t('library.title')}</h1>
-        <div className="toolbar">
-          {loaded && !empty && (
-            <button
-              type="button"
-              className="primary"
-              ref={createButton}
-              onClick={() => setCreating(true)}
-            >
-              <Icon name="plus" size={16} />
-              {t('library.newProject')}
-            </button>
-          )}
-        </div>
-      </header>
+    <div className="screen library">
+      <h1 className="visually-hidden">{t('library.title')}</h1>
+      {overview && <Dashboard overview={overview} />}
       <StartupWarnings />
       {loadFailure && (
         <ErrorBanner
@@ -108,17 +96,33 @@ export function LibraryScreen() {
           </button>
         </section>
       )}
-      {projects.length > 0 && (
-        <ul className="cards">
-          {projects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              onOpen={() => void navigate(`/project/${project.id}`)}
-              onDelete={() => setDoomed(project)}
-            />
-          ))}
-        </ul>
+      {overview && !empty && (
+        <section className="novels">
+          <header className="screen-header">
+            <h2>{t('library.novels')}</h2>
+            <span className="muted">{novels.length}</span>
+            <button
+              type="button"
+              className="primary"
+              ref={createButton}
+              onClick={() => setCreating(true)}
+            >
+              <Icon name="plus" size={16} />
+              {t('library.newProject')}
+            </button>
+          </header>
+          <ul className="cards">
+            {novels.map((novel) => (
+              <NovelCard
+                key={novel.id}
+                novel={novel}
+                today={overview.today}
+                onOpen={() => void navigate(`/project/${novel.id}`)}
+                onDelete={() => setDoomed(novel)}
+              />
+            ))}
+          </ul>
+        </section>
       )}
       {creating && (
         <NewProjectDialog

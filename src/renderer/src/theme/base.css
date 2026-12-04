@@ -1497,3 +1497,196 @@ body.carrying * {
 .shortcut-section + .actions {
   margin-block-start: var(--space-4);
 }
+
+.palette-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: min(22rem, 34vw);
+  padding-inline: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.palette-bar span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.palette-bar kbd {
+  margin-inline-start: auto;
+  padding-inline: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+@media (max-width: 44rem) {
+  .palette-bar span,
+  .palette-bar kbd {
+    display: none;
+  }
+
+  .palette-bar {
+    inline-size: auto;
+  }
+}
+
+.library-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-6);
+  margin-block-end: var(--space-6);
+}
+
+.library-head > div:first-child {
+  flex: 1 1 18rem;
+}
+
+.library-today {
+  flex: 0 1 22rem;
+}
+
+.library-head p {
+  margin: 0;
+}
+
+.greeting {
+  font-family: var(--font-page);
+  font-size: 1.875rem;
+  line-height: 1.2;
+}
+
+.library-today p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+
+.library progress {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.375rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--color-border);
+}
+
+.library progress::-webkit-progress-bar {
+  background: var(--color-border);
+}
+
+.library progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+
+.novels .screen-header {
+  justify-content: flex-start;
+  margin-block-end: var(--space-3);
+}
+
+.novels .screen-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.novels .screen-header .primary {
+  margin-inline-start: auto;
+}
+
+.library .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+
+.novel .card-open {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: var(--space-3);
+  text-align: start;
+}
+
+.novel-cover {
+  display: grid;
+  flex: 0 0 4rem;
+  place-items: center;
+  block-size: 5.5rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-muted);
+  font-family: var(--font-page);
+  font-size: 1.375rem;
+}
+
+.novel-cover img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.novel-names {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.novel-names strong {
+  font-family: var(--font-page);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.novel-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-small);
+}
+
+.novel-progress progress {
+  flex: 1;
+}
+
+.novel-note {
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+
+.novel-continue {
+  align-self: flex-start;
+  font-weight: 500;
+}
+
+button.novel-continue {
+  padding-inline: 0;
+  color: var(--color-accent);
+}
+
+.novel .actions {
+  margin-block-start: auto;
+}
+
+.novel.editing {
+  grid-column: 1 / -1;
+}
+
+.novel-editor-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  column-gap: var(--space-3);
+}
+
+.novel-editor input:not([type='file']),
+.novel-editor textarea {
+  inline-size: 100%;
+}

@@ -26,6 +26,7 @@ let workspace: WorkspaceService
 let settings: SettingsRepo
 let manuscript: ManuscriptService
 let connections: ConnectionsService
+let library: LibraryService
 let backups: {
   runNow: ReturnType<typeof vi.fn<() => Promise<BackupResult>>>
   list: ReturnType<typeof vi.fn<() => BackupInfo[]>>
@@ -42,6 +43,7 @@ beforeEach(async () => {
   settings = new SettingsRepo(database.db)
   manuscript = new ManuscriptService(database.db)
   connections = new ConnectionsService(database.db)
+  library = new LibraryService(database.db)
   backups = {
     runNow: vi.fn(async () => backupResult),
     list: vi.fn(() => [backupInfo]),
@@ -50,7 +52,7 @@ beforeEach(async () => {
   onInternalError = vi.fn()
   handlers = buildHandlers({
     projects,
-    library: new LibraryService(database.db),
+    library,
     workspace,
     settings,
     manuscript,
@@ -239,6 +241,7 @@ describe('buildHandlers', () => {
       settings,
       manuscript,
       connections,
+      library,
       backups,
       warnings: () => []
     })

@@ -51,12 +51,14 @@ function Controls({ actions }: { actions: ReactNode }) {
       {actions}
       <button
         type="button"
-        className="quiet"
+        className="palette-bar"
         aria-label={t('palette.title')}
         title={`${t('palette.title')} (Ctrl+K)`}
         onClick={() => show('palette')}
       >
-        <Icon name="search" size={17} />
+        <Icon name="search" size={15} />
+        <span>{t('palette.hint')}</span>
+        <kbd dir="ltr">Ctrl K</kbd>
       </button>
       <button
         type="button"

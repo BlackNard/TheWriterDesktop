@@ -9,6 +9,7 @@ import ar from '../i18n/ar.json'
 import en from '../i18n/en.json'
 import { resetSaves } from '../state/autosave'
 import { useCommands } from '../state/commandStore'
+import { useLibraryStore } from '../state/libraryStore'
 import { useManuscriptStore } from '../state/manuscriptStore'
 import { useProjectsStore } from '../state/projectsStore'
 import { useSettingsStore } from '../state/settingsStore'
@@ -34,6 +35,7 @@ afterEach(() => {
   useCommands.getState().close()
   useManuscriptStore.getState().reset()
   useProjectsStore.setState({ projects: [], loaded: false })
+  useLibraryStore.setState({ overview: null })
   useWorkspaceStore.getState().reset()
   useToasts.getState().clear()
   applyLanguage('en')

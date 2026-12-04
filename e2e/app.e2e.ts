@@ -203,7 +203,7 @@ test('creates, customizes and keeps projects without touching the network', asyn
   const { page } = first
 
   await test.step('the library starts empty', async () => {
-    await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No novels yet' })).toBeVisible()
   })
 
   await test.step('the shipped fonts load without the network', async () => {
@@ -229,7 +229,7 @@ test('creates, customizes and keeps projects without touching the network', asyn
   })
 
   await test.step('a novel opens with every section', async () => {
-    await createProject(page, 'Create your first project', /^Novel/, NOVEL_TITLE)
+    await createProject(page, 'Create your first novel', /^Novel/, NOVEL_TITLE)
     await openMenu(page)
     await expect(sidebarLinks(page)).toHaveCount(4)
     await closeMenu(page)
@@ -237,7 +237,7 @@ test('creates, customizes and keeps projects without touching the network', asyn
   })
 
   await test.step('a blank project opens with the essentials', async () => {
-    await createProject(page, 'New project', /^Blank/, BLANK_TITLE)
+    await createProject(page, 'New novel', /^Blank/, BLANK_TITLE)
     await openMenu(page)
     await expect(sidebarLinks(page)).toHaveCount(2)
     await closeMenu(page)
@@ -354,7 +354,7 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
   const { page } = first
 
   await test.step('chapters are created', async () => {
-    await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
     await page.getByRole('button', { name: 'New chapter' }).click()
     await expect(row(page, 'Chapter 1')).toBeVisible()
     await page.getByRole('button', { name: 'New chapter' }).click()
@@ -520,7 +520,7 @@ test('writes chapters and never loses text', async () => {
   const { page } = first
 
   await test.step('a chapter is written and counted', async () => {
-    await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
     await page.getByRole('button', { name: 'New chapter' }).click()
     await page.getByRole('button', { name: 'New chapter' }).click()
     await page.getByRole('link', { name: 'Write Chapter 1' }).click()
@@ -559,7 +559,7 @@ test('writes chapters and never loses text', async () => {
   await test.step('text is saved on the way to another project', async () => {
     await page.getByRole('link', { name: 'Library', exact: true }).click()
     await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 2')).toContain('هادئا')
-    await createProject(page, 'New project', /^Blank/, BLANK_TITLE)
+    await createProject(page, 'New novel', /^Blank/, BLANK_TITLE)
     await page.getByRole('link', { name: 'Library', exact: true }).click()
     await page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
     await page.getByRole('link', { name: 'Write Chapter 1' }).click()
@@ -594,7 +594,7 @@ test('finds, replaces and keeps the writer in view in both directions', async ()
   const { page } = session
 
   await test.step('a long chapter is prepared', async () => {
-    await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
     await page.getByRole('button', { name: 'New chapter' }).click()
     await page.getByRole('link', { name: 'Write Chapter 1' }).click()
     await textBox(page, 'Chapter 1').click()
@@ -674,7 +674,7 @@ test('reads the whole book and turns free writing into a chapter', async () => {
   const { page } = session
 
   await test.step('two chapters are written', async () => {
-    await createProject(page, 'Create your first project', /^Blank/, STORY_TITLE)
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
     await page.getByRole('button', { name: 'New chapter' }).click()
     await page.getByRole('button', { name: 'New chapter' }).click()
     await page.getByRole('link', { name: 'Write Chapter 1' }).click()
@@ -792,7 +792,7 @@ test('finds and runs everything from the keyboard in both languages', async () =
   }
 
   await test.step('pages, settings and the library have keys', async () => {
-    await createProject(page, 'Create your first project', /^Novel/, STORY_TITLE)
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
     await expect(heading('Manuscript')).toBeVisible()
     await page.keyboard.press('Control+Digit3')
     await expect(heading('Scenario')).toBeVisible()
@@ -894,7 +894,7 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
   const card = (name: string) => page.getByRole('listitem', { name, exact: true })
 
   await test.step('event cards form a numbered timeline', async () => {
-    await createProject(page, 'Create your first project', /^Novel/, STORY_TITLE)
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
     await openScenario(page)
     for (const [index, title] of ['The storm', 'The letter', 'The boat'].entries()) {
       await page.getByRole('button', { name: 'Add event' }).click()
@@ -1103,6 +1103,115 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
   await verifyAndClose(second)
 })
 
+test('keeps a library of novels with details, covers and a writing streak', async () => {
+  const first = await launch()
+  const { page } = first
+  const novelCard = (target: Page) => target.getByRole('listitem').filter({ hasText: STORY_TITLE })
+
+  await test.step('a new novel starts empty and its first chapter is one click away', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await expect(page.getByText('Words today: 0')).toBeVisible()
+    await expect(novelCard(page)).toContainText('Not started')
+    await page.getByRole('button', { name: 'Write the first chapter' }).click()
+    await expect(textBox(page, 'Chapter 1')).toBeFocused()
+    await page.keyboard.type('The tide came in before dawn')
+    await expect(page.getByText('Words: 6')).toBeVisible()
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await expect(page.getByText('Words today: 6')).toBeVisible()
+    await expect(page.getByText('Streak in days: 1, best 1')).toBeVisible()
+    await expect(novelCard(page)).toContainText('Edited today')
+  })
+
+  await test.step('details and a cover are edited in place', async () => {
+    await page.getByRole('button', { name: `Edit ${STORY_TITLE}` }).click()
+    await page.getByRole('textbox', { name: 'Genre' }).fill('Literary fiction')
+    await page.getByRole('textbox', { name: 'Time period' }).fill('1880s')
+    await page.getByRole('textbox', { name: 'Target words' }).fill('80000')
+    await page.getByLabel('Deadline').fill('2099-03-15')
+    const picture = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 600
+      canvas.height = 900
+      const brush = canvas.getContext('2d')!
+      brush.fillStyle = '#33506b'
+      brush.fillRect(0, 0, 600, 900)
+      brush.fillStyle = '#e8dcc2'
+      brush.fillRect(80, 120, 440, 160)
+      return canvas.toDataURL('image/png').split(',')[1]
+    })
+    await page.getByLabel('Cover picture').setInputFiles({
+      name: 'cover.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(picture, 'base64')
+    })
+    await expect(page.getByRole('button', { name: 'Remove picture' })).toBeVisible()
+    await shot(page, 'library-editing')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('button', { name: `Edit ${STORY_TITLE}` })).toBeFocused()
+    await expect(novelCard(page)).toContainText('Literary fiction, 1880s')
+    await expect(novelCard(page)).toContainText('6 of 80,000 words')
+    await expect(novelCard(page)).toContainText(/Draft due March 15, 2099: \d+ words a day/)
+    const cover = novelCard(page).locator('img')
+    await expect
+      .poll(() => cover.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight]))
+      .toEqual([480, 720])
+    expect(await cover.getAttribute('src')).toMatch(/^data:image\/jpeg;base64,/)
+    await shot(page, 'library')
+  })
+
+  await test.step('a file that is not a picture is refused', async () => {
+    await page.getByRole('button', { name: `Edit ${STORY_TITLE}` }).click()
+    await page.getByLabel('Cover picture').setInputFiles({
+      name: 'cover.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('not a picture')
+    })
+    await expect(page.getByRole('alert')).toHaveText(
+      'Choose a PNG or JPEG picture of at most 10 MB.'
+    )
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: `Edit ${STORY_TITLE}` }).focus()
+    await expect(novelCard(page).locator('img')).toHaveCount(1)
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('everything is kept and writing continues where it stopped', async () => {
+    const again = second.page
+    await expect(novelCard(again)).toContainText('Literary fiction, 1880s')
+    await expect(again.getByText('Words today: 6')).toBeVisible()
+    await expect(novelCard(again).locator('img')).toHaveCount(1)
+    await again.getByRole('link', { name: 'Continue: 1. Chapter 1' }).click()
+    await expect(textBox(again, 'Chapter 1')).toBeFocused()
+    await expect(textBox(again, 'Chapter 1')).toContainText('before dawn')
+    await again.getByRole('link', { name: 'Library', exact: true }).click()
+  })
+
+  await test.step('the library reads right to left in the dark', async () => {
+    const again = second.page
+    await again.keyboard.press('Control+KeyK')
+    await again.keyboard.type('Switch between light and dark')
+    await again.keyboard.press('Enter')
+    await again.keyboard.press('Control+KeyK')
+    await again.keyboard.type('Switch language')
+    await again.keyboard.press('Enter')
+    await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(again.getByRole('heading', { name: 'رواياتك' })).toBeVisible()
+    await shot(again, 'library-arabic-dark')
+    await again.setViewportSize({ width: 700, height: 800 })
+    expect(
+      await again.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+      )
+    ).toBe(true)
+    await shot(again, 'library-narrow')
+  })
+
+  await verifyAndClose(second)
+})
+
 test('moves the scene cards of an older library into the scenario page', async () => {
   mkdirSync(userData, { recursive: true })
   const database = new DatabaseSync(join(userData, 'library.db'))
@@ -1111,6 +1220,8 @@ test('moves the scene cards of an older library into the scenario page', async (
   const session = await launch()
   const { page } = session
 
+  await expect(page.getByText('Words today: 0')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continue: 1. Arrival' })).toBeVisible()
   await page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
   await expect(row(page, 'Arrival')).toBeVisible()
   await openScenario(page)
@@ -1132,3 +1243,22 @@ async function shot(page: Page, name: string) {
     await page.screenshot({ path: join(process.env.SHOTS_DIR, `${name}.png`) })
   }
 }
+
+test('upgrades a library from before the dashboard with nothing lost', async () => {
+  mkdirSync(userData, { recursive: true })
+  const database = new DatabaseSync(join(userData, 'library.db'))
+  database.exec(readFileSync(join(ROOT, 'src/main/db/fixtures/schema-4.sql'), 'utf8'))
+  database.close()
+  const session = await launch()
+  const { page } = session
+
+  const upgraded = page.getByRole('listitem').filter({ hasText: STORY_TITLE })
+  await expect(upgraded).toContainText('Words: 4')
+  await page.getByRole('link', { name: 'Continue: 1. Arrival' }).click()
+  await expect(textBox(page, 'Arrival')).toContainText('The quiet harbour')
+  expect(
+    readdirSync(join(userData, 'backups')).filter((name) => name.startsWith('premigrate'))
+  ).toHaveLength(1)
+
+  await verifyAndClose(session)
+})
