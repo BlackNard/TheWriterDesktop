@@ -198,3 +198,11 @@ export interface ItemLink {
   kind: LinkKind
   label: string
 }
+
+export interface Idea {
+  id: string
+  projectId: string | null
+  text: string
+  createdAt: string
+  updatedAt: string
+}

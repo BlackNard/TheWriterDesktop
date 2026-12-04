@@ -3,6 +3,7 @@ import type { AppSettings, BackupInfo, BackupResult } from '@shared/types'
 import { isRecord, ValidationError } from '@shared/validation'
 import type { SettingsRepo } from '../repos/settingsRepo'
 import type { ConnectionsService } from '../services/connectionsService'
+import type { IdeasService } from '../services/ideasService'
 import type { LibraryService } from '../services/libraryService'
 import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
@@ -14,6 +15,7 @@ export type IpcHandler = (...args: unknown[]) => Promise<IpcResult<unknown>>
 export interface HandlerDeps {
   projects: ProjectService
   library: LibraryService
+  ideas: IdeasService
   workspace: WorkspaceService
   settings: SettingsRepo
   manuscript: ManuscriptService
@@ -71,6 +73,7 @@ function handling(report: Report) {
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
     deps
+  const { ideas } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -91,6 +94,8 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     }),
     [CHANNELS.projectsRename]: handler((id, title) => projects.rename(projectId(id), title)),
     [CHANNELS.projectsDelete]: handler((id) => projects.delete(projectId(id))),
+    [CHANNELS.ideasList]: handler(() => ideas.list()),
+    [CHANNELS.ideasKeep]: handler((id, project, text) => ideas.keep(id, project, text)),
     [CHANNELS.libraryOverview]: handler(() => library.overview()),
     [CHANNELS.libraryUpdate]: handler((id, patch) => library.update(projectId(id), patch)),
     [CHANNELS.librarySetCover]: handler((id, bytes) => library.setCover(projectId(id), bytes)),

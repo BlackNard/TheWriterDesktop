@@ -77,8 +77,8 @@ describe('Frame header', () => {
   })
 
   it('offers extra actions beside the language and theme buttons', () => {
-    show(<Frame crumbs={[]} menu={() => null} actions={<button type="button">Idea</button>}>x</Frame>)
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Idea' })).toBeVisible()
+    show(<Frame crumbs={[]} menu={() => null} actions={<button type="button">Extra</button>}>x</Frame>)
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Extra' })).toBeVisible()
   })
 })
 

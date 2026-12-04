@@ -2,6 +2,7 @@ import type { LibraryOverview, Novel, NovelPatch } from '@shared/types'
 import { create } from 'zustand'
 import { getApi } from '../api'
 import { trackSave } from './flush'
+import { useIdeasStore } from './ideasStore'
 import { useProjectsStore } from './projectsStore'
 
 interface LibraryState {
@@ -33,6 +34,9 @@ export const useLibraryStore = create<LibraryState>()((set, get) => {
     },
     async remove(id) {
       await useProjectsStore.getState().remove(id)
+      useIdeasStore.setState(({ ideas }) => ({
+        ideas: ideas && ideas.filter((idea) => idea.projectId !== id)
+      }))
       const { overview } = get()
       if (!overview) return
       set({ overview: { ...overview, novels: overview.novels.filter((entry) => entry.id !== id) } })

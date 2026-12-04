@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
 import { SettingsRepo } from '../repos/settingsRepo'
 import { ConnectionsService } from '../services/connectionsService'
+import { IdeasService } from '../services/ideasService'
 import { LibraryService } from '../services/libraryService'
 import { ManuscriptService } from '../services/manuscriptService'
 import { ProjectService } from '../services/projectService'
@@ -27,6 +28,7 @@ let settings: SettingsRepo
 let manuscript: ManuscriptService
 let connections: ConnectionsService
 let library: LibraryService
+let ideas: IdeasService
 let backups: {
   runNow: ReturnType<typeof vi.fn<() => Promise<BackupResult>>>
   list: ReturnType<typeof vi.fn<() => BackupInfo[]>>
@@ -44,6 +46,7 @@ beforeEach(async () => {
   manuscript = new ManuscriptService(database.db)
   connections = new ConnectionsService(database.db)
   library = new LibraryService(database.db)
+  ideas = new IdeasService(database.db)
   backups = {
     runNow: vi.fn(async () => backupResult),
     list: vi.fn(() => [backupInfo]),
@@ -53,6 +56,7 @@ beforeEach(async () => {
   handlers = buildHandlers({
     projects,
     library,
+    ideas,
     workspace,
     settings,
     manuscript,
@@ -242,6 +246,7 @@ describe('buildHandlers', () => {
       manuscript,
       connections,
       library,
+      ideas,
       backups,
       warnings: () => []
     })

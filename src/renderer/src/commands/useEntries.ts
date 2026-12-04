@@ -76,6 +76,7 @@ export function useEntries(): { entries: Entry[]; failed: boolean } {
   entries.push(
     action('library', t('palette.goLibrary'), () => go('/')),
     action('newProject', t('library.newProject'), () => show('newProject')),
+    action('capture', t('capture.title'), () => show('capture')),
     action('settings', t('palette.goSettings'), () => go('/settings')),
     action('theme', t('frame.theme'), switchTheme),
     action('language', t('palette.language'), switchLanguage),

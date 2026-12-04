@@ -5,6 +5,7 @@ import type {
   BlueprintId,
   ItemLink,
   LayoutTemplate,
+  Idea,
   LibraryOverview,
   ManuscriptDocument,
   ManuscriptItem,
@@ -55,6 +56,8 @@ export const CHANNELS = {
   librarySetWriter: 'library:setWriter',
   libraryWriter: 'library:writer',
   librarySetPhoto: 'library:setPhoto',
+  ideasList: 'ideas:list',
+  ideasKeep: 'ideas:keep',
   workspaceGet: 'workspace:get',
   workspaceSave: 'workspace:save',
   workspaceEnableModule: 'workspace:enableModule',
@@ -103,6 +106,10 @@ export interface WriterApi {
     create(input: { title: string; blueprintId: BlueprintId }): Promise<Project>
     rename(id: string, title: string): Promise<Project>
     delete(id: string): Promise<void>
+  }
+  ideas: {
+    list(): Promise<Idea[]>
+    keep(id: string, projectId: string | null, text: string): Promise<Idea | null>
   }
   library: {
     overview(): Promise<LibraryOverview>
@@ -182,7 +189,7 @@ function unwrapping<A extends unknown[], R>(
 }
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
-  const { projects, library, workspace, settings, backups, startup, manuscript, connections } =
+  const { projects, ideas, library, workspace, settings, backups, startup, manuscript, connections } =
     bridge
   return {
     projects: {
@@ -191,6 +198,10 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       create: unwrapping(projects.create),
       rename: unwrapping(projects.rename),
       delete: unwrapping(projects.delete)
+    },
+    ideas: {
+      list: unwrapping(ideas.list),
+      keep: unwrapping(ideas.keep)
     },
     library: {
       overview: unwrapping(library.overview),
