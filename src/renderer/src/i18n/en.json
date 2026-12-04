@@ -60,7 +60,8 @@
     "chooseCover": "Cover picture",
     "removeCover": "Remove picture",
     "coverProblem": "Choose a PNG or JPEG picture of at most 10 MB.",
-    "targetProblem": "Enter a whole number of words, or leave it empty."
+    "targetProblem": "Enter a whole number of words, or leave it empty.",
+    "coverRemoved": "The picture will be removed when you save."
   },
   "newProject": {
     "heading": "What are you creating?",

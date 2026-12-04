@@ -1,15 +1,15 @@
 import { nativeImage } from 'electron'
-import type { PrepareImage } from './services/pictures'
+import { fitWithin, type PrepareImage } from './services/pictures'
 
-const COVER_WIDTH = 480
+const COVER = { width: 480, height: 960 }
 const QUALITY = 85
 
 export const shrinkPicture: PrepareImage = (bytes) => {
   const picture = nativeImage.createFromBuffer(Buffer.from(bytes))
   if (picture.isEmpty()) return null
+  const size = picture.getSize()
+  const target = fitWithin(size, COVER)
   const fitted =
-    picture.getSize().width > COVER_WIDTH
-      ? picture.resize({ width: COVER_WIDTH, quality: 'best' })
-      : picture
+    target.width < size.width ? picture.resize({ ...target, quality: 'best' }) : picture
   return new Uint8Array(fitted.toJPEG(QUALITY))
 }

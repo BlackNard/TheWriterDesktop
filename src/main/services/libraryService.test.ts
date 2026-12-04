@@ -5,9 +5,10 @@ import { NotFoundError } from './errors'
 import { LibraryService } from './libraryService'
 import { ManuscriptService } from './manuscriptService'
 import { ProjectService } from './projectService'
+import { jpegOf, pngOf } from './testPictures'
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 4, 5, 6])
+const PNG = pngOf(6, 9)
+const JPEG = jpegOf(6, 9)
 
 let db: Db
 let dispose: () => void

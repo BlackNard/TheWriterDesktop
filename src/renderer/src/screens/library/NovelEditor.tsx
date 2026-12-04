@@ -1,6 +1,6 @@
 import { NOVEL_LIMITS } from '@shared/novel'
 import type { Novel } from '@shared/types'
-import { useId, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { checkTitle } from '../../components/checkTitle'
 import { useSingleFlight } from '../../components/useSingleFlight'
@@ -8,34 +8,34 @@ import { errorKey } from '../../errors'
 import { useLibraryStore } from '../../state/libraryStore'
 import { wholeNumber } from './format'
 
-function Cover({ novel }: { novel: Novel }) {
-  const { t } = useTranslation()
-  const setCover = useLibraryStore((state) => state.setCover)
-  const [problem, setProblem] = useState<string | null>(null)
-  const request = useSingleFlight()
-  const id = useId()
+type CoverDraft = File | null | undefined
 
-  function send(read: () => Promise<Uint8Array | null>) {
-    setProblem(null)
-    void request.run(async () => {
-      try {
-        await setCover(novel.id, await read())
-      } catch (error) {
-        const key = errorKey(error)
-        setProblem(key === 'error.validation' ? 'library.coverProblem' : key)
-      }
-    })
-  }
+function Cover(props: {
+  novel: Novel
+  draft: CoverDraft
+  busy: boolean
+  onDraft(draft: CoverDraft): void
+  onProblem(problem: string | null): void
+}) {
+  const { t } = useTranslation()
+  const input = useRef<HTMLInputElement>(null)
+  const id = useId()
+  const { draft } = props
+  const removable = draft ? true : draft === undefined && props.novel.cover !== null
 
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    if (file.size > NOVEL_LIMITS.coverBytes) {
-      setProblem('library.coverProblem')
-      return
-    }
-    send(async () => new Uint8Array(await file.arrayBuffer()))
+    const tooBig = file !== undefined && file.size > NOVEL_LIMITS.coverBytes
+    if (tooBig) event.target.value = ''
+    props.onProblem(tooBig ? 'library.coverProblem' : null)
+    props.onDraft(tooBig ? undefined : file)
+  }
+
+  function remove() {
+    input.current!.value = ''
+    input.current!.focus()
+    props.onProblem(null)
+    props.onDraft(draft ? undefined : null)
   }
 
   return (
@@ -43,21 +43,18 @@ function Cover({ novel }: { novel: Novel }) {
       <label htmlFor={id}>{t('library.chooseCover')}</label>
       <input
         id={id}
+        ref={input}
         type="file"
         accept="image/png,image/jpeg"
-        disabled={request.busy}
+        disabled={props.busy}
         onChange={choose}
       />
-      {novel.cover && (
-        <button type="button" disabled={request.busy} onClick={() => send(async () => null)}>
+      {removable && (
+        <button type="button" disabled={props.busy} onClick={remove}>
           {t('library.removeCover')}
         </button>
       )}
-      {problem && (
-        <p className="error" role="alert">
-          {t(problem)}
-        </p>
-      )}
+      {draft === null && <p className="muted">{t('library.coverRemoved')}</p>}
     </div>
   )
 }
@@ -65,6 +62,8 @@ function Cover({ novel }: { novel: Novel }) {
 export function NovelEditor({ novel, onDone }: { novel: Novel; onDone(): void }) {
   const { t } = useTranslation()
   const update = useLibraryStore((state) => state.update)
+  const setCover = useLibraryStore((state) => state.setCover)
+  const [cover, setDraft] = useState<CoverDraft>(undefined)
   const [form, setForm] = useState({
     title: novel.title,
     genre: novel.genre,
@@ -107,6 +106,15 @@ export function NovelEditor({ novel, onDone }: { novel: Novel; onDone(): void })
     setProblem(null)
     const { genre, period, deadline, summary } = form
     void request.run(async () => {
+      if (cover !== undefined) {
+        try {
+          await setCover(novel.id, cover && new Uint8Array(await cover.arrayBuffer()))
+        } catch (error) {
+          if (errorKey(error) !== 'error.validation') throw error
+          setProblem('library.coverProblem')
+          return
+        }
+      }
       await update(novel.id, { title: title.title, genre, period, targetWords, deadline, summary })
       onDone()
     })
@@ -152,7 +160,13 @@ export function NovelEditor({ novel, onDone }: { novel: Novel; onDone(): void })
         {label('summary', 'summary')}
         <textarea rows={3} dir="auto" maxLength={NOVEL_LIMITS.summary} {...bind('summary')} />
       </div>
-      <Cover novel={novel} />
+      <Cover
+        novel={novel}
+        draft={cover}
+        busy={request.busy}
+        onDraft={setDraft}
+        onProblem={setProblem}
+      />
       {message && (
         <p className="error" role="alert">
           {t(message)}

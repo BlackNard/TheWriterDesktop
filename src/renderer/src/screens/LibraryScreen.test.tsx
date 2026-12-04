@@ -341,6 +341,23 @@ describe('the dashboard', () => {
     expect((await api.manuscript.list('a')).map((item) => item.title)).toEqual(['Chapter 1'])
   })
 
+  it('hands the new chapter to a manuscript that was already open', async () => {
+    const user = open([novel])
+    await useManuscriptStore.getState().load('a')
+    await user.click(await screen.findByRole('button', { name: lib.first }))
+    await waitFor(() => expect(currentPath()).toMatch(/^\/project\/a\/manuscript\/.+/))
+    expect(useManuscriptStore.getState().items).toHaveLength(1)
+  })
+
+  it('opens the chapter that exists when its picture of the novel is old', async () => {
+    const user = open([novel])
+    const first = await screen.findByRole('button', { name: lib.first })
+    const made = await api.manuscript.create('a', { typeKey: 'chapter', parentId: null, title: 'Dawn' })
+    await user.click(first)
+    await waitFor(() => expect(currentPath()).toBe(`/project/a/manuscript/${made.id}`))
+    expect(await api.manuscript.list('a')).toHaveLength(1)
+  })
+
   it('reads its numbers in Arabic', async () => {
     applyLanguage('ar')
     open([novel])
@@ -422,25 +439,56 @@ describe('editing a novel', () => {
     expect(box(lib.titleLabel)).toHaveValue('The Long Road')
   })
 
-  it('chooses and removes a cover picture', async () => {
+  const picture = () => new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' })
+  const covered = (fake: ReturnType<typeof fakeApi>) =>
+    fake.library.describe('a', { cover: 'data:image/png;base64,AA==' })
+
+  it('keeps a chosen cover only when saved', async () => {
     const user = await startEdit()
-    const file = new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' })
-    await user.upload(screen.getByLabelText(lib.chooseCover), file)
-    await waitFor(() => expect(api.library.setCover).toHaveBeenCalledWith('a', new Uint8Array([1, 2, 3])))
-    await user.click(await screen.findByRole('button', { name: lib.removeCover }))
-    expect(api.library.setCover).toHaveBeenLastCalledWith('a', null)
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: lib.removeCover })).not.toBeInTheDocument()
-    )
+    await user.upload(screen.getByLabelText(lib.chooseCover), picture())
+    expect(api.library.setCover).not.toHaveBeenCalled()
+    await user.click(button(en.common.save))
+    await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument())
+    expect(api.library.setCover).toHaveBeenCalledWith('a', new Uint8Array([1, 2, 3]))
   })
 
-  it('explains a picture that cannot be used', async () => {
+  it('removes a cover only when saved', async () => {
+    const user = await startEdit(covered)
+    await user.click(button(lib.removeCover))
+    expect(screen.getByLabelText(lib.chooseCover)).toHaveFocus()
+    expect(screen.getByText(lib.coverRemoved)).toBeVisible()
+    expect(api.library.setCover).not.toHaveBeenCalled()
+    await user.click(button(en.common.save))
+    await waitFor(() => expect(api.library.setCover).toHaveBeenCalledWith('a', null))
+  })
+
+  it.each(['remove', 'choose'])('leaves the cover alone when cancelled after %s', async (step) => {
+    const user = await startEdit(covered)
+    if (step === 'remove') await user.click(button(lib.removeCover))
+    else await user.upload(screen.getByLabelText(lib.chooseCover), picture())
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(api.library.setCover).not.toHaveBeenCalled()
+  })
+
+  it('forgets a picture chosen by mistake', async () => {
+    const user = await startEdit()
+    await user.upload(screen.getByLabelText(lib.chooseCover), picture())
+    await user.click(button(lib.removeCover))
+    await user.click(button(en.common.save))
+    await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument())
+    expect(api.library.setCover).not.toHaveBeenCalled()
+  })
+
+  it('explains a picture that cannot be used and saves nothing else', async () => {
     const user = await startEdit((fake) => {
       fake.library.setCover.mockRejectedValue(new WriterError('validation', 'bad bytes'))
     })
-    const file = new File(['x'], 'cover.png', { type: 'image/png' })
-    await user.upload(screen.getByLabelText(lib.chooseCover), file)
+    await user.upload(screen.getByLabelText(lib.chooseCover), picture())
+    await user.click(button(en.common.save))
     expect(await screen.findByRole('alert')).toHaveTextContent(lib.coverProblem)
+    expect(api.library.update).not.toHaveBeenCalled()
+    expect(box(lib.titleLabel)).toBeInTheDocument()
   })
 })
 

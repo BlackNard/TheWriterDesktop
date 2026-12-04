@@ -1146,6 +1146,7 @@ test('keeps a library of novels with details, covers and a writing streak', asyn
       buffer: Buffer.from(picture, 'base64')
     })
     await expect(page.getByRole('button', { name: 'Remove picture' })).toBeVisible()
+    await expect(novelCard(page).locator('img')).toHaveCount(0)
     await shot(page, 'library-editing')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('button', { name: `Edit ${STORY_TITLE}` })).toBeFocused()
@@ -1167,11 +1168,13 @@ test('keeps a library of novels with details, covers and a writing streak', asyn
       mimeType: 'image/png',
       buffer: Buffer.from('not a picture')
     })
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('alert')).toHaveText(
       'Choose a PNG or JPEG picture of at most 10 MB.'
     )
+    await page.getByRole('button', { name: 'Remove picture' }).click()
+    await page.getByRole('button', { name: 'Remove picture' }).click()
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: `Edit ${STORY_TITLE}` }).focus()
     await expect(novelCard(page).locator('img')).toHaveCount(1)
   })
 

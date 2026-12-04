@@ -1,10 +1,13 @@
+import { chaptersOf } from '@shared/outline'
 import type { Novel } from '@shared/types'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
+import { getApi } from '../../api'
 import type { Arrival } from '../../commands/arrival'
 import { Icon } from '../../components/Icon'
 import { useSingleFlight } from '../../components/useSingleFlight'
+import { trackSave } from '../../state/flush'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { count, note } from './format'
 import { NovelEditor } from './NovelEditor'
@@ -27,12 +30,14 @@ function Continue({ novel }: { novel: Novel }) {
   }
 
   async function writeFirst() {
-    await useManuscriptStore.getState().load(novel.id)
+    const { manuscript } = getApi()
+    const existing = chaptersOf(await manuscript.list(novel.id))[0]
     const title = t('manuscript.defaultTitle.chapter', { number: 1 })
-    const id = await useManuscriptStore
-      .getState()
-      .create({ typeKey: 'chapter', parentId: null, title })
-    void navigate(`${base}/${id}`, { state: WRITE })
+    const chapter =
+      existing ??
+      (await trackSave(manuscript.create(novel.id, { typeKey: 'chapter', parentId: null, title })))
+    await useManuscriptStore.getState().load(novel.id)
+    void navigate(`${base}/${chapter.id}`, { state: WRITE })
   }
 
   return (
