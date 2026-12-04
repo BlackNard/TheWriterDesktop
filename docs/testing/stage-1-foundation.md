@@ -1,11 +1,22 @@
 # Test stage 1: foundation
 
-About 20 minutes. New since preview 7: the Library, Settings and idea capture (steps 1 to 10).
+About 25 minutes. New since your last stage test: the writing desk design (steps A to F). If you had not finished steps 1 to 16, they still apply.
 
 ## Before you start
 - Close every other copy of TheWriter.
 - Run `TheWriter.exe` from this folder. Do not install anything.
-- Test builds share one library in `%APPDATA%\TheWriter`. **This build upgrades your test library.** A copy is saved first, but earlier test builds will no longer open the library.
+- Test builds share one library in `%APPDATA%\TheWriter`. If you ran the last stage build, nothing is upgraded this time. Coming from an older build, **the library is upgraded**: a copy is saved first, and older builds will no longer open it.
+
+## The writing desk
+
+| # | Do this | Expected | Pass? |
+|---|---------|----------|-------|
+| A | Open the app. | The window opens maximized. Restoring and maximizing it again works. | |
+| B | Judge the Library on your screen. | It fills the window, text is comfortable to read and nothing feels shrunk or stretched. | |
+| C | Read the **Continue writing** panel, then choose **Continue writing**. | It shows the novel you edited last and the end of its text. You land where you can type at once. | |
+| D | On the writing page, click low down in the empty part of the page. | The page fills the window height and the cursor goes into your text. | |
+| E | Make the window narrow, then wide again. Switch to Arabic and dark. | The ideas column moves under your novels when narrow. Nothing overlaps or scrolls sideways, and Arabic is mirrored. | |
+| F | Open **Menu**, **Scenario**, switch to the free board and drag some cards. Look at **Settings** and **Ideas** too. | Cards follow the mouse and do not cover each other by default. Pages use the width well. Cards you placed earlier keep their arrangement. | |
 
 ## Steps
 
