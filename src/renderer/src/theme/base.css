@@ -1148,6 +1148,32 @@ input[type='search'] {
   background: var(--color-surface);
 }
 
+.plan-card,
+.plan-label header {
+  cursor: grab;
+}
+
+.plan-card[data-lifted],
+.plan-label header[data-lifted] {
+  opacity: 0.5;
+}
+
+.plan-drop-end {
+  position: sticky;
+  inset-block-end: var(--space-3);
+  align-self: stretch;
+  max-inline-size: 56rem;
+  padding: var(--space-4);
+  border: 2px dashed var(--color-accent);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.plan-drop-end[data-drop] {
+  background: var(--accent-soft);
+}
+
 .plan-card[data-drop='before'] {
   box-shadow: 0 -3px 0 var(--color-accent);
 }
@@ -1311,7 +1337,11 @@ input[type='search'] {
 
 .board-handle {
   cursor: grab;
+}
+
+.events-board .plan-card {
   touch-action: none;
+  user-select: none;
 }
 
 .plan-results button {
@@ -1351,6 +1381,18 @@ input[type='search'] {
     [data-colour='violet']
   ) {
   border-inline-start: 4px solid var(--card-mark);
+}
+
+.plan-label > section:is(
+    [data-colour='red'],
+    [data-colour='amber'],
+    [data-colour='green'],
+    [data-colour='blue'],
+    [data-colour='violet']
+  ) {
+  border: 2px solid var(--card-mark);
+  border-inline-start-width: 8px;
+  background: color-mix(in srgb, var(--card-mark) 14%, var(--raised));
 }
 
 @media (max-width: 60rem) {

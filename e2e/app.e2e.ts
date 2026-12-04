@@ -799,7 +799,7 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
       await page.getByRole('textbox', { name: `Title of event ${index + 1}` }).fill(title)
     }
     await page.getByRole('combobox', { name: 'Colour of event 1' }).selectOption('blue')
-    await page.getByTitle('Drag event 2').dragTo(card('Event 1'), {
+    await card('Event 2').getByText('Event 2', { exact: true }).dragTo(card('Event 1'), {
       targetPosition: { x: 200, y: 8 }
     })
     await expect
@@ -812,7 +812,7 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
     await page.getByRole('radio', { name: 'Free board' }).check({ force: true })
     await expect.poll(() => savedSpot(page, STORY_TITLE, 'The letter')).toEqual([0, 0])
     const handle = page.getByRole('button', { name: /^Move event 1 on the board/ })
-    const box = (await handle.boundingBox())!
+    const box = (await card('Event 1').getByText('Event 1', { exact: true }).boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 300, { steps: 8 })
@@ -868,9 +868,42 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
     await page.keyboard.press('Control+A')
     await page.keyboard.type('Ending')
     await expect(page.getByRole('region', { name: 'Ending' })).toBeVisible()
-    await page
-      .getByTitle('Drag scene 3')
-      .dragTo(page.getByRole('region', { name: 'Ending' }).locator('[data-drop-target]'))
+    const number = card('Scene 3').getByText('Scene 3', { exact: true })
+    const intoEnding = page.getByRole('region', { name: 'Ending' }).locator('[data-drop-target]')
+    await number.dragTo(intoEnding)
+    await expect
+      .poll(() => savedPlan(page, STORY_TITLE))
+      .toEqual(expect.arrayContaining(['scene:Ending/The wreck']))
+    const grip = (await number.boundingBox())!
+    await page.mouse.move(grip.x + 5, grip.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(grip.x + 40, grip.y + 40, { steps: 6 })
+    const strip = page.getByText('Drop here to move to the end')
+    await expect(strip).toBeVisible()
+    await shot(page, 'scenes-dragging')
+    await strip.hover()
+    await strip.hover()
+    await page.mouse.up()
+    await expect
+      .poll(() => savedPlan(page, STORY_TITLE))
+      .toEqual(expect.arrayContaining(['scene:The wreck']))
+    await expect(strip).toHaveCount(0)
+    await card('Scene 3').getByText('Scene 3', { exact: true }).dragTo(intoEnding)
+    await page.getByRole('combobox', { name: 'Colour of label Opening' }).selectOption('blue')
+    await page.getByRole('combobox', { name: 'Colour of label Ending' }).selectOption('amber')
+    const ordered = await savedPlan(page, STORY_TITLE)
+    const heading = (await page.getByRole('textbox', { name: 'Title of scene 3' }).boundingBox())!
+    await page.mouse.move(heading.x + 12, heading.y + heading.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(heading.x + 80, heading.y + heading.height / 2, { steps: 6 })
+    await page.mouse.up()
+    expect(
+      await page.evaluate(() => {
+        const field = document.activeElement as HTMLInputElement
+        return field.value.slice(field.selectionStart!, field.selectionEnd!).length
+      })
+    ).toBeGreaterThan(0)
+    expect(await savedPlan(page, STORY_TITLE)).toEqual(ordered)
     await expect(page.getByRole('region', { name: 'Ending' }).getByRole('listitem', { name: 'Scene 3', exact: true })).toBeVisible()
     await expect
       .poll(() => savedPlan(page, STORY_TITLE))
@@ -913,7 +946,10 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
     expect(storm.x).toBeGreaterThan(0)
     await shot(again, 'events-board-arabic')
     await again.getByRole('link', { name: 'المشاهد', exact: true }).click()
-    await expect(again.getByRole('region', { name: 'Opening' })).toBeVisible()
+    await expect(again.getByRole('region', { name: 'Opening' })).toHaveAttribute(
+      'data-colour',
+      'blue'
+    )
     await shot(again, 'scenes-board-arabic')
   })
 

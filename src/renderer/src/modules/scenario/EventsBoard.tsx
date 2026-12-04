@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { boardSpots, CARD, isPlaced, NUDGE, onBoard, type Spot } from './boardLayout'
+import { isField } from './grab'
 import { PlanCard } from './PlanCard'
 import type { useCards } from './useCards'
 
@@ -78,7 +79,7 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
   }
 
   function onPointerDown(event: PointerEvent, id: string) {
-    if (event.button !== 0) return
+    if (event.button !== 0 || isField(event.target)) return
     event.preventDefault()
     event.currentTarget.setPointerCapture?.(event.pointerId)
     grip.current = { id, pointer: { x: event.clientX, y: event.clientY }, from: current(id) }
@@ -135,6 +136,15 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
               onFocused={cards.settle}
               onDelete={() => cards.discard(event, number)}
               style={{ '--card-x': `${spot.x}px`, '--card-y': `${spot.y}px` } as CSSProperties}
+              pointer={{
+                onPointerDown: (pressed) => onPointerDown(pressed, event.id),
+                onPointerMove,
+                onPointerUp,
+                onPointerCancel: () => {
+                  grip.current = null
+                  show(null)
+                }
+              }}
               handle={
                 <button
                   type="button"
@@ -142,13 +152,6 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
                   aria-label={t('events.boardMove', { number })}
                   title={t('events.boardMove', { number })}
                   onKeyDown={(pressed) => onKeyDown(pressed, event.id)}
-                  onPointerDown={(pressed) => onPointerDown(pressed, event.id)}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp}
-                  onPointerCancel={() => {
-                    grip.current = null
-                    show(null)
-                  }}
                 >
                   <Icon name="grip-vertical" size={16} />
                 </button>

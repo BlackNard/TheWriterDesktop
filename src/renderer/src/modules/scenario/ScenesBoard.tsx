@@ -22,7 +22,7 @@ export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
   const groupScenes = useManuscriptStore((state) => state.groupScenes)
   const ungroup = useManuscriptStore((state) => state.ungroup)
   const cards = useCards('scenes', items)
-  const dragging = usePlanDrag(items)
+  const { dragging, ending } = usePlanDrag(items)
   const [query, setQuery] = useState('')
   const [readiness, setReadiness] = useState<SceneReadiness | ''>('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
@@ -220,6 +220,16 @@ export function ScenesBoard({ items }: { items: ManuscriptItem[] }) {
               )
             })}
           </ol>
+          {ending.active && (
+            <div
+              className="plan-drop-end"
+              data-drop={ending.marked || undefined}
+              onDragOver={ending.onOver}
+              onDrop={ending.onDrop}
+            >
+              {t('scenes.dropEnd')}
+            </div>
+          )}
         </>
       )}
       {cards.confirmation}

@@ -67,14 +67,34 @@ const BOX = { left: 0, top: 0, width: 100, height: 100 } as DOMRect
 function drag(from: HTMLElement, to: HTMLElement, y: number) {
   const dataTransfer = transfer()
   vi.spyOn(to, 'getBoundingClientRect').mockReturnValue(BOX)
-  const handle = from.querySelector('[draggable="true"]') as HTMLElement
-  fireEvent.dragStart(handle, { dataTransfer })
-  for (const type of ['dragover', 'drop']) {
+  const source = lift(from, dataTransfer)
+  hover(to, dataTransfer, y, 'dragover', 'drop')
+  fireEvent.dragEnd(source, { dataTransfer })
+}
+
+const grabbed = (element: Element) =>
+  (element.closest('li.plan-card') ?? element.closest('header')) as HTMLElement
+
+function lift(from: HTMLElement, dataTransfer: ReturnType<typeof transfer>) {
+  const grip = from.querySelector('.drag-handle') as HTMLElement
+  const source = grabbed(grip)
+  fireEvent.pointerDown(grip)
+  expect(source.draggable).toBe(true)
+  fireEvent.dragStart(source, { dataTransfer })
+  return source
+}
+
+function hover(
+  to: HTMLElement,
+  dataTransfer: ReturnType<typeof transfer>,
+  y: number,
+  ...types: string[]
+) {
+  for (const type of types) {
     const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY: y })
     Object.defineProperty(event, 'dataTransfer', { value: dataTransfer })
     fireEvent(to, event)
   }
-  fireEvent.dragEnd(handle, { dataTransfer })
 }
 
 describe('the scenario page', () => {
@@ -218,6 +238,53 @@ describe('the scenes board', () => {
     await waitFor(async () => expect((await stored(first)).parentId).toBe(group))
     drag(label('Act').querySelector('header') as HTMLElement, sheet(sc, 1), 10)
     await waitFor(() => expect(points()).toEqual(['first', 'second']))
+  })
+
+  it('gives each label its own colour', async () => {
+    const group = await seed('scenegroup', 'Act')
+    const user = await open('scenes')
+    const colour = screen.getByRole('combobox', { name: fill(sc.labelColour, { name: 'Act' }) })
+    await user.selectOptions(colour, p.colours.blue)
+    await waitFor(async () => expect((await stored(group)).colour).toBe('blue'))
+    expect(label('Act')).toHaveAttribute('data-colour', 'blue')
+  })
+
+  it('lets a card or label be grabbed anywhere but on its fields', async () => {
+    await card('scene', 'a')
+    await seed('scenegroup', 'Act')
+    await open('scenes')
+    const sheetOne = sheet(sc, 1)
+    fireEvent.pointerDown(within(sheetOne).getByText(fill(sc.card, { number: 1 })))
+    expect(sheetOne.draggable).toBe(true)
+    fireEvent.pointerDown(point(sc, 1))
+    expect(sheetOne.draggable).toBe(false)
+    fireEvent.pointerDown(sheetOne)
+    expect(sheetOne.draggable).toBe(true)
+    const header = label('Act').querySelector('header') as HTMLElement
+    fireEvent.pointerDown(header)
+    expect(header.draggable).toBe(true)
+    fireEvent.pointerDown(within(header).getByRole('textbox', { name: sc.labelTitle }))
+    expect(header.draggable).toBe(false)
+  })
+
+  it('drags a scene out of a label, before it or to the very end', async () => {
+    const group = await seed('scenegroup', 'Act')
+    const first = await card('scene', 'first', group)
+    const second = await card('scene', 'second', group)
+    await open('scenes')
+    const header = () => label('Act').querySelector('[data-drop-target]') as HTMLElement
+    drag(sheet(sc, 1), header(), 10)
+    await waitFor(async () => expect((await stored(first)).parentId).toBeNull())
+    expect((await stored(first)).position).toBeLessThan((await stored(group)).position)
+    expect(screen.queryByText(sc.dropEnd)).not.toBeInTheDocument()
+    const dataTransfer = transfer()
+    const source = lift(sheet(sc, 2), dataTransfer)
+    hover(source, dataTransfer, 10, 'dragover')
+    expect(source).toHaveAttribute('data-lifted', 'true')
+    hover(screen.getByText(sc.dropEnd), dataTransfer, 10, 'dragover', 'drop')
+    await waitFor(async () => expect((await stored(second)).parentId).toBeNull())
+    expect((await stored(second)).position).toBeGreaterThan((await stored(group)).position)
+    expect(screen.queryByText(sc.dropEnd)).not.toBeInTheDocument()
   })
 
   it('searches across labels and opens the card found', async () => {
@@ -388,6 +455,23 @@ describe('the events views', () => {
     send('pointermove', 450, 530)
     send('pointerup', 450, 530)
     await waitFor(async () => expect(await place(first)).toEqual([150, 130]))
+  })
+
+  it('drags a board card by its body but not by its fields', async () => {
+    const first = await card('event', 'a')
+    await api.manuscript.update(first, { boardX: 100, boardY: 100 })
+    localStorage.setItem('scenario.events', 'board')
+    await open('events')
+    const pull = (from: Element) => {
+      for (const [type, x] of [['pointerdown', 500], ['pointermove', 560], ['pointerup', 560]] as const) {
+        fireEvent(from, new MouseEvent(type, { bubbles: true, clientX: x, clientY: 500, button: 0 }))
+      }
+    }
+    pull(point(ev, 1))
+    await act(async () => {})
+    expect(await place(first)).toEqual([100, 100])
+    pull(within(sheet(ev, 1)).getByText(fill(ev.card, { number: 1 })))
+    await waitFor(async () => expect(await place(first)).toEqual([160, 100]))
   })
 
   it('never takes a card off the board, and puts it back if saving fails', async () => {

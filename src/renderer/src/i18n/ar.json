@@ -331,7 +331,9 @@
     "labelDown": "أخّر العنوان {{name}}",
     "dragLabel": "اسحب العنوان {{name}}",
     "labelEmpty": "اسحب المشاهد إلى هنا أو أضف مشهداً.",
-    "under": "مشاهد {{name}}"
+    "under": "مشاهد {{name}}",
+    "labelColour": "لون العنوان {{name}}",
+    "dropEnd": "أفلت هنا للنقل إلى النهاية"
   },
   "book": {
     "title": "الكتاب كاملاً",
