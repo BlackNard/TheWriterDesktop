@@ -26,7 +26,9 @@ const bridge: Bridge<WriterApi> = {
     overview: invoking(CHANNELS.libraryOverview),
     update: invoking(CHANNELS.libraryUpdate),
     setCover: invoking(CHANNELS.librarySetCover),
-    setWriter: invoking(CHANNELS.librarySetWriter)
+    setWriter: invoking(CHANNELS.librarySetWriter),
+    writer: invoking(CHANNELS.libraryWriter),
+    setPhoto: invoking(CHANNELS.librarySetPhoto)
   },
   workspace: {
     get: invoking(CHANNELS.workspaceGet),

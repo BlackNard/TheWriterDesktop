@@ -1550,6 +1550,35 @@ body.carrying * {
   flex: 0 1 22rem;
 }
 
+.library-hello {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.writer-photo {
+  display: block;
+  flex: 0 0 4rem;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.photo-field .writer-photo,
+.photo-field button {
+  margin-block-end: var(--space-2);
+}
+
+.photo-field button {
+  margin-block-start: var(--space-2);
+}
+
+.settings-text {
+  inline-size: min(100%, 22rem);
+}
+
 .library-head p {
   margin: 0;
 }

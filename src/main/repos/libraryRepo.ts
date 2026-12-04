@@ -115,6 +115,27 @@ export class LibraryRepo {
     )
   }
 
+  photo(): Picture | undefined {
+    return this.db.get<Picture>(
+      "SELECT mime, bytes FROM assets WHERE project_id IS NULL AND kind = 'photo'"
+    )
+  }
+
+  removePhoto(): void {
+    this.db.run("DELETE FROM assets WHERE project_id IS NULL AND kind = 'photo'")
+  }
+
+  addPhoto(id: string, picture: Picture, createdAt: string): void {
+    this.db.run(
+      `INSERT INTO assets (id, project_id, kind, mime, bytes, created_at)
+       VALUES (?, NULL, 'photo', ?, ?, ?)`,
+      id,
+      picture.mime,
+      picture.bytes,
+      createdAt
+    )
+  }
+
   setting(key: string): string | undefined {
     const row = this.db.get<{ value: unknown }>('SELECT value FROM settings WHERE key = ?', key)
     return typeof row?.value === 'string' ? row.value : undefined

@@ -146,7 +146,15 @@
     "listFailed": "Your backups could not be listed.",
     "backupType": "Type",
     "backupDate": "Date",
-    "backupSize": "Size"
+    "backupSize": "Size",
+    "name": "Your name",
+    "dailyGoal": "Daily word goal",
+    "photo": "Your photo",
+    "photoShown": "Your current photo",
+    "removePhoto": "Remove photo",
+    "photoProblem": "Choose a PNG or JPEG picture of at most 10 MB.",
+    "goalProblem": "Enter a whole number up to 100,000, or leave it empty.",
+    "writerLoadFailed": "Your details could not be loaded."
   },
   "backupKind": {
     "daily": "Daily",
