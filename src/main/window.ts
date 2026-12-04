@@ -48,7 +48,12 @@ export function createMainWindow(): BrowserWindow {
     if (!isNavigationAllowed(event.url, appUrl)) event.preventDefault()
   })
 
-  if (!headless) window.once('ready-to-show', () => window.show())
+  if (!headless) {
+    window.once('ready-to-show', () => {
+      window.maximize()
+      window.show()
+    })
+  }
   void window.loadURL(appUrl)
 
   return window

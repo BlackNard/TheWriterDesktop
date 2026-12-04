@@ -69,12 +69,12 @@
   --space-8: 2rem;
   --radius-small: 6px;
   --radius-medium: 10px;
-  --font-size-small: 0.8125rem;
-  --font-size-body: 0.875rem;
+  --font-size-small: 0.875rem;
+  --font-size-body: 0.9375rem;
   --font-size-reading: 1.125rem;
   --font-size-heading: 1.25rem;
   --font-size-title: 1.875rem;
   --line-height: 1.5;
   --line-height-reading: 1.8;
-  --header-height: 48px;
+  --header-height: 3.5rem;
 }

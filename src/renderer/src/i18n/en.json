@@ -49,6 +49,7 @@
     "due": "Draft due {{date}}: {{pace}} words a day",
     "overdue": "Draft was due {{date}}",
     "reached": "Target reached",
+    "resume": "Continue writing",
     "continue": "Continue: {{number}}. {{title}}",
     "first": "Write the first chapter",
     "titleLabel": "Title",
