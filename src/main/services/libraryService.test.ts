@@ -212,3 +212,36 @@ describe('covers', () => {
     expect(() => failing.setCover(novel, PNG)).toThrow('picture')
   })
 })
+
+describe('the writer', () => {
+  const stored = () => db.get<{ n: number }>("SELECT count(*) AS n FROM assets WHERE kind = 'photo'")!.n
+
+  it('starts unnamed, with no goal and no photo', () => {
+    expect(library.writer()).toEqual({ name: '', dailyGoal: 0, photo: null })
+  })
+
+  it('stores, replaces and removes a photo', () => {
+    expect(library.setPhoto(PNG).photo).toBe(`data:image/png;base64,${Buffer.from(PNG).toString('base64')}`)
+    expect(library.setPhoto(JPEG).photo).toMatch(/^data:image\/jpeg;base64,/)
+    expect(stored()).toBe(1)
+    expect(library.overview().writer.photo).toMatch(/^data:image\/jpeg/)
+    expect(library.setPhoto(null).photo).toBeNull()
+    expect(stored()).toBe(0)
+  })
+
+  it('keeps the photo when a novel is deleted and leaves covers alone', () => {
+    library.setCover(novel, PNG)
+    library.setPhoto(JPEG)
+    library.setPhoto(null)
+    expect(only().cover).not.toBeNull()
+    library.setPhoto(JPEG)
+    projects.delete(novel)
+    expect(stored()).toBe(1)
+  })
+
+  it('refuses a photo that is not a picture and keeps the old one', () => {
+    library.setPhoto(PNG)
+    expect(() => library.setPhoto(new Uint8Array([1, 2, 3]))).toThrow('picture')
+    expect(stored()).toBe(1)
+  })
+})

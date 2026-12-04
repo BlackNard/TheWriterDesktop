@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { useRefocus } from '../components/useRefocus'
 import { useSingleFlight } from '../components/useSingleFlight'
 import { BackupSettings } from '../settings/BackupSettings'
+import { WriterSettings } from '../settings/WriterSettings'
 import { useSettingsStore } from '../state/settingsStore'
 
 const LANGUAGES: { value: Language; label: string }[] = [
@@ -85,6 +86,7 @@ export function SettingsScreen() {
       <header className="screen-header">
         <h1>{t('settings.title')}</h1>
       </header>
+      <WriterSettings />
       <SettingSelect
         label={t('settings.language')}
         value={settings?.language}

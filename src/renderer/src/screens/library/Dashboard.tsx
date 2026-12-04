@@ -10,7 +10,7 @@ function greeting(hour: number): 'morning' | 'afternoon' | 'evening' {
 export function Dashboard({ overview }: { overview: LibraryOverview }) {
   const { t, i18n } = useTranslation()
   const now = new Date()
-  const { name, dailyGoal } = overview.writer
+  const { name, dailyGoal, photo } = overview.writer
   const key = greeting(now.getHours())
   const words = count(overview.wordsToday, i18n.language)
   const date = new Intl.DateTimeFormat(i18n.language, {
@@ -21,11 +21,14 @@ export function Dashboard({ overview }: { overview: LibraryOverview }) {
 
   return (
     <header className="library-head">
-      <div>
-        <p className="muted">{date}</p>
-        <p className="greeting">
-          {name ? t(`library.${key}Name`, { name }) : t(`library.${key}`)}
-        </p>
+      <div className="library-hello">
+        {photo && <img className="writer-photo" src={photo} alt="" />}
+        <div>
+          <p className="muted">{date}</p>
+          <p className="greeting">
+            {name ? t(`library.${key}Name`, { name }) : t(`library.${key}`)}
+          </p>
+        </div>
       </div>
       <div className="library-today">
         <p>

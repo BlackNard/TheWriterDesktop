@@ -1215,6 +1215,69 @@ test('keeps a library of novels with details, covers and a writing streak', asyn
   await verifyAndClose(second)
 })
 
+test('keeps the writer, the look and the backups across a restart', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('name, goal, photo, language and theme are set', async () => {
+    await expect(page.getByRole('heading', { name: 'No novels yet' })).toBeVisible()
+    await page.keyboard.press('Control+Comma')
+    const picture = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 300
+      canvas.height = 300
+      const brush = canvas.getContext('2d')!
+      brush.fillStyle = '#33506b'
+      brush.fillRect(0, 0, 300, 300)
+      brush.fillStyle = '#e8dcc2'
+      brush.fillRect(90, 60, 120, 120)
+      return canvas.toDataURL('image/png').split(',')[1]
+    })
+    await page.getByLabel('Your photo', { exact: true }).setInputFiles({
+      name: 'me.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(picture, 'base64')
+    })
+    await expect(page.getByRole('img', { name: 'Your current photo' })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Daily word goal' }).fill('1000')
+    await page.getByRole('textbox', { name: 'Your name' }).fill('Sara')
+    await page.getByRole('combobox', { name: 'Theme' }).selectOption('dark')
+    await shot(page, 'settings-dark')
+    await page.getByRole('button', { name: 'Back up now' }).click()
+    await expect(page.getByRole('cell', { name: 'Manual' })).toBeVisible()
+    await page.keyboard.press('Control+Digit0')
+    await expect(page.getByText(/^Good (morning|afternoon|evening), Sara$/)).toBeVisible()
+    await expect(page.getByRole('progressbar', { name: "Today's word goal" })).toHaveCount(1)
+  })
+
+  await test.step('a name typed just before closing is kept', async () => {
+    await page.keyboard.press('Control+Comma')
+    await page.getByRole('textbox', { name: 'Your name' }).fill('Sara K')
+    await page.getByRole('combobox', { name: 'Language' }).focus()
+    await page.getByRole('textbox', { name: 'Your name' }).fill('Sara N')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('everything is there after a restart', async () => {
+    const again = second.page
+    await expect(again.getByRole('heading', { name: 'No novels yet' })).toBeVisible()
+    await expect(again.getByText(/, Sara N$/)).toBeVisible()
+    await expect(again.getByText('0 of 1,000 words today')).toBeVisible()
+    await expect(again.locator('.library-head img')).toHaveCount(1)
+    await expect(again.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await shot(again, 'library-writer-dark')
+    await again.keyboard.press('Control+Comma')
+    await expect(again.getByRole('cell', { name: 'Manual' })).toBeVisible()
+    await again.getByRole('combobox', { name: 'Language' }).selectOption('ar')
+    await expect(again.getByRole('textbox', { name: 'اسمك' })).toHaveValue('Sara N')
+    await shot(again, 'settings-arabic-dark')
+  })
+
+  await verifyAndClose(second)
+})
+
 test('moves the scene cards of an older library into the scenario page', async () => {
   mkdirSync(userData, { recursive: true })
   const database = new DatabaseSync(join(userData, 'library.db'))
