@@ -8,6 +8,7 @@ import { MIGRATIONS } from './db/migrations'
 import { resolveDataPaths, type DataPaths } from './paths'
 import { DEFAULT_SETTINGS, SettingsRepo } from './repos/settingsRepo'
 import { ConnectionsService } from './services/connectionsService'
+import { IdeasService } from './services/ideasService'
 import { LibraryService } from './services/libraryService'
 import type { PrepareImage } from './services/pictures'
 import { ManuscriptService } from './services/manuscriptService'
@@ -24,6 +25,7 @@ export type StartupFailureKind =
 export interface AppServices {
   projects: ProjectService
   library: LibraryService
+  ideas: IdeasService
   workspace: WorkspaceService
   settings: SettingsRepo
   manuscript: ManuscriptService
@@ -171,6 +173,7 @@ function buildServices(db: Db, { locale = '', prepareImage }: BootstrapOptions):
   return {
     projects: new ProjectService(db, { settings }),
     library: new LibraryService(db, { prepareImage }),
+    ideas: new IdeasService(db),
     workspace: new WorkspaceService(db),
     settings,
     manuscript: new ManuscriptService(db),

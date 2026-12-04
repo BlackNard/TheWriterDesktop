@@ -13,6 +13,7 @@ const PROJECT = '11111111-1111-4111-8111-111111111111'
 const SCHEMA_2 = readFileSync(join(__dirname, 'db/fixtures/schema-2.sql'), 'utf8')
 const SCHEMA_3 = readFileSync(join(__dirname, 'db/fixtures/schema-3.sql'), 'utf8')
 const SCHEMA_4 = readFileSync(join(__dirname, 'db/fixtures/schema-4.sql'), 'utf8')
+const SCHEMA_5 = readFileSync(join(__dirname, 'db/fixtures/schema-5.sql'), 'utf8')
 const NEXT = MIGRATIONS.length + 1
 const CHILD_TABLES = ['entity_types', 'workspaces']
 
@@ -338,6 +339,36 @@ describe('the frozen schema 4 library', () => {
     const fresh = openDatabase(join(folder, 'fresh.db'))
     opened.push(fresh)
     await runMigrations(fresh, MIGRATIONS.slice(0, 4))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 5 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_5)
+    db.close()
+  })
+
+  it('gains an empty inbox with nothing lost', async () => {
+    const { db, services } = await upgraded()
+    expect(services.library.overview()).toMatchObject({
+      writer: { name: 'Sara' },
+      novels: [{ title: 'Story', genre: 'Fantasy', words: 4, continueAt: { number: 2 } }]
+    })
+    expect(services.ideas.list()).toEqual([])
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 5 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_5)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 5))
     expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
     frozen.close()
   })

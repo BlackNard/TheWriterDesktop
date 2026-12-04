@@ -26,6 +26,8 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'projects:rename': ['p1', 'New title'],
   'projects:delete': ['p1'],
   'library:overview': [],
+  'ideas:list': [],
+  'ideas:keep': ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null, 'An idea'],
   'library:update': ['p1', { genre: 'Fantasy' }],
   'library:setCover': ['p1', null],
   'library:setWriter': [{ dailyGoal: 500 }],
@@ -71,6 +73,10 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       create: method('projects:create'),
       rename: method('projects:rename'),
       delete: method('projects:delete')
+    },
+    ideas: {
+      list: method('ideas:list'),
+      keep: method('ideas:keep')
     },
     library: {
       overview: method('library:overview'),
