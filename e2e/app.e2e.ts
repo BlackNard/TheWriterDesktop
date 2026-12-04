@@ -1409,3 +1409,117 @@ test('upgrades a library from before the dashboard with nothing lost', async () 
 
   await verifyAndClose(session)
 })
+
+function box(page: Page, selector: string) {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const { x, y, width, height, right, bottom } = element.getBoundingClientRect()
+      return { x, y, width, height, right, bottom }
+    })
+}
+
+function overflow(page: Page) {
+  return page.locator('.frame-body').evaluate((element) => ({
+    sideways: element.scrollWidth - element.clientWidth,
+    down: element.scrollHeight - element.clientHeight
+  }))
+}
+
+function rootSize(page: Page) {
+  return page.evaluate(() => getComputedStyle(document.documentElement).fontSize)
+}
+
+test('lays the library out as a writing desk that fills the window', async () => {
+  const session = await launch()
+  const { page } = session
+
+  await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+  await page.getByRole('link', { name: 'Library', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Continue writing' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Write the first chapter' }).click()
+  await expect(textBox(page, 'Chapter 1')).toBeFocused()
+  await page.keyboard.type('The tide came in before dawn')
+  await page.getByRole('link', { name: 'Library', exact: true }).click()
+
+  await test.step('a wide window has larger type, a shelf and a full height ideas column', async () => {
+    await page.setViewportSize({ width: 2560, height: 1360 })
+    await expect.poll(() => rootSize(page)).toBe('19px')
+    const resume = page.getByRole('region', { name: STORY_TITLE })
+    await expect(resume).toContainText('The tide came in before dawn')
+    const body = await box(page, '.frame-body')
+    const side = await box(page, '.desk-side')
+    const panel = await box(page, '.resume')
+    expect(Math.abs(side.right - body.right)).toBeLessThanOrEqual(1)
+    expect(Math.abs(side.y - body.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(side.bottom - body.bottom)).toBeLessThanOrEqual(1)
+    expect(panel.right).toBeLessThan(side.x)
+    expect(panel.width).toBeGreaterThan(1800)
+    const cover = await box(page, '.novels .novel-cover')
+    expect(cover.height / cover.width).toBeCloseTo(1.5, 1)
+    expect(cover.width).toBeGreaterThan(180)
+    expect(cover.width).toBeLessThanOrEqual(12.5 * 19 + 1)
+    expect(await overflow(page)).toEqual({ sideways: 0, down: 0 })
+    await shot(page, 'desk-wide')
+  })
+
+  await test.step('the novel editor spans the whole shelf', async () => {
+    await page.getByRole('button', { name: `Edit ${STORY_TITLE}` }).click()
+    const shelf = await box(page, '.novels .cards')
+    expect((await box(page, '.novel.editing')).width).toBeCloseTo(shelf.width, 0)
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  })
+
+  await test.step('continue writing lands in a page that fills the window', async () => {
+    await page.getByRole('link', { name: 'Continue writing' }).click()
+    await expect(textBox(page, 'Chapter 1')).toBeFocused()
+    const body = await box(page, '.frame-body')
+    const sheet = await box(page, '.writing-page')
+    const footer = await box(page, '.writing-footer')
+    expect(body.bottom - footer.bottom).toBeLessThanOrEqual(32)
+    expect(footer.y - sheet.bottom).toBeLessThanOrEqual(16)
+    expect(sheet.height).toBeGreaterThan(900)
+    expect((await overflow(page)).down).toBe(0)
+    await textBox(page, 'Chapter 1').evaluate((element: HTMLElement) => element.blur())
+    await page.mouse.click(sheet.x + sheet.width / 2, sheet.bottom - 60)
+    await expect(textBox(page, 'Chapter 1')).toBeFocused()
+    await shot(page, 'desk-writing')
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+  })
+
+  await test.step('a smaller window keeps the ideas beside the shelf', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    const side = await box(page, '.desk-side')
+    expect((await box(page, '.resume')).right).toBeLessThan(side.x)
+    expect((await overflow(page)).sideways).toBe(0)
+    await shot(page, 'desk-medium')
+  })
+
+  await test.step('a narrow window stacks the ideas under the shelf', async () => {
+    await page.setViewportSize({ width: 700, height: 800 })
+    await expect.poll(() => rootSize(page)).toBe('16px')
+    expect((await box(page, '.desk-side')).y).toBeGreaterThanOrEqual((await box(page, '.novels')).bottom)
+    expect((await overflow(page)).sideways).toBe(0)
+    await shot(page, 'desk-narrow')
+  })
+
+  await test.step('right to left mirrors the desk', async () => {
+    await page.keyboard.press('Control+KeyK')
+    await page.keyboard.type('Switch language')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    expect((await overflow(page)).sideways).toBe(0)
+    await page.setViewportSize({ width: 2560, height: 1360 })
+    await expect(page.getByRole('link', { name: 'تابع الكتابة' })).toBeVisible()
+    const side = await box(page, '.desk-side')
+    expect(side.x - (await box(page, '.frame-body')).x).toBeLessThanOrEqual(1)
+    expect((await box(page, '.resume')).x).toBeGreaterThan(side.right)
+    expect((await overflow(page)).sideways).toBe(0)
+    const title = await box(page, '.novels .card-title')
+    expect(title.right).toBeCloseTo((await box(page, '.novels .novel-cover')).right, 0)
+    await shot(page, 'desk-wide-arabic')
+  })
+
+  await verifyAndClose(session)
+})

@@ -74,38 +74,22 @@ export function LibraryScreen() {
     >
     <div className="screen library">
       <h1 className="visually-hidden">{t('library.title')}</h1>
-      {overview && <Dashboard overview={overview} />}
-      <StartupWarnings />
-      {loadFailure && (
-        <ErrorBanner
-          titleKey="library.loadFailed"
-          reasonKey={loadFailure}
-          onRetry={() => void reload()}
-        />
-      )}
-      {!loaded && !loadFailure && <p role="status">{t('common.loading')}</p>}
-      <div className="library-main">
-      <Resume novels={novels} />
-      {empty && (
-        <section className="empty">
-          <h2>{t('library.emptyTitle')}</h2>
-          <p className="muted">{t('library.emptyHint')}</p>
-          <button
-            type="button"
-            className="primary"
-            ref={createButton}
-            onClick={() => setCreating(true)}
-          >
-            <Icon name="plus" size={16} />
-            {t('library.createFirst')}
-          </button>
-        </section>
-      )}
-      {overview && !empty && (
-        <section className="novels">
-          <header className="screen-header">
-            <h2>{t('library.novels')}</h2>
-            <span className="muted">{novels.length}</span>
+      <div className="desk-main">
+        {overview && <Dashboard overview={overview} />}
+        <StartupWarnings />
+        {loadFailure && (
+          <ErrorBanner
+            titleKey="library.loadFailed"
+            reasonKey={loadFailure}
+            onRetry={() => void reload()}
+          />
+        )}
+        {!loaded && !loadFailure && <p role="status">{t('common.loading')}</p>}
+        <Resume novels={novels} />
+        {empty && (
+          <section className="empty">
+            <h2>{t('library.emptyTitle')}</h2>
+            <p className="muted">{t('library.emptyHint')}</p>
             <button
               type="button"
               className="primary"
@@ -113,22 +97,38 @@ export function LibraryScreen() {
               onClick={() => setCreating(true)}
             >
               <Icon name="plus" size={16} />
-              {t('library.newProject')}
+              {t('library.createFirst')}
             </button>
-          </header>
-          <ul className="cards">
-            {novels.map((novel) => (
-              <NovelCard
-                key={novel.id}
-                novel={novel}
-                today={overview.today}
-                onOpen={() => void navigate(`/project/${novel.id}`)}
-                onDelete={() => setDoomed(novel)}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
+          </section>
+        )}
+        {overview && !empty && (
+          <section className="novels">
+            <header className="screen-header">
+              <h2>{t('library.novels')}</h2>
+              <span className="muted">{novels.length}</span>
+              <button
+                type="button"
+                className="primary"
+                ref={createButton}
+                onClick={() => setCreating(true)}
+              >
+                <Icon name="plus" size={16} />
+                {t('library.newProject')}
+              </button>
+            </header>
+            <ul className="cards">
+              {novels.map((novel) => (
+                <NovelCard
+                  key={novel.id}
+                  novel={novel}
+                  today={overview.today}
+                  onOpen={() => void navigate(`/project/${novel.id}`)}
+                  onDelete={() => setDoomed(novel)}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
       {overview && (
         <div className="desk-side">
