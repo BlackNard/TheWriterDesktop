@@ -6,7 +6,7 @@ One Settings page, top to bottom: your photo, your name, daily word goal, langua
 
 ## Behaviour
 
-- Name and goal save a moment after typing stops, on leaving the field, on leaving the page and before the app closes. A failed save keeps the text, says so and retries.
+- The name saves a moment after typing stops. The goal saves only when finished, so part of a number is never stored. Both save on leaving the field, on Enter, on leaving the page and before the app closes. A failed save keeps the text, says so and retries.
 - The goal is a whole number up to 100,000 in Western, Arabic or Persian digits. Empty turns it off. Anything else is explained and not saved.
 - The photo applies at once. It is a PNG or JPEG up to 10 MB, checked and reduced like a cover.
 - Language, theme and backups are unchanged.

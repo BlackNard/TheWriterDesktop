@@ -14,6 +14,7 @@ function Field(props: {
   stored: string
   maxLength?: number
   inputMode?: 'numeric'
+  whenFinished?: boolean
   parse(text: string): Partial<Omit<Writer, 'photo'>> | null
 }) {
   const { t } = useTranslation()
@@ -24,23 +25,37 @@ function Field(props: {
   const invalid = draft !== null && props.parse(draft) === null
   const id = useId()
 
-  useEffect(
-    () => () => {
-      void flushSave(key).catch(() => undefined)
-    },
-    [key]
-  )
+  const unfinished = useRef<string | null>(null)
+  const leave = useRef<() => void>(() => undefined)
+
+  const queue = (value: string) =>
+    queueSave(key, value, (latest) => update(props.parse(latest)!))
+
+  function commit(): Promise<void> {
+    const value = unfinished.current
+    if (value !== null && props.parse(value) !== null) {
+      unfinished.current = null
+      queue(value)
+    }
+    return flushSave(key)
+  }
+
+  useEffect(() => {
+    leave.current = () => void commit().catch(() => undefined)
+  })
+
+  useEffect(() => () => leave.current(), [])
 
   function onChange(event: ChangeEvent<HTMLInputElement>) {
     const { value } = event.target
     setDraft(value)
-    if (props.parse(value) === null) return
-    queueSave(key, value, (latest) => update(props.parse(latest)!))
+    if (props.whenFinished) unfinished.current = value
+    else if (props.parse(value) !== null) queue(value)
   }
 
-  function onBlur() {
+  function finish() {
     if (invalid) return
-    void flushSave(key).then(
+    void commit().then(
       () => setDraft(null),
       () => undefined
     )
@@ -58,7 +73,10 @@ function Field(props: {
         inputMode={props.inputMode}
         value={draft ?? props.stored}
         onChange={onChange}
-        onBlur={onBlur}
+        onBlur={finish}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') finish()
+        }}
       />
       {invalid && (
         <p className="error" role="alert">
@@ -180,6 +198,7 @@ export function WriterSettings() {
         name="dailyGoal"
         stored={writer.dailyGoal ? String(writer.dailyGoal) : ''}
         inputMode="numeric"
+        whenFinished
         parse={asGoal}
       />
     </>

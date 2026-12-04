@@ -1,6 +1,6 @@
 import { WriterError } from '@shared/ipc'
 import type { BackupInfo, BackupResult } from '@shared/types'
-import { act, fireEvent, screen, waitFor, within, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -12,6 +12,7 @@ import { applyLanguage, i18n } from '../i18n'
 import ar from '../i18n/ar.json'
 import en from '../i18n/en.json'
 import { resetSaves } from '../state/autosave'
+import { useLibraryStore } from '../state/libraryStore'
 import { flushPendingEdits } from '../state/flush'
 import { useProjectsStore } from '../state/projectsStore'
 import { useSettingsStore } from '../state/settingsStore'
@@ -186,6 +187,37 @@ describe('the writer', () => {
     await user.type(name(), 'Sara')
     await act(() => flushPendingEdits())
     expect(api.library.setWriter).toHaveBeenCalledWith({ name: 'Sara' })
+  })
+
+  it.each(['1,000', '200000', '12.5', '5x'])('never saves part of %s typed key by key', async (value) => {
+    const user = await open(() => api.library.greet({ dailyGoal: 750 }))
+    await user.clear(goal())
+    await user.type(goal(), value)
+    await act(() => flushPendingEdits())
+    expect(api.library.setWriter).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(s.goalProblem)
+  })
+
+  it.each<[string, (user: Awaited<ReturnType<typeof open>>) => Promise<unknown>]>([
+    ['Enter', (user) => user.keyboard('{Enter}')],
+    ['closing the app', () => act(() => flushPendingEdits())],
+    ['leaving the page', async () => cleanup()]
+  ])('saves a finished goal on %s', async (_name, finish) => {
+    const user = await open()
+    await user.type(goal(), '1200')
+    expect(api.library.setWriter).not.toHaveBeenCalled()
+    await finish(user)
+    await waitFor(() => expect(api.library.setWriter).toHaveBeenCalledTimes(1))
+    expect(api.library.setWriter).toHaveBeenCalledWith({ dailyGoal: 1200 })
+  })
+
+  it('tells the library about a saved name', async () => {
+    useLibraryStore.setState({ overview: await api.library.overview() })
+    const user = await open()
+    await user.type(name(), 'Sara')
+    await user.tab()
+    await waitFor(() => expect(useLibraryStore.getState().overview?.writer.name).toBe('Sara'))
+    useLibraryStore.setState({ overview: null })
   })
 
   it('turns the goal off when it is emptied', async () => {
