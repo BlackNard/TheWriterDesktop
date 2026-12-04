@@ -14,7 +14,8 @@ describe('getApi', () => {
       backups: {},
       startup: {},
       manuscript: {},
-      connections: {}
+      connections: {},
+      library: {}
     })
     const { getApi } = await import('./api')
     await expect(getApi().projects.list()).resolves.toEqual([])

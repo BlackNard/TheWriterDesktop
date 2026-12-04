@@ -20,15 +20,48 @@
   },
   "library": {
     "title": "المكتبة",
-    "newProject": "مشروع جديد",
-    "emptyTitle": "لا توجد مشاريع بعد",
+    "newProject": "رواية جديدة",
+    "emptyTitle": "لا توجد روايات بعد",
     "emptyHint": "كل ما تكتبه يبقى على هذا الحاسوب.",
-    "createFirst": "أنشئ مشروعك الأول",
-    "loadFailed": "تعذّر تحميل مشاريعك.",
-    "updated": "آخر تحديث: {{date}}",
-    "rename": "إعادة تسمية {{title}}",
-    "renameLabel": "العنوان الجديد لـ {{title}}",
-    "delete": "حذف {{title}}"
+    "createFirst": "أنشئ روايتك الأولى",
+    "loadFailed": "تعذّر تحميل مكتبتك.",
+    "delete": "حذف {{title}}",
+    "novels": "رواياتك",
+    "edit": "تعديل {{title}}",
+    "editing": "تعديل بيانات {{title}}",
+    "morning": "صباح الخير",
+    "afternoon": "نهارك سعيد",
+    "evening": "مساء الخير",
+    "morningName": "صباح الخير يا {{name}}",
+    "afternoonName": "نهارك سعيد يا {{name}}",
+    "eveningName": "مساء الخير يا {{name}}",
+    "wordsToday": "كلمات اليوم: {{number}}",
+    "ofGoal": "{{number}} من {{goal}} كلمة اليوم",
+    "goal": "هدف كلمات اليوم",
+    "streak": "الأيام المتتالية: {{streak}}، الأفضل {{best}}",
+    "words": "الكلمات: {{number}}",
+    "wordsOfTarget": "{{number}} من {{target}} كلمة",
+    "progress": "تقدّم {{title}}",
+    "notStarted": "لم تبدأ بعد",
+    "editedToday": "عُدّلت اليوم",
+    "editedYesterday": "عُدّلت أمس",
+    "edited": "آخر تعديل: {{date}}",
+    "due": "المسودة مطلوبة في {{date}}: {{pace}} كلمة يوميًا",
+    "overdue": "كان موعد المسودة {{date}}",
+    "reached": "بلغت الهدف",
+    "continue": "تابع: {{number}}. {{title}}",
+    "first": "اكتب الفصل الأول",
+    "titleLabel": "العنوان",
+    "genre": "النوع",
+    "period": "الحقبة الزمنية",
+    "target": "عدد الكلمات المستهدف",
+    "deadline": "الموعد النهائي",
+    "summary": "الملخص",
+    "chooseCover": "صورة الغلاف",
+    "removeCover": "إزالة الصورة",
+    "coverProblem": "اختر صورة PNG أو JPEG لا تتجاوز 10 ميغابايت.",
+    "targetProblem": "أدخل عدد كلمات صحيحًا أو اترك الحقل فارغًا.",
+    "coverRemoved": "ستُزال الصورة عند الحفظ."
   },
   "newProject": {
     "heading": "ماذا تريد أن تنشئ؟",
@@ -40,9 +73,9 @@
     "tooLong": "يجب ألا يتجاوز العنوان 200 حرف."
   },
   "deleteProject": {
-    "heading": "حذف هذا المشروع؟",
-    "warning": "سيُحذف المشروع وكل محتوياته نهائيًا من مكتبتك.",
-    "confirm": "حذف المشروع"
+    "heading": "حذف هذه الرواية؟",
+    "warning": "ستُحذف الرواية وكل محتوياتها نهائيًا من مكتبتك.",
+    "confirm": "حذف الرواية"
   },
   "workspace": {
     "title": "مساحة العمل",
@@ -407,8 +440,9 @@
       "chapter": "فصل",
       "scene": "مشهد",
       "event": "حدث",
-      "project": "مشروع"
-    }
+      "project": "رواية"
+    },
+    "hint": "ابحث أو انتقل إلى أي شيء"
   },
   "shortcuts": {
     "title": "اختصارات لوحة المفاتيح",
@@ -422,8 +456,8 @@
       "palette": "لوحة الأوامر",
       "help": "هذه القائمة",
       "library": "المكتبة",
-      "pages": "صفحات المشروع المفتوح بترتيب القائمة",
-      "new": "فصل جديد، أو مشروع جديد في المكتبة",
+      "pages": "صفحات الرواية المفتوحة بترتيب القائمة",
+      "new": "فصل جديد، أو رواية جديدة في المكتبة",
       "settings": "الإعدادات",
       "save": "حفظ الآن",
       "find": "البحث والاستبدال",

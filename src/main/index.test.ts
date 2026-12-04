@@ -233,7 +233,11 @@ describe('main process startup', () => {
   it('starts from the user data folder with the system locale', async () => {
     await startReady()
     expect(mocks.app.getPath).toHaveBeenCalledWith('userData')
-    expect(mocks.bootstrap).toHaveBeenCalledWith({ userDataDir: 'C:\\data', locale: 'ar-EG' })
+    expect(mocks.bootstrap).toHaveBeenCalledWith({
+      userDataDir: 'C:\\data',
+      locale: 'ar-EG',
+      prepareImage: expect.any(Function)
+    })
   })
 
   it('blocks dictionary downloads as soon as the app is ready', async () => {

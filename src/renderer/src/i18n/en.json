@@ -20,15 +20,48 @@
   },
   "library": {
     "title": "Library",
-    "newProject": "New project",
-    "emptyTitle": "No projects yet",
+    "newProject": "New novel",
+    "emptyTitle": "No novels yet",
     "emptyHint": "Everything you write stays on this computer.",
-    "createFirst": "Create your first project",
-    "loadFailed": "Your projects could not be loaded.",
-    "updated": "Updated {{date}}",
-    "rename": "Rename {{title}}",
-    "renameLabel": "New title for {{title}}",
-    "delete": "Delete {{title}}"
+    "createFirst": "Create your first novel",
+    "loadFailed": "Your library could not be loaded.",
+    "delete": "Delete {{title}}",
+    "novels": "Your novels",
+    "edit": "Edit {{title}}",
+    "editing": "Editing {{title}}",
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "morningName": "Good morning, {{name}}",
+    "afternoonName": "Good afternoon, {{name}}",
+    "eveningName": "Good evening, {{name}}",
+    "wordsToday": "Words today: {{number}}",
+    "ofGoal": "{{number}} of {{goal}} words today",
+    "goal": "Today's word goal",
+    "streak": "Streak in days: {{streak}}, best {{best}}",
+    "words": "Words: {{number}}",
+    "wordsOfTarget": "{{number}} of {{target}} words",
+    "progress": "Progress of {{title}}",
+    "notStarted": "Not started",
+    "editedToday": "Edited today",
+    "editedYesterday": "Edited yesterday",
+    "edited": "Edited {{date}}",
+    "due": "Draft due {{date}}: {{pace}} words a day",
+    "overdue": "Draft was due {{date}}",
+    "reached": "Target reached",
+    "continue": "Continue: {{number}}. {{title}}",
+    "first": "Write the first chapter",
+    "titleLabel": "Title",
+    "genre": "Genre",
+    "period": "Time period",
+    "target": "Target words",
+    "deadline": "Deadline",
+    "summary": "Summary",
+    "chooseCover": "Cover picture",
+    "removeCover": "Remove picture",
+    "coverProblem": "Choose a PNG or JPEG picture of at most 10 MB.",
+    "targetProblem": "Enter a whole number of words, or leave it empty.",
+    "coverRemoved": "The picture will be removed when you save."
   },
   "newProject": {
     "heading": "What are you creating?",
@@ -40,9 +73,9 @@
     "tooLong": "The title can be at most 200 characters."
   },
   "deleteProject": {
-    "heading": "Delete this project?",
-    "warning": "The project and everything in it will be permanently deleted from your library.",
-    "confirm": "Delete project"
+    "heading": "Delete this novel?",
+    "warning": "The novel and everything in it will be permanently deleted from your library.",
+    "confirm": "Delete novel"
   },
   "workspace": {
     "title": "Workspace",
@@ -407,8 +440,9 @@
       "chapter": "Chapter",
       "scene": "Scene",
       "event": "Event",
-      "project": "Project"
-    }
+      "project": "Novel"
+    },
+    "hint": "Search or jump to anything"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
@@ -422,8 +456,8 @@
       "palette": "Command palette",
       "help": "This list",
       "library": "Library",
-      "pages": "Pages of the open project, in menu order",
-      "new": "New chapter, or new project in the Library",
+      "pages": "Pages of the open novel, in menu order",
+      "new": "New chapter, or new novel in the Library",
       "settings": "Settings",
       "save": "Save now",
       "find": "Find and replace",

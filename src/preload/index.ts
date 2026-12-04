@@ -22,6 +22,12 @@ const bridge: Bridge<WriterApi> = {
     rename: invoking(CHANNELS.projectsRename),
     delete: invoking(CHANNELS.projectsDelete)
   },
+  library: {
+    overview: invoking(CHANNELS.libraryOverview),
+    update: invoking(CHANNELS.libraryUpdate),
+    setCover: invoking(CHANNELS.librarySetCover),
+    setWriter: invoking(CHANNELS.librarySetWriter)
+  },
   workspace: {
     get: invoking(CHANNELS.workspaceGet),
     save: invoking(CHANNELS.workspaceSave),

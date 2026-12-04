@@ -18,6 +18,7 @@ import { registerIpc } from './ipc/register'
 import { getUserDataFolder, isHeadless } from './launchOptions'
 import { blockDictionaryDownloads } from './security'
 import { startupMessage, type StartupFailureReason } from './startupMessages'
+import { shrinkPicture } from './shrinkPicture'
 import { createMainWindow, getAppUrl } from './window'
 
 let mainWindow: BrowserWindow | null = null
@@ -137,7 +138,8 @@ async function start(): Promise<void> {
     blockDictionaryDownloads(session.defaultSession)
     const result = await bootstrap({
       userDataDir: app.getPath('userData'),
-      locale: app.getLocale()
+      locale: app.getLocale(),
+      prepareImage: shrinkPicture
     })
     if (!result.ok) {
       abortStartup(result.kind, result.detail, result.backupsDir)

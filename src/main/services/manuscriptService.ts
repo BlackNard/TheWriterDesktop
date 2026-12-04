@@ -10,6 +10,7 @@ import {
   STATUSES,
   TEXT_LIMITS
 } from '@shared/manuscript'
+import { localDay } from '@shared/novel'
 import { sequenceOf } from '@shared/outline'
 import { countWords, plainText } from '@shared/text'
 import type {
@@ -25,6 +26,7 @@ import type {
 import { isRecord, normalizeTitle, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
 import { ItemsRepo, type ItemRow } from '../repos/itemsRepo'
+import { LibraryRepo } from '../repos/libraryRepo'
 import { ProjectsRepo } from '../repos/projectsRepo'
 import { NotFoundError } from './errors'
 import { requireId } from './ids'
@@ -114,6 +116,7 @@ function readingOrder(rows: ItemRow[]): ItemRow[] {
 export class ManuscriptService {
   private readonly items: ItemsRepo
   private readonly projects: ProjectsRepo
+  private readonly library: LibraryRepo
   private readonly now: () => Date
   private readonly newId: () => string
 
@@ -123,6 +126,7 @@ export class ManuscriptService {
   ) {
     this.items = new ItemsRepo(db)
     this.projects = new ProjectsRepo(db)
+    this.library = new LibraryRepo(db)
     this.now = deps.now ?? (() => new Date())
     this.newId = deps.newId ?? (() => randomUUID())
   }
@@ -204,6 +208,10 @@ export class ManuscriptService {
   }
 
   saveBody(id: string, body: unknown): SavedBody {
+    return this.write(id, body, true)
+  }
+
+  private write(id: string, body: unknown, typed: boolean): SavedBody {
     const row = this.require(id)
     if (!holdsText(row.typeKey as ManuscriptType)) throw new ValidationError('A planning card holds no text')
     const { doc, json } = serializeDoc(body)
@@ -212,6 +220,11 @@ export class ManuscriptService {
     return this.db.transaction(() => {
       const updatedAt = this.timestamp()
       this.items.saveBody(row.id, { json, text, wordCount, updatedAt })
+      if (row.typeKey === 'chapter') this.library.wrote(row.projectId, row.id)
+      const gained = wordCount - row.wordCount
+      if (typed && gained > 0) {
+        this.library.addWords(row.projectId, localDay(this.now()), gained)
+      }
       this.projects.touch(row.projectId, updatedAt)
       return { wordCount, updatedAt }
     })
@@ -278,8 +291,8 @@ export class ManuscriptService {
         attributes: JSON.stringify(EMPTY_FIELDS),
         updatedAt: this.timestamp()
       })
-      this.saveBody(id, JSON.parse(stored))
-      this.saveBody(free.id, { type: 'doc', content: [{ type: 'paragraph' }] })
+      this.write(id, JSON.parse(stored), false)
+      this.write(free.id, { type: 'doc', content: [{ type: 'paragraph' }] }, false)
       return { id, items: this.outline(project.id) }
     })
   }

@@ -12,6 +12,7 @@ const FIXTURE = readFileSync(join(__dirname, 'db/fixtures/schema-1.sql'), 'utf8'
 const PROJECT = '11111111-1111-4111-8111-111111111111'
 const SCHEMA_2 = readFileSync(join(__dirname, 'db/fixtures/schema-2.sql'), 'utf8')
 const SCHEMA_3 = readFileSync(join(__dirname, 'db/fixtures/schema-3.sql'), 'utf8')
+const SCHEMA_4 = readFileSync(join(__dirname, 'db/fixtures/schema-4.sql'), 'utf8')
 const NEXT = MIGRATIONS.length + 1
 const CHILD_TABLES = ['entity_types', 'workspaces']
 
@@ -44,7 +45,9 @@ const rebuildProjects: Migration = {
         id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, blueprint_id TEXT NOT NULL,
         summary TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT 'en',
         settings TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-        extra TEXT
+        genre TEXT NOT NULL DEFAULT '', period TEXT NOT NULL DEFAULT '',
+        target_words INTEGER NOT NULL DEFAULT 0, deadline TEXT NOT NULL DEFAULT '',
+        last_chapter_id TEXT, extra TEXT
       );
       INSERT INTO projects_new SELECT *, NULL FROM projects;
       DROP TABLE projects;
@@ -188,7 +191,7 @@ describe('upgrading a schema 1 library', () => {
     expect(result).toMatchObject({ ok: false, kind: 'migration-failed', detail: 'boom' })
     const { db } = await upgraded()
     expect(currentVersion(db)).toBe(MIGRATIONS.length)
-    expect(db.all('PRAGMA table_info(projects)')).toHaveLength(8)
+    expect(db.all('PRAGMA table_info(projects)')).toHaveLength(13)
     expectOriginalData(db)
   })
 
@@ -296,6 +299,45 @@ describe('the frozen schema 3 library', () => {
     const fresh = openDatabase(join(folder, 'fresh.db'))
     opened.push(fresh)
     await runMigrations(fresh, MIGRATIONS.slice(0, 3))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 4 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_4)
+    db.close()
+  })
+
+  it('opens as a library of novels with nothing lost', async () => {
+    const { db, services } = await upgraded()
+    const items = services.manuscript.list(PROJECT)
+    expect(items.map((item) => item.typeKey)).toEqual([
+      'chapter',
+      'chapter',
+      'scenegroup',
+      'scene',
+      'event'
+    ])
+    expect(services.manuscript.freePage(PROJECT).wordCount).toBe(2)
+    expect(services.library.overview()).toMatchObject({
+      wordsToday: 0,
+      streak: 0,
+      novels: [{ title: 'Story', words: 4, chapters: 2, continueAt: { number: 1 }, cover: null }]
+    })
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 4 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_4)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 4))
     expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
     frozen.close()
   })

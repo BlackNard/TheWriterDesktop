@@ -25,6 +25,10 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'projects:create': [{ title: 'Title', blueprintId: 'novel' }],
   'projects:rename': ['p1', 'New title'],
   'projects:delete': ['p1'],
+  'library:overview': [],
+  'library:update': ['p1', { genre: 'Fantasy' }],
+  'library:setCover': ['p1', null],
+  'library:setWriter': [{ dailyGoal: 500 }],
   'workspace:get': ['p1'],
   'workspace:save': ['p1', { version: 1, groups: [], modules: [] }],
   'workspace:enableModule': ['p1', 'plot'],
@@ -65,6 +69,12 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       create: method('projects:create'),
       rename: method('projects:rename'),
       delete: method('projects:delete')
+    },
+    library: {
+      overview: method('library:overview'),
+      update: method('library:update'),
+      setCover: method('library:setCover'),
+      setWriter: method('library:setWriter')
     },
     workspace: {
       get: method('workspace:get'),

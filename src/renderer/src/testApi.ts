@@ -4,6 +4,7 @@ import { BUILT_IN_TEMPLATES } from '@shared/templates'
 import type { AppSettings, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import { addModule } from '@shared/workspace'
 import { vi } from 'vitest'
+import { fakeLibrary } from './testLibrary'
 import { fakeManuscript } from './testManuscript'
 
 export function fakeProject(id: string, title: string, patch: Partial<Project> = {}): Project {
@@ -68,9 +69,11 @@ function fakeWorkspace(projects: Project[]) {
 
 export function fakeApi(projects: Project[] = []) {
   let settings: AppSettings = { language: 'en', theme: 'system' }
+  const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
   return {
+    library: fakeLibrary(projects, () => list()),
     projects: {
-      list: vi.fn<WriterApi['projects']['list']>(async () => [...projects]),
+      list,
       get: vi.fn<WriterApi['projects']['get']>(async (id) => {
         const found = projects.find((project) => project.id === id)
         if (!found) throw new WriterError('not_found', `Unknown project: ${id}`)
@@ -80,7 +83,10 @@ export function fakeApi(projects: Project[] = []) {
         fakeProject('new-id', title, { blueprintId })
       ),
       rename: vi.fn<WriterApi['projects']['rename']>(async (id, title) => fakeProject(id, title)),
-      delete: vi.fn<WriterApi['projects']['delete']>(async () => {})
+      delete: vi.fn<WriterApi['projects']['delete']>(async (id) => {
+        const at = projects.findIndex((project) => project.id === id)
+        if (at >= 0) projects.splice(at, 1)
+      })
     },
     workspace: fakeWorkspace(projects),
     settings: {

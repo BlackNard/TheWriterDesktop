@@ -3,6 +3,7 @@ import type { AppSettings, BackupInfo, BackupResult } from '@shared/types'
 import { isRecord, ValidationError } from '@shared/validation'
 import type { SettingsRepo } from '../repos/settingsRepo'
 import type { ConnectionsService } from '../services/connectionsService'
+import type { LibraryService } from '../services/libraryService'
 import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
 import type { ProjectService } from '../services/projectService'
@@ -12,6 +13,7 @@ export type IpcHandler = (...args: unknown[]) => Promise<IpcResult<unknown>>
 
 export interface HandlerDeps {
   projects: ProjectService
+  library: LibraryService
   workspace: WorkspaceService
   settings: SettingsRepo
   manuscript: ManuscriptService
@@ -67,7 +69,8 @@ function handling(report: Report) {
 }
 
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
-  const { projects, workspace, settings, manuscript, connections, backups, warnings } = deps
+  const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
+    deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -88,6 +91,10 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     }),
     [CHANNELS.projectsRename]: handler((id, title) => projects.rename(projectId(id), title)),
     [CHANNELS.projectsDelete]: handler((id) => projects.delete(projectId(id))),
+    [CHANNELS.libraryOverview]: handler(() => library.overview()),
+    [CHANNELS.libraryUpdate]: handler((id, patch) => library.update(projectId(id), patch)),
+    [CHANNELS.librarySetCover]: handler((id, bytes) => library.setCover(projectId(id), bytes)),
+    [CHANNELS.librarySetWriter]: handler((patch) => library.setWriter(patch)),
     [CHANNELS.workspaceGet]: handler((id) => workspace.get(projectId(id))),
     [CHANNELS.workspaceSave]: handler((id, layout) => workspace.save(projectId(id), layout)),
     [CHANNELS.workspaceEnableModule]: handler((id, moduleId) =>
