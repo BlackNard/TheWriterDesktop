@@ -1,6 +1,7 @@
 const TALLEST_GRIP = 320
 const SCROLL_EDGE = 90
-const SCROLL_STEP = 16
+const SCROLL_PER_MS = 1
+const LONGEST_FRAME = 100
 
 export interface Float {
   follow(x: number, y: number): void
@@ -55,14 +56,15 @@ export function scrollerOf(element: Element): Element | null {
   return document.scrollingElement
 }
 
-export function scrollNearEdge(scroller: Element, y: number): boolean {
+export function scrollNearEdge(scroller: Element, y: number, elapsed: number): boolean {
   const whole = scroller === document.scrollingElement
   const box = whole ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect()
   const top = Math.max(box.top, 0)
   const bottom = Math.min(box.bottom, window.innerHeight)
-  let step = 0
-  if (y < top + SCROLL_EDGE) step = -SCROLL_STEP
-  else if (y > bottom - SCROLL_EDGE) step = SCROLL_STEP
+  let direction = 0
+  if (y < top + SCROLL_EDGE) direction = -1
+  else if (y > bottom - SCROLL_EDGE) direction = 1
+  const step = direction * Math.min(elapsed, LONGEST_FRAME) * SCROLL_PER_MS
   if (!step) return false
   const before = scroller.scrollTop
   scroller.scrollTop = before + step

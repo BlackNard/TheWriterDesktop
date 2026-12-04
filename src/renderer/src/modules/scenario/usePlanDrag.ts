@@ -58,6 +58,7 @@ export function usePlanDrag(stored: ManuscriptItem[]) {
     let scroller: Element | null = null
     let at = from
     let frame = 0
+    let drawn = 0
     let waiting = false
 
     function aim() {
@@ -70,8 +71,10 @@ export function usePlanDrag(stored: ManuscriptItem[]) {
       if (place && current && !samePlace(current, place)) show({ id, place })
     }
 
-    function roll() {
-      const scrolled = scroller !== null && scrollNearEdge(scroller, at.y)
+    function roll(now: number) {
+      const elapsed = drawn ? now - drawn : 0
+      drawn = now
+      const scrolled = scroller !== null && scrollNearEdge(scroller, at.y, elapsed)
       if (scrolled || waiting) aim()
       frame = requestAnimationFrame(roll)
     }
