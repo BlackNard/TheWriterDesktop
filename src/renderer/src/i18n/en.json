@@ -476,7 +476,34 @@
       "redo": "Redo",
       "leave": "Close find, or leave focus mode",
       "boardMove": "Move an event on the free board, with its handle focused",
-      "cancelDrag": "Cancel a drag"
+      "cancelDrag": "Cancel a drag",
+      "capture": "Capture an idea"
     }
+  },
+  "capture": {
+    "title": "Capture an idea",
+    "editTitle": "Edit idea",
+    "button": "Idea",
+    "text": "Idea",
+    "placeholder": "Capture an idea before it slips away",
+    "where": "Inbox",
+    "general": "General inbox",
+    "save": "Save idea",
+    "discard": "Discard",
+    "hint": "Closing keeps the idea. Shift+Enter starts a new line.",
+    "saved": "Saved to the inbox",
+    "retrying": "The idea is not saved yet. TheWriter keeps trying."
+  },
+  "inbox": {
+    "title": "Ideas inbox",
+    "empty": "No ideas yet",
+    "novelEmpty": "No ideas for this novel yet",
+    "general": "General",
+    "new": "New idea",
+    "delete": "Delete idea: {{text}}",
+    "deleteHeading": "Delete this idea?",
+    "deleteConfirm": "Delete idea",
+    "hint": "Ctrl+Shift+I captures an idea from any page.",
+    "loadFailed": "Your ideas could not be loaded."
   }
 }

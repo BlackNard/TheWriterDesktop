@@ -1,5 +1,5 @@
 export type Shortcut =
-  | { name: 'palette' | 'help' | 'library' | 'settings' | 'new' }
+  | { name: 'palette' | 'help' | 'library' | 'settings' | 'new' | 'capture' }
   | { name: 'page'; index: number }
 
 export interface Row {
@@ -26,7 +26,8 @@ const BY_CODE: Record<string, Shortcut> = {
 export function shortcutFor(event: KeyboardEvent): Shortcut | null {
   if (event.isComposing || event.repeat || event.altKey) return null
   if (event.ctrlKey || event.metaKey) {
-    if (event.shiftKey || !Object.hasOwn(BY_CODE, event.code)) return null
+    if (event.shiftKey) return event.code === 'KeyI' ? { name: 'capture' } : null
+    if (!Object.hasOwn(BY_CODE, event.code)) return null
     return BY_CODE[event.code]
   }
   if (!QUESTION_MARKS.includes(event.key)) return null
@@ -39,6 +40,7 @@ export const SHORTCUT_SECTIONS: { id: string; rows: Row[] }[] = [
     id: 'everywhere',
     rows: [
       { keys: ['Ctrl+K'], label: 'palette' },
+      { keys: ['Ctrl+Shift+I'], label: 'capture' },
       { keys: ['?', 'Ctrl+/'], label: 'help' },
       { keys: ['Ctrl+0'], label: 'library' },
       { keys: ['Ctrl+1 … Ctrl+5'], label: 'pages' },

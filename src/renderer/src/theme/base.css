@@ -1556,6 +1556,96 @@ body.carrying * {
   gap: var(--space-3);
 }
 
+.idea-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.capture-text {
+  inline-size: 100%;
+  resize: vertical;
+}
+
+.capture-hint {
+  margin-block-start: 0;
+  font-size: var(--font-size-small);
+}
+
+.capture-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-end: var(--space-6);
+}
+
+.capture-line input {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.capture-line .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.library-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+@media (max-width: 60rem) {
+  .library-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.inbox h2 {
+  margin-block: 0 var(--space-3);
+  font-size: 1rem;
+}
+
+.idea-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.idea-list li > div {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.idea-list .idea-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.idea-where,
+.inbox-hint {
+  font-size: var(--font-size-small);
+}
+
 .writer-photo {
   display: block;
   flex: 0 0 4rem;

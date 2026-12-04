@@ -407,14 +407,14 @@ describe('editing a novel', () => {
       summary: 'A road.'
     })
     expect(await screen.findByText('Home')).toBeVisible()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: lib.titleLabel })).not.toBeInTheDocument()
     expect(editButton('Home')).toHaveFocus()
   })
 
   it('cancels on Escape without saving', async () => {
     const user = await startEdit()
     await user.type(box(lib.genre), 'x{Escape}')
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: lib.titleLabel })).not.toBeInTheDocument()
     expect(editButton()).toHaveFocus()
     expect(api.library.update).not.toHaveBeenCalled()
   })
@@ -457,7 +457,7 @@ describe('editing a novel', () => {
     await user.upload(screen.getByLabelText(lib.chooseCover), picture())
     expect(api.library.setCover).not.toHaveBeenCalled()
     await user.click(button(en.common.save))
-    await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: lib.titleLabel })).not.toBeInTheDocument())
     expect(api.library.setCover).toHaveBeenCalledWith('a', new Uint8Array([1, 2, 3]))
   })
 
@@ -476,7 +476,7 @@ describe('editing a novel', () => {
     if (step === 'remove') await user.click(button(lib.removeCover))
     else await user.upload(screen.getByLabelText(lib.chooseCover), picture())
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: lib.titleLabel })).not.toBeInTheDocument()
     expect(api.library.setCover).not.toHaveBeenCalled()
   })
 
@@ -485,7 +485,7 @@ describe('editing a novel', () => {
     await user.upload(screen.getByLabelText(lib.chooseCover), picture())
     await user.click(button(lib.removeCover))
     await user.click(button(en.common.save))
-    await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: lib.titleLabel })).not.toBeInTheDocument())
     expect(api.library.setCover).not.toHaveBeenCalled()
   })
 

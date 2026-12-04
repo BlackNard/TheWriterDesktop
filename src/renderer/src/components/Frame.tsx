@@ -51,6 +51,15 @@ function Controls({ actions }: { actions: ReactNode }) {
       {actions}
       <button
         type="button"
+        className="quiet idea-button"
+        title={`${t('capture.title')} (Ctrl+Shift+I)`}
+        onClick={() => show('capture')}
+      >
+        <Icon name="plus" size={15} />
+        <span>{t('capture.button')}</span>
+      </button>
+      <button
+        type="button"
         className="palette-bar"
         aria-label={t('palette.title')}
         title={`${t('palette.title')} (Ctrl+K)`}

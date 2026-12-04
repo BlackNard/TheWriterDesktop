@@ -11,6 +11,7 @@ import { StartupWarnings } from '../components/StartupWarnings'
 import { errorKey } from '../errors'
 import { useLibraryStore } from '../state/libraryStore'
 import { Dashboard } from './library/Dashboard'
+import { CaptureLine, Inbox, useCaptureLine } from './library/Inbox'
 import { NovelCard } from './library/NovelCard'
 
 export function LibraryScreen() {
@@ -24,6 +25,7 @@ export function LibraryScreen() {
   const [doomed, setDoomed] = useState<Novel | null>(null)
   const [refocus, setRefocus] = useState(false)
   const createButton = useRef<HTMLButtonElement>(null)
+  const line = useCaptureLine()
   const loaded = overview !== null
   const novels = overview?.novels ?? []
   const empty = loaded && novels.length === 0
@@ -81,6 +83,9 @@ export function LibraryScreen() {
         />
       )}
       {!loaded && !loadFailure && <p role="status">{t('common.loading')}</p>}
+      {overview && <CaptureLine line={line} />}
+      <div className="library-columns">
+      <div className="library-main">
       {empty && (
         <section className="empty">
           <h2>{t('library.emptyTitle')}</h2>
@@ -124,6 +129,9 @@ export function LibraryScreen() {
           </ul>
         </section>
       )}
+      </div>
+      {overview && <Inbox novels={novels} typing={line.draft.id} />}
+      </div>
       {creating && (
         <NewProjectDialog
           onCreated={(project) => void navigate(`/project/${project.id}`)}

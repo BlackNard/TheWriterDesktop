@@ -4,6 +4,7 @@ import { BUILT_IN_TEMPLATES } from '@shared/templates'
 import type { AppSettings, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import { addModule } from '@shared/workspace'
 import { vi } from 'vitest'
+import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
 import { fakeManuscript } from './testManuscript'
 
@@ -72,6 +73,7 @@ export function fakeApi(projects: Project[] = []) {
   const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
   return {
     library: fakeLibrary(projects, () => list()),
+    ideas: fakeIdeas(),
     projects: {
       list,
       get: vi.fn<WriterApi['projects']['get']>(async (id) => {

@@ -1278,6 +1278,87 @@ test('keeps the writer, the look and the backups across a restart', async () => 
   await verifyAndClose(second)
 })
 
+test('captures ideas from any page and never loses one', async () => {
+  const first = await launch()
+  const { page } = first
+  const box = page.getByRole('dialog', { name: 'Capture an idea' })
+  const text = box.getByRole('textbox', { name: 'Idea', exact: true })
+  const inbox = (target: Page) => target.getByRole('complementary', { name: 'Ideas inbox' })
+
+  await test.step('a line in the library lands in the general inbox', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    const line = page.getByRole('textbox', { name: 'Idea', exact: true })
+    await line.fill('A lighthouse that lies')
+    await line.press('Enter')
+    await expect(line).toHaveValue('')
+    await expect(inbox(page)).toContainText('A lighthouse that lies')
+    await expect(inbox(page)).toContainText('General')
+  })
+
+  await test.step('the shortcut captures from the middle of a chapter', async () => {
+    await page.getByRole('button', { name: 'Write the first chapter' }).click()
+    await expect(textBox(page, 'Chapter 1')).toBeFocused()
+    await page.keyboard.press('Control+Shift+KeyI')
+    await expect(text).toBeFocused()
+    await expect(box.getByRole('combobox', { name: 'Inbox' })).toContainText(STORY_TITLE)
+    await page.keyboard.type('The keeper never sleeps')
+    await shot(page, 'capture-box')
+    await page.keyboard.press('Escape')
+    await expect(box).toBeHidden()
+    await expect(textBox(page, 'Chapter 1')).toBeFocused()
+    expect(
+      await first.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].webContents.isDevToolsOpened()
+      )
+    ).toBe(false)
+  })
+
+  await test.step('the novel lists its own ideas', async () => {
+    await page.keyboard.press('Control+Digit4')
+    await expect(page.getByRole('heading', { name: 'Ideas', exact: true })).toBeVisible()
+    await expect(page.getByRole('main')).toContainText('The keeper never sleeps')
+    await expect(page.getByRole('main')).not.toContainText('A lighthouse that lies')
+    await shot(page, 'ideas-page')
+  })
+
+  await test.step('an idea still being typed survives closing the app', async () => {
+    await page.getByRole('button', { name: 'Idea', exact: true }).click()
+    await expect(text).toBeFocused()
+    await page.keyboard.type('Typed as the window closed')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('every idea is in the library after a restart, also in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('link', { name: 'Library', exact: true }).or(again.getByRole('heading', { name: 'Your novels' })).first().waitFor()
+    await again.keyboard.press('Control+Digit0')
+    for (const idea of ['A lighthouse that lies', 'The keeper never sleeps', 'Typed as the window closed']) {
+      await expect(inbox(again)).toContainText(idea)
+    }
+    await shot(again, 'library-inbox')
+    await inbox(again).getByRole('button', { name: 'Delete idea: A lighthouse that lies' }).click()
+    await again.getByRole('button', { name: 'Delete idea', exact: true }).click()
+    await expect(inbox(again)).not.toContainText('A lighthouse that lies')
+    await again.keyboard.press('Control+KeyK')
+    await again.keyboard.type('Switch language')
+    await again.keyboard.press('Enter')
+    await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
+    await shot(again, 'library-inbox-arabic')
+    await again.setViewportSize({ width: 700, height: 800 })
+    expect(
+      await again.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+      )
+    ).toBe(true)
+    await shot(again, 'library-inbox-narrow')
+  })
+
+  await verifyAndClose(second)
+})
+
 test('moves the scene cards of an older library into the scenario page', async () => {
   mkdirSync(userData, { recursive: true })
   const database = new DatabaseSync(join(userData, 'library.db'))
