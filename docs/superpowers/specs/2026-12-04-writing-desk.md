@@ -1,6 +1,6 @@
 # Writing desk: a Library that fills the window
 
-Issue 105. Waiting for the owner's approval.
+Issue 105. Approved by the owner.
 
 ## Why
 In the stage test the interface felt shrunk. On a 2560 px wide window the Library stopped at 1024 px, most text was 14 px and covers were thumbnails. The window also opened at 1280 by 800.

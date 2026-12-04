@@ -13,6 +13,7 @@ import { useLibraryStore } from '../state/libraryStore'
 import { Dashboard } from './library/Dashboard'
 import { CaptureLine, Inbox, useCaptureLine } from './library/Inbox'
 import { NovelCard } from './library/NovelCard'
+import { Resume } from './library/Resume'
 
 export function LibraryScreen() {
   const { t } = useTranslation()
@@ -83,9 +84,8 @@ export function LibraryScreen() {
         />
       )}
       {!loaded && !loadFailure && <p role="status">{t('common.loading')}</p>}
-      {overview && <CaptureLine line={line} />}
-      <div className="library-columns">
       <div className="library-main">
+      <Resume novels={novels} />
       {empty && (
         <section className="empty">
           <h2>{t('library.emptyTitle')}</h2>
@@ -130,8 +130,12 @@ export function LibraryScreen() {
         </section>
       )}
       </div>
-      {overview && <Inbox novels={novels} typing={line.draft.id} />}
-      </div>
+      {overview && (
+        <div className="desk-side">
+          <CaptureLine line={line} />
+          <Inbox novels={novels} typing={line.draft.id} />
+        </div>
+      )}
       {creating && (
         <NewProjectDialog
           onCreated={(project) => void navigate(`/project/${project.id}`)}
