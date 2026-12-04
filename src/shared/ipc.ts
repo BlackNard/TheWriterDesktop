@@ -5,15 +5,19 @@ import type {
   BlueprintId,
   ItemLink,
   LayoutTemplate,
+  LibraryOverview,
   ManuscriptDocument,
   ManuscriptItem,
   ManuscriptPatch,
   ModuleId,
   NewManuscriptItem,
+  Novel,
+  NovelPatch,
   Project,
   SavedBody,
   DocNode,
-  WorkspaceLayout
+  WorkspaceLayout,
+  Writer
 } from './types'
 
 export type IpcErrorCode = 'validation' | 'not_found' | 'internal'
@@ -45,6 +49,10 @@ export const CHANNELS = {
   projectsCreate: 'projects:create',
   projectsRename: 'projects:rename',
   projectsDelete: 'projects:delete',
+  libraryOverview: 'library:overview',
+  libraryUpdate: 'library:update',
+  librarySetCover: 'library:setCover',
+  librarySetWriter: 'library:setWriter',
   workspaceGet: 'workspace:get',
   workspaceSave: 'workspace:save',
   workspaceEnableModule: 'workspace:enableModule',
@@ -93,6 +101,12 @@ export interface WriterApi {
     create(input: { title: string; blueprintId: BlueprintId }): Promise<Project>
     rename(id: string, title: string): Promise<Project>
     delete(id: string): Promise<void>
+  }
+  library: {
+    overview(): Promise<LibraryOverview>
+    update(id: string, patch: NovelPatch): Promise<Novel>
+    setCover(id: string, bytes: Uint8Array | null): Promise<Novel>
+    setWriter(patch: Partial<Writer>): Promise<Writer>
   }
   workspace: {
     get(projectId: string): Promise<WorkspaceLayout>
@@ -164,7 +178,8 @@ function unwrapping<A extends unknown[], R>(
 }
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
-  const { projects, workspace, settings, backups, startup, manuscript, connections } = bridge
+  const { projects, library, workspace, settings, backups, startup, manuscript, connections } =
+    bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -172,6 +187,12 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       create: unwrapping(projects.create),
       rename: unwrapping(projects.rename),
       delete: unwrapping(projects.delete)
+    },
+    library: {
+      overview: unwrapping(library.overview),
+      update: unwrapping(library.update),
+      setCover: unwrapping(library.setCover),
+      setWriter: unwrapping(library.setWriter)
     },
     workspace: {
       get: unwrapping(workspace.get),

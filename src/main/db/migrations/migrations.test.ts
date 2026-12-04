@@ -77,7 +77,8 @@ describe('MIGRATIONS', () => {
       { version: 1, name: 'core' },
       { version: 2, name: 'items' },
       { version: 3, name: 'chapters' },
-      { version: 4, name: 'scenario' }
+      { version: 4, name: 'scenario' },
+      { version: 5, name: 'library' }
     ])
   })
 
@@ -92,7 +93,12 @@ describe('MIGRATIONS', () => {
         "language TEXT NOT NULL DEFAULT 'en'",
         "settings TEXT NOT NULL DEFAULT '{}'",
         'created_at TEXT NOT NULL',
-        'updated_at TEXT NOT NULL'
+        'updated_at TEXT NOT NULL',
+        "genre TEXT NOT NULL DEFAULT ''",
+        "period TEXT NOT NULL DEFAULT ''",
+        'target_words INTEGER NOT NULL DEFAULT 0',
+        "deadline TEXT NOT NULL DEFAULT ''",
+        'last_chapter_id TEXT'
       ]
     ],
     [
@@ -187,7 +193,7 @@ describe('MIGRATIONS', () => {
 
   it('changes nothing when run again', async () => {
     addProject('kept')
-    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 4, to: 4 })
+    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 5, to: 5 })
     expect(db.all('SELECT id FROM projects')).toEqual([{ id: 'kept' }])
   })
 })

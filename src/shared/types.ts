@@ -16,6 +16,36 @@ export interface Project {
   updatedAt: string
 }
 
+export interface NovelDetails {
+  genre: string
+  period: string
+  targetWords: number
+  deadline: string
+}
+
+export interface Novel extends Project, NovelDetails {
+  words: number
+  chapters: number
+  continueAt: { id: string; title: string; number: number } | null
+  cover: string | null
+}
+
+export type NovelPatch = Partial<NovelDetails & { title: string; summary: string }>
+
+export interface Writer {
+  name: string
+  dailyGoal: number
+}
+
+export interface LibraryOverview {
+  today: string
+  wordsToday: number
+  streak: number
+  best: number
+  writer: Writer
+  novels: Novel[]
+}
+
 export interface ModuleEntry {
   moduleId: ModuleId
   groupId: string | null

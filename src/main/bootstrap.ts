@@ -8,6 +8,8 @@ import { MIGRATIONS } from './db/migrations'
 import { resolveDataPaths, type DataPaths } from './paths'
 import { DEFAULT_SETTINGS, SettingsRepo } from './repos/settingsRepo'
 import { ConnectionsService } from './services/connectionsService'
+import { LibraryService } from './services/libraryService'
+import type { PrepareImage } from './services/pictures'
 import { ManuscriptService } from './services/manuscriptService'
 import { ProjectService } from './services/projectService'
 import { WorkspaceService } from './services/workspaceService'
@@ -21,6 +23,7 @@ export type StartupFailureKind =
 
 export interface AppServices {
   projects: ProjectService
+  library: LibraryService
   workspace: WorkspaceService
   settings: SettingsRepo
   manuscript: ManuscriptService
@@ -36,6 +39,7 @@ export interface BootstrapOptions {
   now?: () => Date
   locale?: string
   migrations?: Migration[]
+  prepareImage?: PrepareImage
 }
 
 const MISSING_FILE_CODES = ['ENOENT', 'ENOTDIR']
@@ -70,7 +74,7 @@ export async function bootstrap(options: BootstrapOptions): Promise<BootstrapRes
     if (!daily.ok) warnings.push(`The daily backup failed: ${daily.error}`)
     pruneBackups(backupsDir, now())
 
-    return { ok: true, db, services: buildServices(db, options.locale), warnings, paths }
+    return { ok: true, db, services: buildServices(db, options), warnings, paths }
   } catch (error) {
     closeQuietly(db)
     return { ok: false, kind: failureKind(error), detail: describe(error), backupsDir }
@@ -162,10 +166,11 @@ async function migrate(
   }
 }
 
-function buildServices(db: Db, locale = ''): AppServices {
+function buildServices(db: Db, { locale = '', prepareImage }: BootstrapOptions): AppServices {
   const settings = new SettingsRepo(db, { ...DEFAULT_SETTINGS, language: detectLanguage(locale) })
   return {
     projects: new ProjectService(db, { settings }),
+    library: new LibraryService(db, { prepareImage }),
     workspace: new WorkspaceService(db),
     settings,
     manuscript: new ManuscriptService(db),

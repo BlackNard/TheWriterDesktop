@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
 import { SettingsRepo } from '../repos/settingsRepo'
 import { ConnectionsService } from '../services/connectionsService'
+import { LibraryService } from '../services/libraryService'
 import { ManuscriptService } from '../services/manuscriptService'
 import { ProjectService } from '../services/projectService'
 import { WorkspaceService } from '../services/workspaceService'
@@ -49,6 +50,7 @@ beforeEach(async () => {
   onInternalError = vi.fn()
   handlers = buildHandlers({
     projects,
+    library: new LibraryService(database.db),
     workspace,
     settings,
     manuscript,
