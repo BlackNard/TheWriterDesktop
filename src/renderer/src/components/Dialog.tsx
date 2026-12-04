@@ -29,7 +29,7 @@ function moveFocus(root: HTMLElement, step: 1 | -1): void {
 export function Dialog(props: {
   title: string
   onClose(): void
-  variant?: 'drawer'
+  variant?: 'drawer' | 'palette'
   children: ReactNode
 }) {
   const titleId = useId()
@@ -66,13 +66,13 @@ export function Dialog(props: {
 
   return (
     <div
-      className={props.variant === 'drawer' ? 'overlay overlay-drawer' : 'overlay'}
+      className={props.variant ? `overlay overlay-${props.variant}` : 'overlay'}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) event.preventDefault()
       }}
     >
       <div
-        className={props.variant === 'drawer' ? 'drawer' : 'dialog'}
+        className={props.variant ?? 'dialog'}
         data-dialog
         role="dialog"
         aria-modal="true"
@@ -80,7 +80,7 @@ export function Dialog(props: {
         tabIndex={-1}
         ref={dialog}
       >
-        <h2 id={titleId} className={props.variant === 'drawer' ? 'visually-hidden' : undefined}>
+        <h2 id={titleId} className={props.variant ? 'visually-hidden' : undefined}>
           {props.title}
         </h2>
         {props.children}

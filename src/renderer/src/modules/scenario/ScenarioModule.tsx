@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
+import { arrivalOf } from '../../commands/arrival'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useManuscript } from '../manuscript/useManuscript'
 import { EventsView } from './EventsView'
@@ -12,6 +13,8 @@ export function ScenarioModule({ projectId, itemId }: { projectId: string; itemI
   const { items, failure, loadFailure, reload } = useManuscript(projectId)
   const base = `/project/${projectId}/plot`
   const view = itemId ?? 'events'
+  const location = useLocation()
+  const arrival = arrivalOf(location.state).card ? location.key : ''
 
   if (view !== 'events' && view !== 'scenes') return <Navigate to={base} replace />
 
@@ -49,9 +52,9 @@ export function ScenarioModule({ projectId, itemId }: { projectId: string; itemI
       {!items ? (
         <p role="status">{t('common.loading')}</p>
       ) : view === 'events' ? (
-        <EventsView items={items} />
+        <EventsView key={arrival} items={items} />
       ) : (
-        <ScenesBoard items={items} />
+        <ScenesBoard key={arrival} items={items} />
       )}
     </section>
   )
