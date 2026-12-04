@@ -67,6 +67,8 @@ export const CHANNELS = {
   manuscriptSaveBody: 'manuscript:saveBody',
   manuscriptFreePage: 'manuscript:freePage',
   manuscriptMakeChapter: 'manuscript:makeChapter',
+  manuscriptGroupScenes: 'manuscript:groupScenes',
+  manuscriptUngroup: 'manuscript:ungroup',
   connectionsTags: 'connections:tags',
   connectionsSetTags: 'connections:setTags',
   connectionsLinks: 'connections:links',
@@ -126,6 +128,12 @@ export interface WriterApi {
     saveBody(id: string, body: DocNode): Promise<SavedBody>
     freePage(projectId: string): Promise<ManuscriptDocument>
     makeChapter(projectId: string, title: string): Promise<{ id: string; items: ManuscriptItem[] }>
+    groupScenes(
+      projectId: string,
+      sceneIds: string[],
+      title: string
+    ): Promise<{ id: string; items: ManuscriptItem[] }>
+    ungroup(id: string): Promise<ManuscriptItem[]>
   }
   connections: {
     tags(itemId: string): Promise<string[]>
@@ -195,7 +203,9 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       delete: unwrapping(manuscript.delete),
       saveBody: unwrapping(manuscript.saveBody),
       freePage: unwrapping(manuscript.freePage),
-      makeChapter: unwrapping(manuscript.makeChapter)
+      makeChapter: unwrapping(manuscript.makeChapter),
+      groupScenes: unwrapping(manuscript.groupScenes),
+      ungroup: unwrapping(manuscript.ungroup)
     },
     connections: {
       tags: unwrapping(connections.tags),

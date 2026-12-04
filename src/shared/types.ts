@@ -103,7 +103,7 @@ export type Direction = 'ltr' | 'rtl'
 
 export type ItemKind = 'manuscript' | 'note' | 'entity'
 
-export type ManuscriptType = 'chapter' | 'scene' | 'freewrite'
+export type ManuscriptType = 'chapter' | 'scene' | 'scenegroup' | 'event' | 'freewrite'
 
 export type ManuscriptStatus = 'draft' | 'in_progress' | 'revision' | 'final'
 
@@ -125,6 +125,8 @@ export interface ManuscriptFields {
   outcome: string
   readiness: SceneReadiness
   colour: SceneColour
+  boardX: number | null
+  boardY: number | null
 }
 
 export interface ManuscriptItem extends ManuscriptFields {

@@ -1,4 +1,4 @@
-import type { DocNode, ManuscriptItem, ManuscriptType } from '@shared/types'
+import type { DocNode, ManuscriptType } from '@shared/types'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Db } from '../db/db'
 import { createTestDatabase, failInsertsInto, NON_STRING_IDS } from '../db/testDatabase'
@@ -73,6 +73,8 @@ describe('creating', () => {
       outcome: '',
       readiness: 'idea',
       colour: 'none',
+      boardX: null,
+      boardY: null,
       direction: 'ltr',
       wordCount: 0,
       createdAt: result.items[0].createdAt,
@@ -81,30 +83,32 @@ describe('creating', () => {
     expect(manuscript.get(result.id).body).toBeNull()
   })
 
-  it('lists chapters in reading order with their scene cards', () => {
-    const first = add('chapter', 'C1')
-    const second = add('chapter', 'C2')
+  it('lists labels with their scene cards in order', () => {
+    const first = add('scenegroup', 'G1')
+    const second = add('scenegroup', 'G2')
     add('scene', 'S2', second)
     add('scene', 'S1', first)
-    expect(outline()).toEqual(['C1@0', 'C1/S1@0', 'C2@1', 'C2/S2@0'])
+    expect(outline()).toEqual(['G1@0', 'G1/S1@0', 'G2@1', 'G2/S2@0'])
   })
 
   it('takes the direction of the parent, or of the project language', () => {
-    const chapter = add('chapter', 'C')
-    manuscript.update(chapter, { direction: 'rtl' })
-    expect(manuscript.get(add('scene', 'S', chapter)).direction).toBe('rtl')
+    const group = add('scenegroup', 'G')
+    manuscript.update(group, { direction: 'rtl' })
+    expect(manuscript.get(add('scene', 'S', group)).direction).toBe('rtl')
     db.run("UPDATE projects SET language = 'ar' WHERE id = ?", project)
     expect(manuscript.get(add('chapter', 'عربي')).direction).toBe('rtl')
   })
 
   it.each<[ManuscriptType, ManuscriptType | null]>([
     ['chapter', 'chapter'],
-    ['chapter', 'scene'],
-    ['scene', 'scene']
+    ['chapter', 'scenegroup'],
+    ['scene', 'chapter'],
+    ['scene', 'scene'],
+    ['event', 'scenegroup'],
+    ['scenegroup', 'scenegroup']
   ])('refuses a %s inside %s', (type, parentType) => {
     let parent: string | null = null
-    if (parentType === 'chapter') parent = add('chapter', 'C')
-    if (parentType === 'scene') parent = add('scene', 'S', add('chapter', 'C'))
+    if (parentType) parent = add(parentType, 'P')
     const before = manuscript.list(project).length
     expect(() => add(type, 'X', parent)).toThrow(failing('validation'))
     expect(manuscript.list(project)).toHaveLength(before)
@@ -118,7 +122,7 @@ describe('creating', () => {
 
   it('refuses a parent from another project', () => {
     const other = projects.create({ title: 'Other', blueprintId: 'blank' }).id
-    const foreign = manuscript.create(other, { typeKey: 'chapter', parentId: null, title: 'F' }).id
+    const foreign = manuscript.create(other, { typeKey: 'scenegroup', parentId: null, title: 'F' }).id
     expect(() => add('scene', 'X', foreign)).toThrow(failing('not_found'))
   })
 
@@ -287,7 +291,7 @@ describe('saving text', () => {
   })
 
   it('refuses text for a scene card', () => {
-    const scene = add('scene', 'S', add('chapter', 'C'))
+    const scene = add('scene', 'S', add('scenegroup', 'G'))
     expect(() => manuscript.saveBody(scene, body('x'))).toThrow(failing('validation'))
   })
 })
@@ -310,12 +314,14 @@ describe('moving', () => {
     expect(outline()).toEqual(['1@0', '2@1', '3@2'])
   })
 
-  it('moves a scene card to another chapter, closing the gap left behind', () => {
-    const first = add('scene', 'A', one)
-    add('scene', 'B', one)
-    const items = manuscript.move(first, two, 0)
-    expect(items.map((item: ManuscriptItem) => item.title)).toEqual(['1', 'B', '2', 'A', '3'])
-    expect(outline()).toEqual(['1@0', '1/B@0', '2@1', '2/A@0', '3@2'])
+  it('moves a scene card into a label, closing the gap left behind', () => {
+    const group = add('scenegroup', 'G')
+    const first = add('scene', 'A', group)
+    add('scene', 'B', group)
+    const loose = add('scene', 'L')
+    manuscript.move(first, null, 99)
+    manuscript.move(loose, group, 0)
+    expect(outline()).toEqual(['1@0', '2@1', '3@2', 'G@3', 'G/L@0', 'G/B@1', 'A@4'])
   })
 
   it.each<[string, () => [string, unknown, unknown]]>([
@@ -333,14 +339,53 @@ describe('moving', () => {
 })
 
 describe('scene cards', () => {
-  it('waits unplaced and moves into a chapter and out again', () => {
-    const chapter = add('chapter', 'C')
-    const loose = add('scene', 'L')
-    expect(outline()).toEqual(['C@0', 'L@1'])
-    manuscript.move(loose, chapter, 0)
-    expect(outline()).toEqual(['C@0', 'C/L@0'])
-    manuscript.move(loose, null, 1)
-    expect(outline()).toEqual(['C@0', 'L@1'])
+  const ids = (...titles: string[]) =>
+    titles.map((title) => manuscript.list(project).find((item) => item.title === title)!.id)
+
+  it('groups free scenes that follow each other, in their place', () => {
+    add('scene', 'A')
+    add('chapter', 'C')
+    add('scene', 'B')
+    add('event', 'E')
+    add('scene', 'D')
+    add('scene', 'F')
+    manuscript.groupScenes(project, ids('D', 'B'), 'Act')
+    expect(outline()).toEqual(['A@0', 'C@1', 'Act@2', 'Act/B@0', 'Act/D@1', 'E@3', 'F@4'])
+  })
+
+  it('removes a label and keeps its scenes where it was', () => {
+    add('scene', 'A')
+    const group = add('scenegroup', 'G')
+    add('scene', 'B', group)
+    add('scene', 'D', group)
+    add('scene', 'F')
+    manuscript.ungroup(group)
+    expect(outline()).toEqual(['A@0', 'B@1', 'D@2', 'F@3'])
+  })
+
+  it('refuses to group scenes that are apart, grouped or unknown', () => {
+    add('scene', 'A')
+    add('scene', 'B')
+    add('scene', 'D')
+    const group = add('scenegroup', 'G')
+    add('scene', 'H', group)
+    const before = outline()
+    for (const chosen of [ids('A', 'D'), ids('H'), ids('G'), ['missing'], [], 'A']) {
+      expect(() => manuscript.groupScenes(project, chosen, 'Act')).toThrow(failing('validation'))
+    }
+    expect(() => manuscript.ungroup(ids('A')[0])).toThrow(failing('validation'))
+    expect(outline()).toEqual(before)
+  })
+
+  it('keeps a place on the board and refuses places off it', () => {
+    const event = add('event', 'E')
+    manuscript.update(event, { boardX: 120, boardY: 0 })
+    expect(manuscript.get(event)).toMatchObject({ boardX: 120, boardY: 0 })
+    manuscript.update(event, { boardX: null })
+    expect(manuscript.get(event).boardX).toBeNull()
+    for (const boardX of [-1, 1.5, 20001, '3', Number.NaN]) {
+      expect(() => manuscript.update(event, { boardX })).toThrow(failing('validation'))
+    }
   })
 
   it('keeps the planning fields of a card', () => {
@@ -372,20 +417,20 @@ describe('scene cards', () => {
 })
 
 describe('deleting', () => {
-  it('removes a chapter with its scene cards and closes the gap', () => {
-    const chapter = add('chapter', 'C')
-    manuscript.update(add('scene', 'S', chapter), { synopsis: 'plan' })
+  it('removes a label with its scene cards and closes the gap', () => {
+    const group = add('scenegroup', 'G')
+    manuscript.update(add('scene', 'S', group), { synopsis: 'plan' })
+    const chapter = add('chapter', 'After')
     manuscript.saveBody(chapter, body('lantern'))
-    add('chapter', 'After')
-    expect(manuscript.delete(chapter).map((item) => item.title)).toEqual(['After'])
+    expect(manuscript.delete(group).map((item) => item.title)).toEqual(['After'])
     expect(outline()).toEqual(['After@0'])
-    expect(found('lantern')).toEqual([])
+    expect(found('lantern')).toHaveLength(1)
   })
 
   it('removes everything when the project goes', () => {
     const chapter = add('chapter', 'C')
     manuscript.saveBody(chapter, body('lantern'))
-    add('scene', 'S', chapter)
+    add('scene', 'S', add('scenegroup', 'G'))
     manuscript.saveBody(manuscript.freePage(project).id, body('stray'))
     projects.delete(project)
     expect(db.all('SELECT id FROM items')).toEqual([])

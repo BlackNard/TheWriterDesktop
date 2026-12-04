@@ -1,5 +1,5 @@
 import { STATUSES } from '@shared/manuscript'
-import { chaptersOf, childrenOf, wordsWithin, type DropZone } from '@shared/outline'
+import { chaptersOf, wordsWithin, type DropZone } from '@shared/outline'
 import type { ManuscriptItem, ManuscriptStatus } from '@shared/types'
 import type { DragEvent, KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -35,7 +35,6 @@ export function Nodes(props: { actions: NodeActions }) {
 function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions }) {
   const { t, i18n } = useTranslation()
   const update = useManuscriptStore((state) => state.update)
-  const scenes = childrenOf(actions.items, item.id).length
   const words = wordsWithin(actions.items, item.id).toLocaleString(i18n.language)
   const dropZone = actions.mark?.id === item.id ? actions.mark.zone : undefined
 
@@ -75,14 +74,6 @@ function Node({ item, actions }: { item: ManuscriptItem; actions: NodeActions })
         >
           <bdi>{item.title}</bdi>
         </button>
-        <Link
-          to={`/project/${item.projectId}/manuscript/scenes?chapter=${item.id}`}
-          className="node-scenes"
-          draggable={false}
-          aria-label={t('scenes.toggle', { name: item.title, count: scenes })}
-        >
-          {t('scenes.short', { count: scenes })}
-        </Link>
         {actions.view === 'cards' && item.synopsis && (
           <p className="node-synopsis" dir="auto">
             {item.synopsis}

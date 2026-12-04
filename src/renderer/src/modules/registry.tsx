@@ -3,6 +3,7 @@ import type { ModuleId } from '@shared/types'
 import type { ComponentType } from 'react'
 import { ManuscriptModule } from './manuscript/ManuscriptModule'
 import { ModulePlaceholder } from './ModulePlaceholder'
+import { ScenarioModule } from './scenario/ScenarioModule'
 
 type ModuleComponent = ComponentType<{ projectId: string; itemId?: string }>
 
@@ -16,5 +17,6 @@ export const MODULE_COMPONENTS: Record<ModuleId, ModuleComponent> = {
   ...(Object.fromEntries(
     MODULES.map((module) => [module.id, placeholder(module.id)])
   ) as Record<ModuleId, ModuleComponent>),
-  manuscript: ManuscriptModule
+  manuscript: ManuscriptModule,
+  plot: ScenarioModule
 }

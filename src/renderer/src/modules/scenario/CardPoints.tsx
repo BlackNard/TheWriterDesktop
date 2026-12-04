@@ -2,27 +2,25 @@ import { TEXT_LIMITS } from '@shared/manuscript'
 import type { ManuscriptItem } from '@shared/types'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSavedField } from './useSavedField'
+import { useSavedField } from '../manuscript/useSavedField'
 
 interface Target {
   line: number
   caret: number
 }
 
-export function ScenePoints(props: {
-  scene: ManuscriptItem
-  number: number
+export function CardPoints(props: {
+  card: ManuscriptItem
+  label(line: number): string
   fresh: boolean
   onFocused(): void
 }) {
   const { t } = useTranslation()
-  const { scene, number, fresh } = props
-  const field = useSavedField(scene.id, 'synopsis', scene.synopsis)
+  const { card, fresh, onFocused } = props
+  const field = useSavedField(card.id, 'synopsis', card.synopsis)
   const lines = field.value.split('\n')
   const list = useRef<HTMLUListElement>(null)
   const [target, setTarget] = useState<Target | null>(null)
-
-  const { onFocused } = props
 
   useEffect(() => {
     if (!fresh) return
@@ -62,15 +60,15 @@ export function ScenePoints(props: {
   }
 
   return (
-    <ul ref={list} className="scene-points">
+    <ul ref={list} className="card-points">
       {lines.map((line, index) => (
         <li key={index}>
           <textarea
             rows={1}
             dir="auto"
             value={line}
-            aria-label={t('scenes.point', { scene: number, number: index + 1 })}
-            placeholder={t('scenes.hint')}
+            aria-label={props.label(index + 1)}
+            placeholder={t('plan.hint')}
             onFocus={field.onFocus}
             onBlur={field.onBlur}
             onKeyDown={(event) => onKeyDown(event, index)}

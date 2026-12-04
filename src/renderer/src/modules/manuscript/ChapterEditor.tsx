@@ -10,30 +10,10 @@ import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
 import { flushSave, pendingValue } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
-import { useWritingModes } from '../../state/writingModes'
 import { readable } from './readable'
-import { SceneCards } from './SceneCards'
 import { useSavedField } from './useSavedField'
 import { bodyKey } from './useTextEditor'
 import { WritingSurface } from './WritingSurface'
-
-const PLAN_KEY = 'manuscript.scenePlan'
-
-function storedPlan(): boolean {
-  try {
-    return localStorage.getItem(PLAN_KEY) === 'open'
-  } catch {
-    return false
-  }
-}
-
-function rememberPlan(open: boolean): void {
-  try {
-    localStorage.setItem(PLAN_KEY, open ? 'open' : 'closed')
-  } catch {
-    return
-  }
-}
 
 type Loaded = { body: DocNode | null } | { failure: string } | null
 
@@ -49,8 +29,6 @@ function Header(props: {
   item: ManuscriptItem
   previous: ManuscriptItem | undefined
   next: ManuscriptItem | undefined
-  planOpen: boolean
-  onPlan(): void
 }) {
   const { t } = useTranslation()
   const { item, previous, next } = props
@@ -86,9 +64,6 @@ function Header(props: {
         maxLength={200}
         {...title}
       />
-      <button type="button" aria-pressed={props.planOpen} onClick={props.onPlan}>
-        {t('scenes.plan')}
-      </button>
       <select
         aria-label={t('manuscript.status')}
         value={item.status}
@@ -116,8 +91,6 @@ export function ChapterEditor(props: {
   const { t } = useTranslation()
   const { id } = props.item
   const [loaded, setLoaded] = useState<Loaded>(null)
-  const [planOpen, setPlanOpen] = useState(storedPlan)
-  const focus = useWritingModes((state) => state.focus)
 
   const load = useCallback(async () => {
     setLoaded(null)
@@ -137,38 +110,10 @@ export function ChapterEditor(props: {
     [loaded]
   )
 
-  function togglePlan() {
-    setPlanOpen(!planOpen)
-    rememberPlan(!planOpen)
-  }
-
-  const header = (
-    <Header
-      item={props.item}
-      previous={props.previous}
-      next={props.next}
-      planOpen={planOpen}
-      onPlan={togglePlan}
-    />
-  )
+  const header = <Header item={props.item} previous={props.previous} next={props.next} />
 
   if (opens && loaded && 'body' in loaded) {
-    return (
-      <div className="chapter-layout">
-        <WritingSurface item={props.item} body={loaded.body} header={header} />
-        {planOpen && !focus && (
-          <aside className="scene-aside" aria-label={t('scenes.plan')}>
-            <Link
-              to={`/project/${props.item.projectId}/manuscript/scenes?chapter=${id}`}
-              className="button-link"
-            >
-              {t('scenes.openView')}
-            </Link>
-            <SceneCards chapter={props.item} />
-          </aside>
-        )}
-      </div>
-    )
+    return <WritingSurface item={props.item} body={loaded.body} header={header} />
   }
 
   return (

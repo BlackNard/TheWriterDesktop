@@ -13,8 +13,6 @@ import { fakeApi, fakeProject } from '../../testApi'
 import { held, named, openWorkspace } from '../../workspace/testWorkspace'
 
 const m = en.manuscript
-const fill = (text: string, values: Record<string, number | string>) =>
-  Object.entries(values).reduce((out, [key, value]) => out.replace(`{{${key}}}`, String(value)), text)
 let api: ReturnType<typeof fakeApi>
 
 beforeEach(() => {
@@ -190,117 +188,14 @@ describe('details', () => {
     )
   })
 
-  it('deletes after confirming, with its scene cards', async () => {
-    const chapter = await seed('chapter', 'A')
-    await seed('scene', 'S', chapter)
+  it('deletes after confirming', async () => {
+    await seed('chapter', 'A')
     const user = await open()
     await user.click(row('A'))
     await user.click(within(details()).getByRole('button', { name: m.delete }))
-    const dialog = screen.getByRole('dialog')
-    expect(dialog).toHaveTextContent('1')
-    await user.click(within(dialog).getByRole('button', { name: m.deleteConfirm }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: m.deleteConfirm }))
     expect(await screen.findByText(m.empty)).toBeInTheDocument()
     expect(screen.queryByRole('complementary', { name: m.details })).not.toBeInTheDocument()
-  })
-})
-
-describe('scene cards', () => {
-  const sc = en.scenes
-  async function plan() {
-    const chapter = (await api.manuscript.list('p1'))[0].id
-    const user = openWorkspace(api, `/project/p1/manuscript/${chapter}`)
-    await screen.findByRole('textbox', { name: named(en.editor.text, 'A') })
-    await user.click(screen.getByRole('button', { name: sc.plan }))
-    return user
-  }
-  const point = (scene: number, number: number) =>
-    screen.getByRole('textbox', { name: fill(sc.point, { scene, number }) })
-  const synopses = async () =>
-    (await api.manuscript.list('p1'))
-      .filter((item) => item.typeKey === 'scene')
-      .map((item) => item.synopsis)
-
-  it('plans scenes as numbered cards of bullet points', async () => {
-    await seed('chapter', 'A')
-    const user = await plan()
-    expect(screen.getByText(sc.empty)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: sc.add }))
-    await waitFor(() => expect(point(1, 1)).toHaveFocus())
-    await user.keyboard('She arrives{Enter}')
-    await waitFor(() => expect(point(1, 2)).toHaveFocus())
-    await user.keyboard('The bell rings')
-    await user.click(screen.getByRole('button', { name: sc.add }))
-    await waitFor(() => expect(point(2, 1)).toHaveFocus())
-    await user.keyboard('Night')
-    await act(() => flushPendingEdits())
-    expect(await synopses()).toEqual(['She arrives\nThe bell rings', 'Night'])
-  })
-
-  it('splits a point at the cursor and removes an empty one with Backspace', async () => {
-    const chapter = await seed('chapter', 'A')
-    await api.manuscript.update(await seed('scene', 'S', chapter), { synopsis: 'onetwo' })
-    const user = await plan()
-    const first = point(1, 1) as HTMLTextAreaElement
-    await user.click(first)
-    first.setSelectionRange(3, 3)
-    await user.keyboard('{Enter}')
-    await waitFor(() => expect(point(1, 2)).toHaveFocus())
-    expect(point(1, 1)).toHaveValue('one')
-    expect(point(1, 2)).toHaveValue('two')
-    await user.clear(point(1, 2))
-    await user.keyboard('{Backspace}')
-    await waitFor(() => expect(point(1, 1)).toHaveFocus())
-    await act(() => flushPendingEdits())
-    expect(await synopses()).toEqual(['one'])
-  })
-
-  it('changes the order of the cards, which keep their points', async () => {
-    const chapter = await seed('chapter', 'A')
-    await api.manuscript.update(await seed('scene', 'S1', chapter), { synopsis: 'first' })
-    await api.manuscript.update(await seed('scene', 'S2', chapter), { synopsis: 'second' })
-    const user = await plan()
-    expect(screen.getByRole('button', { name: fill(sc.moveUp, { number: 1 }) })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: fill(sc.moveDown, { number: 1 }) }))
-    await waitFor(() => expect(point(1, 1)).toHaveValue('second'))
-    expect(point(2, 1)).toHaveValue('first')
-  })
-
-  it('asks before deleting a card with notes, and not for an empty one', async () => {
-    const chapter = await seed('chapter', 'A')
-    await api.manuscript.update(await seed('scene', 'S1', chapter), { synopsis: 'notes' })
-    await seed('scene', 'S2', chapter)
-    const user = await plan()
-    await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 2 }) }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getAllByRole('listitem', { name: /^Scene \d+$/ })).toHaveLength(1))
-    await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 1 }) }))
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: sc.deleteConfirm })
-    )
-    await waitFor(() => expect(screen.getByText(sc.empty)).toBeInTheDocument())
-  })
-
-  it('asks before deleting a card whose notes are not saved yet', async () => {
-    const chapter = await seed('chapter', 'A')
-    await seed('scene', 'S', chapter)
-    const user = await plan()
-    api.manuscript.update.mockRejectedValue(new WriterError('internal', 'disk'))
-    await user.type(point(1, 1), 'unsaved')
-    await user.click(screen.getByRole('button', { name: fill(sc.delete, { number: 1 }) }))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(api.manuscript.delete).not.toHaveBeenCalled()
-  })
-
-  it('plans beside the chapter being written, and hides the plan in focus mode', async () => {
-    const chapter = await seed('chapter', 'A')
-    await api.manuscript.update(await seed('scene', 'S', chapter), { synopsis: 'plan' })
-    const user = openWorkspace(api, `/project/p1/manuscript/${chapter}`)
-    await screen.findByRole('textbox', { name: named(en.editor.text, 'A') })
-    expect(screen.queryByRole('complementary', { name: sc.plan })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: sc.plan }))
-    expect(point(1, 1)).toHaveValue('plan')
-    await user.click(screen.getByRole('button', { name: en.editor.focusMode }))
-    expect(screen.queryByRole('complementary', { name: sc.plan })).not.toBeInTheDocument()
   })
 })
 

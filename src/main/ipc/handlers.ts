@@ -122,6 +122,10 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.manuscriptMakeChapter]: handler((id, title) =>
       manuscript.makeChapter(projectId(id), title)
     ),
+    [CHANNELS.manuscriptGroupScenes]: handler((id, sceneIds, title) =>
+      manuscript.groupScenes(projectId(id), sceneIds, title)
+    ),
+    [CHANNELS.manuscriptUngroup]: handler((id) => manuscript.ungroup(itemId(id))),
     [CHANNELS.connectionsTags]: handler((id) => connections.tags(itemId(id))),
     [CHANNELS.connectionsSetTags]: handler((id, tags) => connections.setTags(itemId(id), tags)),
     [CHANNELS.connectionsLinks]: handler((id) => connections.links(itemId(id))),

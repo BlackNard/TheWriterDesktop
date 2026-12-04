@@ -79,7 +79,7 @@ function add(
   }
 }
 
-const upgrade = () => runMigrations(db, MIGRATIONS)
+const upgrade = () => runMigrations(db, MIGRATIONS.slice(0, 3))
 
 function chapters(): string[] {
   return items.childIds('p', 'manuscript', null)

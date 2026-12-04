@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { serializeDoc } from '@shared/doc'
 import {
+  BOARD_LIMIT,
   canContain,
   COLOURS,
   holdsText,
@@ -9,6 +10,7 @@ import {
   STATUSES,
   TEXT_LIMITS
 } from '@shared/manuscript'
+import { sequenceOf } from '@shared/outline'
 import { countWords, plainText } from '@shared/text'
 import type {
   Direction,
@@ -36,6 +38,8 @@ const PATCH_KEYS: readonly string[] = [
   'direction',
   'readiness',
   'colour',
+  'boardX',
+  'boardY',
   ...TEXT_FIELDS
 ]
 const FREE_TYPE: ManuscriptType = 'freewrite'
@@ -52,12 +56,22 @@ const EMPTY_FIELDS: ManuscriptFields = {
   conflict: '',
   outcome: '',
   readiness: 'idea',
-  colour: 'none'
+  colour: 'none',
+  boardX: null,
+  boardY: null
 }
 
 function requireOneOf<T extends string>(raw: unknown, allowed: readonly T[], name: string): T {
   if (!allowed.includes(raw as T)) throw new ValidationError(`Unknown ${name}`)
   return raw as T
+}
+
+function requireCoordinate(raw: unknown): number | null {
+  if (raw === null) return null
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw > BOARD_LIMIT) {
+    throw new ValidationError(`A place on the board must be a whole number up to ${BOARD_LIMIT}`)
+  }
+  return raw
 }
 
 function requireParentId(raw: unknown): string | null {
@@ -169,6 +183,9 @@ export class ManuscriptService {
       fields.readiness = requireOneOf(patch.readiness, READINESS, 'scene status')
     }
     if (patch.colour !== undefined) fields.colour = requireOneOf(patch.colour, COLOURS, 'colour')
+    for (const key of ['boardX', 'boardY'] as const) {
+      if (patch[key] !== undefined) fields[key] = requireCoordinate(patch[key])
+    }
     for (const key of TEXT_FIELDS) {
       const value = patch[key]
       if (value === undefined) continue
@@ -188,7 +205,7 @@ export class ManuscriptService {
 
   saveBody(id: string, body: unknown): SavedBody {
     const row = this.require(id)
-    if (!holdsText(row.typeKey as ManuscriptType)) throw new ValidationError('A scene card holds no text')
+    if (!holdsText(row.typeKey as ManuscriptType)) throw new ValidationError('A planning card holds no text')
     const { doc, json } = serializeDoc(body)
     const text = plainText(doc)
     const wordCount = countWords(text)
@@ -264,6 +281,52 @@ export class ManuscriptService {
       this.saveBody(id, JSON.parse(stored))
       this.saveBody(free.id, { type: 'doc', content: [{ type: 'paragraph' }] })
       return { id, items: this.outline(project.id) }
+    })
+  }
+
+  groupScenes(
+    projectId: string,
+    sceneIds: unknown,
+    title: unknown
+  ): { id: string; items: ManuscriptItem[] } {
+    const project = this.requireProject(projectId)
+    const name = normalizeTitle(title)
+    if (!Array.isArray(sceneIds) || sceneIds.length === 0) {
+      throw new ValidationError('Choose the scenes to group')
+    }
+    return this.db.transaction(() => {
+      const sequence = sequenceOf(this.outline(project.id))
+      const at = sequence.map((item, index) => (sceneIds.includes(item.id) ? index : -1))
+      const chosen = at.filter((index) => index >= 0)
+      const together =
+        chosen.length === sceneIds.length &&
+        chosen[chosen.length - 1] - chosen[0] === chosen.length - 1 &&
+        chosen.every((index) => sequence[index].typeKey === 'scene')
+      if (!together) throw new ValidationError('Only free scenes that follow each other form a group')
+      const scenes = chosen.map((index) => sequence[index].id)
+      const top = this.items.childIds(project.id, 'manuscript', null)
+      const place = top.indexOf(scenes[0])
+      const { id } = this.create(project.id, { typeKey: 'scenegroup', parentId: null, title: name })
+      const rest = top.filter((item) => !scenes.includes(item))
+      rest.splice(place, 0, id)
+      this.items.arrange(id, scenes)
+      this.items.arrange(null, rest)
+      return { id, items: this.outline(project.id) }
+    })
+  }
+
+  ungroup(id: string): ManuscriptItem[] {
+    const row = this.require(id)
+    if (row.typeKey !== 'scenegroup') throw new ValidationError('Only a group can be removed this way')
+    return this.db.transaction(() => {
+      const scenes = this.items.childIds(row.projectId, 'manuscript', row.id)
+      const top = this.items.childIds(row.projectId, 'manuscript', null)
+      top.splice(top.indexOf(row.id), 1, ...scenes)
+      this.items.arrange(null, top)
+      this.items.delete(row.id)
+      this.closeGap(row.projectId, null)
+      this.projects.touch(row.projectId, this.timestamp())
+      return this.outline(row.projectId)
     })
   }
 
