@@ -4,10 +4,11 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setApi } from '../../api'
 import { i18n } from '../../i18n'
 import en from '../../i18n/en.json'
+import { queueSave, resetSaves } from '../../state/autosave'
 import { useLibraryStore } from '../../state/libraryStore'
 import { useProjectsStore } from '../../state/projectsStore'
 import { fakeApi, fakeProject } from '../../testApi'
@@ -35,6 +36,8 @@ beforeEach(() => {
   useProjectsStore.setState({ projects: [], loaded: false })
   useLibraryStore.setState({ overview: null })
 })
+
+afterEach(() => resetSaves())
 
 function holds(fake: Fake, bodies: Record<string, DocNode | null>) {
   fake.manuscript.get.mockImplementation(
@@ -131,6 +134,18 @@ describe('continue writing panel', () => {
     expect(within(region).getByRole('link', { name: en.library.resume })).toBeVisible()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('SQLITE')
+  })
+
+  it('shows words that are still waiting to be saved', async () => {
+    queueSave('body:b4', { toJSON: () => text('The newest ending.') }, () =>
+      Promise.reject(new WriterError('internal', 'disk'))
+    )
+    open((fake) => {
+      both(fake)
+      holds(fake, { b4: text('An older ending.') })
+    })
+    expect(await screen.findByText('The newest ending.')).toBeVisible()
+    expect(screen.queryByText('An older ending.')).not.toBeInTheDocument()
   })
 
   it('is absent while no novel has a chapter', async () => {

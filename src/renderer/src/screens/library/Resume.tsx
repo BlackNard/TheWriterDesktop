@@ -3,8 +3,8 @@ import type { Novel } from '@shared/types'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { getApi } from '../../api'
 import type { Arrival } from '../../commands/arrival'
+import { loadBody } from '../../modules/manuscript/ChapterEditor'
 
 const EXCERPT_LIMIT = 220
 const WRITE: Arrival = { write: true }
@@ -29,10 +29,9 @@ function useLastLines(novel: Novel | undefined): string {
   useEffect(() => {
     if (!chapter) return
     let wanted = true
-    getApi()
-      .manuscript.get(chapter)
-      .then((page) => {
-        if (wanted) setRead({ chapter, lines: lastLines(plainText(page.body)) })
+    loadBody(chapter)
+      .then((body) => {
+        if (wanted) setRead({ chapter, lines: lastLines(plainText(body)) })
       })
       .catch(() => {
         if (wanted) setRead(null)

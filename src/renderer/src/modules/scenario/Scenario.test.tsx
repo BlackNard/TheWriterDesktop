@@ -25,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  document.documentElement.removeAttribute('style')
   Reflect.deleteProperty(document, 'elementFromPoint')
   resetSaves()
   useManuscriptStore.getState().reset()
@@ -533,6 +534,21 @@ describe('the events views', () => {
     send('pointermove', 450, 530)
     send('pointerup', 450, 530)
     await waitFor(async () => expect(await place(first)).toEqual([150, 130]))
+  })
+
+  it('keeps board places in step with larger type', async () => {
+    const first = await card('event', 'a')
+    await api.manuscript.update(first, { boardX: 320, boardY: 160 })
+    localStorage.setItem('scenario.events', 'board')
+    document.documentElement.style.fontSize = '20px'
+    await open('events')
+    expect(sheet(ev, 1).style.getPropertyValue('--card-x')).toBe('20rem')
+    expect(sheet(ev, 1).style.getPropertyValue('--card-y')).toBe('10rem')
+    const label = within(sheet(ev, 1)).getByText(fill(ev.card, { number: 1 }))
+    send(label, 'pointerdown', 500, 500)
+    send(label, 'pointermove', 600, 550)
+    send(label, 'pointerup', 600, 550)
+    await waitFor(async () => expect(await place(first)).toEqual([400, 200]))
   })
 
   it('drags a board card by its body but not by its fields', async () => {

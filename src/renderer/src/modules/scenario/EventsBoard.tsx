@@ -15,7 +15,13 @@ const ARROWS: Record<string, Spot> = {
   ArrowDown: { x: 0, y: NUDGE }
 }
 
+const BOARD_UNITS_PER_REM = 16
+
 const ignore = () => undefined
+const inRem = (units: number) => `${units / BOARD_UNITS_PER_REM}rem`
+const unitsPerPixel = () =>
+  BOARD_UNITS_PER_REM /
+  (parseFloat(getComputedStyle(document.documentElement).fontSize) || BOARD_UNITS_PER_REM)
 const rightToLeft = () => document.documentElement.dir === 'rtl'
 
 interface Moving extends Spot {
@@ -89,10 +95,11 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
   function dragged(event: PointerEvent): Moving | null {
     const held = grip.current
     if (!held) return null
-    const across = event.clientX - held.pointer.x
+    const scale = unitsPerPixel()
+    const across = (event.clientX - held.pointer.x) * scale
     return shifted(held.id, held.from, {
       x: rightToLeft() ? -across : across,
-      y: event.clientY - held.pointer.y
+      y: (event.clientY - held.pointer.y) * scale
     })
   }
 
@@ -119,8 +126,8 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
 
   const all = events.map((event) => shown(event.id))
   const size = {
-    '--board-width': `${Math.max(0, ...all.map((spot) => spot.x)) + CARD.width * 2}px`,
-    '--board-height': `${Math.max(0, ...all.map((spot) => spot.y)) + CARD.height * 2}px`
+    '--board-width': inRem(Math.max(0, ...all.map((spot) => spot.x)) + CARD.width * 2),
+    '--board-height': inRem(Math.max(0, ...all.map((spot) => spot.y)) + CARD.height * 2)
   } as CSSProperties
 
   return (
@@ -140,7 +147,7 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
               onFocused={cards.settle}
               onDelete={() => cards.discard(event, number)}
               carried={carried === event.id}
-              style={{ '--card-x': `${spot.x}px`, '--card-y': `${spot.y}px` } as CSSProperties}
+              style={{ '--card-x': inRem(spot.x), '--card-y': inRem(spot.y) } as CSSProperties}
               pointer={{
                 onPointerDown: (pressed) => onPointerDown(pressed, event.id),
                 onPointerMove,

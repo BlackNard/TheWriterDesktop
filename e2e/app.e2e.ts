@@ -957,6 +957,25 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
     const still = (await card('Event 2').boundingBox())!
     expect(moved.y).toBeGreaterThan(still.y)
     await shot(page, 'events-board')
+    const usual = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+    await page.setViewportSize({ width: 2560, height: 1360 })
+    await expect.poll(() => rootSize(page)).toBe('19px')
+    const second = (await card('Event 2').boundingBox())!
+    const third = (await card('Event 3').boundingBox())!
+    expect(second.x + second.width).toBeLessThanOrEqual(third.x)
+    const drag = async (across: number) => {
+      const from = (await card('Event 1').getByText('Event 1', { exact: true }).boundingBox())!
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2 + across, from.y + from.height / 2, { steps: 4 })
+      await page.mouse.up()
+    }
+    await drag(190)
+    await expect.poll(() => savedSpot(page, STORY_TITLE, 'The letter')).toEqual([300, 320])
+    await drag(-190)
+    await expect.poll(() => savedSpot(page, STORY_TITLE, 'The letter')).toEqual([140, 320])
+    await shot(page, 'events-board-wide')
+    await page.setViewportSize(usual)
     await page.emulateMedia({ colorScheme: 'dark' })
     await shot(page, 'events-board-dark')
     await page.emulateMedia({ colorScheme: 'light' })
