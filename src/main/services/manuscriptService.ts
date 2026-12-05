@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { serializeDoc } from '@shared/doc'
+import { findFolded, SEARCH_LIMITS, snippet } from '@shared/find'
 import {
   BOARD_LIMIT,
   canContain,
@@ -11,9 +12,10 @@ import {
   TEXT_LIMITS
 } from '@shared/manuscript'
 import { localDay } from '@shared/novel'
-import { sequenceOf } from '@shared/outline'
+import { chaptersOf, sequenceOf } from '@shared/outline'
 import { countWords, plainText } from '@shared/text'
 import type {
+  ChapterMatches,
   Direction,
   DocNode,
   ManuscriptDocument,
@@ -21,7 +23,8 @@ import type {
   ManuscriptItem,
   ManuscriptType,
   Project,
-  SavedBody
+  SavedBody,
+  SearchMatch
 } from '@shared/types'
 import { isRecord, normalizeTitle, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
@@ -139,6 +142,21 @@ export class ManuscriptService {
     const row = this.require(id)
     const body = this.items.body(row.id)
     return { ...toItem(row), body: body === null ? null : (JSON.parse(body) as DocNode) }
+  }
+
+  search(projectId: string, query: unknown): ChapterMatches[] {
+    const project = this.requireProject(projectId)
+    if (typeof query !== 'string' || [...query].length > SEARCH_LIMITS.query) {
+      throw new ValidationError(`A search must be text of at most ${SEARCH_LIMITS.query} characters`)
+    }
+    let room: number = SEARCH_LIMITS.inAll
+    return chaptersOf(this.outline(project.id)).flatMap((chapter, index) => {
+      const inTitle = findFolded(chapter.title, query).length > 0
+      const found = this.matchesIn(chapter.id, query, Math.min(SEARCH_LIMITS.perChapter, room))
+      room -= found.matches.length
+      if (!inTitle && found.count === 0) return []
+      return [{ chapterId: chapter.id, number: index + 1, title: chapter.title, inTitle, ...found }]
+    })
   }
 
   create(projectId: string, input: unknown): { id: string; items: ManuscriptItem[] } {
@@ -354,6 +372,20 @@ export class ManuscriptService {
       this.projects.touch(row.projectId, this.timestamp())
       return this.outline(row.projectId)
     })
+  }
+
+  private matchesIn(id: string, query: string, most: number) {
+    const body = this.items.body(id)
+    const text = body === null ? '' : plainText(JSON.parse(body) as DocNode)
+    const matches: SearchMatch[] = []
+    let count = 0
+    for (const line of text.split('\n')) {
+      for (const range of findFolded(line, query)) {
+        if (matches.length < most) matches.push({ occurrence: count, ...snippet(line, range) })
+        count += 1
+      }
+    }
+    return { matches, count }
   }
 
   private outline(projectId: string): ManuscriptItem[] {

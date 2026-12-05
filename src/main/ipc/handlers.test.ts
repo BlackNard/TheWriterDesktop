@@ -9,6 +9,7 @@ import { IdeasService } from '../services/ideasService'
 import { LibraryService } from '../services/libraryService'
 import { ManuscriptService } from '../services/manuscriptService'
 import { SnapshotService } from '../services/snapshotService'
+import { TaskService } from '../services/taskService'
 import { ProjectService } from '../services/projectService'
 import { WorkspaceService } from '../services/workspaceService'
 import { buildHandlers } from './handlers'
@@ -28,6 +29,7 @@ let workspace: WorkspaceService
 let settings: SettingsRepo
 let manuscript: ManuscriptService
 let snapshots: SnapshotService
+let tasks: TaskService
 let connections: ConnectionsService
 let library: LibraryService
 let ideas: IdeasService
@@ -47,6 +49,7 @@ beforeEach(async () => {
   settings = new SettingsRepo(database.db)
   manuscript = new ManuscriptService(database.db)
   snapshots = new SnapshotService(database.db, manuscript)
+  tasks = new TaskService(database.db)
   connections = new ConnectionsService(database.db)
   library = new LibraryService(database.db)
   ideas = new IdeasService(database.db)
@@ -64,6 +67,7 @@ beforeEach(async () => {
     settings,
     manuscript,
     snapshots,
+    tasks,
     connections,
     backups,
     warnings: () => ['Backup failed'],
@@ -257,6 +261,7 @@ describe('buildHandlers', () => {
       settings,
       manuscript,
       snapshots,
+      tasks,
       connections,
       library,
       ideas,
@@ -467,5 +472,44 @@ describe('snapshot handlers', () => {
     [CHANNELS.snapshotsRestore, [null]]
   ])('rejects junk on %s', async (channel, args) => {
     await expect(codeOf(channel, ...args)).resolves.toBe('validation')
+  })
+})
+
+describe('to-do and search handlers', () => {
+  it('adds, changes, lists and removes a to-do', async () => {
+    const project = (await newProject()).id
+    const added = await valueOf<{ id: string }>(CHANNELS.tasksAdd, project, 'Check the tides')
+    await expect(valueOf(CHANNELS.tasksUpdate, added.id, { done: true })).resolves.toMatchObject({
+      done: true
+    })
+    await expect(valueOf(CHANNELS.tasksList, project)).resolves.toMatchObject([{ id: added.id }])
+    await expect(valueOf(CHANNELS.tasksRemove, added.id)).resolves.toBeUndefined()
+    await expect(valueOf(CHANNELS.tasksList, project)).resolves.toEqual([])
+  })
+
+  it('searches the manuscript', async () => {
+    const project = (await newProject()).id
+    await valueOf(CHANNELS.manuscriptCreate, project, {
+      typeKey: 'chapter',
+      parentId: null,
+      title: 'Harbour'
+    })
+    await expect(valueOf(CHANNELS.manuscriptSearch, project, 'harb')).resolves.toMatchObject([
+      { title: 'Harbour', inTitle: true, count: 0 }
+    ])
+  })
+
+  it.each<[Channel, unknown[]]>([
+    [CHANNELS.manuscriptSearch, [7, 'a']],
+    [CHANNELS.manuscriptSearch, ['p1', undefined]],
+    [CHANNELS.tasksList, [undefined]],
+    [CHANNELS.tasksAdd, [['p1'], 'text']],
+    [CHANNELS.tasksUpdate, [{}, { done: true }]],
+    [CHANNELS.tasksRemove, [null]]
+  ])('rejects junk on %s', async (channel, args) => {
+    const project = (await newProject()).id
+    await expect(
+      codeOf(channel, ...args.map((value) => (value === 'p1' ? project : value)))
+    ).resolves.toBe('validation')
   })
 })

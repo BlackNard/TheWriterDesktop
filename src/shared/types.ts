@@ -219,6 +219,33 @@ export interface Restored {
 
 export type LinkKind = 'mention' | 'relation'
 
+export interface Task {
+  id: string
+  projectId: string
+  text: string
+  done: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type TaskPatch = Partial<Pick<Task, 'text' | 'done'>>
+
+export interface SearchMatch {
+  occurrence: number
+  before: string
+  match: string
+  after: string
+}
+
+export interface ChapterMatches {
+  chapterId: string
+  number: number
+  title: string
+  inTitle: boolean
+  matches: SearchMatch[]
+  count: number
+}
+
 export interface ItemLink {
   sourceId: string
   targetId: string

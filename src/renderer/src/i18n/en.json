@@ -579,5 +579,27 @@
     "raise": "Raise the limit",
     "none": "No overused words.",
     "used": "Used {{number}} times"
+  },
+  "search": {
+    "title": "Search",
+    "input": "Search the manuscript",
+    "searching": "Searching…",
+    "none": "Nothing found.",
+    "failed": "The manuscript could not be searched.",
+    "results": "Results",
+    "matches": "Matches: {{number}}",
+    "more": "Not shown: {{number}}"
+  },
+  "tasks": {
+    "title": "To-do",
+    "new": "New to-do",
+    "edit": "To-do {{number}}",
+    "done": "Done: {{text}}",
+    "delete": "Delete to-do: {{text}}",
+    "deleteTitle": "Delete this to-do?",
+    "none": "Nothing to do yet.",
+    "notAdded": "The to-do could not be added. It stays here.",
+    "failed": "That change was not saved.",
+    "loadFailed": "The to-dos could not be loaded."
   }
 }

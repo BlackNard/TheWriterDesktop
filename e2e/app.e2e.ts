@@ -1749,6 +1749,128 @@ test('captures ideas from any page and never loses one', async () => {
   await verifyAndClose(second)
 })
 
+test('searches the manuscript in both languages and keeps a to-do list', async () => {
+  const first = await launch()
+  const { page } = first
+  const arabicHouse = 'البَيْتِ'
+  const selection = (target: Page) => target.evaluate(() => getSelection()?.toString() ?? '')
+  const search = (target: Page) => target.getByRole('complementary', { name: 'Search' })
+  const todo = (target: Page) => target.getByRole('complementary', { name: 'To-do' })
+  const toggle = (target: Page, name: string) => target.getByRole('button', { name, exact: true })
+  const find = (target: Page, query: string) =>
+    search(target).getByRole('searchbox', { name: 'Search the manuscript' }).fill(query)
+  const snippets = (target: Page) => search(target).locator('.search-snippet')
+  const values = (target: Page) =>
+    target
+      .locator('.task-text')
+      .evaluateAll((boxes) => boxes.map((box) => (box as HTMLTextAreaElement).value))
+
+  await test.step('words typed a moment ago are found and opened at the match', async () => {
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    const filler = Array.from({ length: 80 }, (_, line) => `<p>Filler line ${line + 1}</p>`)
+    await pasteHtml(page, ['<p>The quiet Harbour</p>', ...filler, '<p>A second harbour</p>'].join(''))
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' at dusk')
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await toggle(page, 'Search').click()
+    await find(page, 'harbour')
+    await expect(snippets(page)).toHaveText(['The quiet Harbour', 'A second harbour at dusk'])
+    await expect(snippets(page).first().locator('mark')).toHaveText('Harbour')
+    await shot(page, 'search-panel')
+    await snippets(page).nth(1).click()
+    await expect(textBox(page, 'Chapter 1')).toBeFocused()
+    await expect.poll(() => selection(page)).toBe('harbour')
+    await expect(page.getByText('A second harbour at dusk')).toBeInViewport()
+    await page.keyboard.type('quay')
+    await expect(page.getByText('A second quay at dusk')).toBeVisible()
+  })
+
+  await test.step('Arabic is found without its marks, and Arabic digits as Western ones', async () => {
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 2' }).click()
+    await page.getByRole('button', { name: 'Right to left' }).click()
+    await textBox(page, 'Chapter 2').click()
+    await page.keyboard.type(`في ${arabicHouse} الكبير عام ٢٠٢٦`)
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await toggle(page, 'Search').click()
+    await find(page, '2026')
+    await expect(snippets(page).locator('mark')).toHaveText('٢٠٢٦')
+    await find(page, 'بيت')
+    await expect(snippets(page).locator('mark')).toHaveText('بَيْتِ')
+    await find(page, 'البيت')
+    await expect(snippets(page).locator('mark')).toHaveText(arabicHouse)
+    await expect(snippets(page)).toHaveAttribute('dir', 'rtl')
+    await shot(page, 'search-arabic-text')
+    await snippets(page).click()
+    await expect(textBox(page, 'Chapter 2')).toBeFocused()
+    await expect.poll(() => selection(page)).toBe(arabicHouse)
+  })
+
+  await test.step('to-dos are added, ticked and edited', async () => {
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await toggle(page, 'To-do').click()
+    const entry = todo(page).getByRole('textbox', { name: 'New to-do' })
+    await entry.fill('Check the tides')
+    await entry.press('Enter')
+    await expect(entry).toHaveValue('')
+    await entry.fill('Name the lamp')
+    await entry.press('Enter')
+    await expect.poll(() => values(page)).toEqual(['Check the tides', 'Name the lamp'])
+    await todo(page).getByRole('checkbox', { name: 'Done: Check the tides' }).check()
+    await expect.poll(() => values(page)).toEqual(['Name the lamp', 'Check the tides'])
+    await entry.fill('Half a thought')
+    await toggle(page, 'Search').click()
+    await toggle(page, 'To-do').click()
+    await expect(entry).toHaveValue('Half a thought')
+    await shot(page, 'todo-panel')
+    const lamp = todo(page).getByRole('textbox', { name: 'To-do 1', exact: true })
+    await lamp.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' room')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('the list survives a restart, with what was never entered', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await toggle(again, 'To-do').click()
+    await expect
+      .poll(() => values(again))
+      .toEqual(['Name the lamp room', 'Half a thought', 'Check the tides'])
+    await expect(todo(again).getByRole('checkbox', { name: 'Done: Check the tides' })).toBeChecked()
+    await todo(again).getByRole('button', { name: 'Delete to-do: Half a thought' }).click()
+    const dialog = again.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => values(again)).toEqual(['Name the lamp room', 'Check the tides'])
+  })
+
+  await test.step('both panels read right to left in Arabic', async () => {
+    const again = second.page
+    await again.keyboard.press('Control+Comma')
+    await again.getByRole('combobox', { name: 'Language' }).selectOption('ar')
+    await again.keyboard.press('Control+Digit0')
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.getByRole('button', { name: 'المهام', exact: true }).click()
+    await expect(again.getByRole('complementary', { name: 'المهام' })).toBeVisible()
+    await expect.poll(() => values(again)).toEqual(['Name the lamp room', 'Check the tides'])
+    await shot(again, 'todo-arabic')
+    await again.getByRole('button', { name: 'بحث', exact: true }).click()
+    const panel = again.getByRole('complementary', { name: 'بحث' })
+    await panel.getByRole('searchbox', { name: 'البحث في المخطوطة' }).fill('quay')
+    await expect(panel.locator('.search-snippet mark')).toHaveText('quay')
+    await shot(again, 'search-arabic-interface')
+  })
+
+  await verifyAndClose(second)
+})
+
 test('moves the scene cards of an older library into the scenario page', async () => {
   mkdirSync(userData, { recursive: true })
   const database = new DatabaseSync(join(userData, 'library.db'))

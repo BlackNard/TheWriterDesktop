@@ -14,6 +14,7 @@ import type { PrepareImage } from './services/pictures'
 import { ManuscriptService } from './services/manuscriptService'
 import { ProjectService } from './services/projectService'
 import { SnapshotService } from './services/snapshotService'
+import { TaskService } from './services/taskService'
 import { WorkspaceService } from './services/workspaceService'
 
 export type StartupFailureKind =
@@ -31,6 +32,7 @@ export interface AppServices {
   settings: SettingsRepo
   manuscript: ManuscriptService
   snapshots: SnapshotService
+  tasks: TaskService
   connections: ConnectionsService
 }
 
@@ -181,6 +183,7 @@ function buildServices(db: Db, { locale = '', prepareImage }: BootstrapOptions):
     settings,
     manuscript,
     snapshots: new SnapshotService(db, manuscript),
+    tasks: new TaskService(db),
     connections: new ConnectionsService(db)
   }
 }

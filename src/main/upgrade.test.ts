@@ -15,6 +15,7 @@ const SCHEMA_3 = readFileSync(join(__dirname, 'db/fixtures/schema-3.sql'), 'utf8
 const SCHEMA_4 = readFileSync(join(__dirname, 'db/fixtures/schema-4.sql'), 'utf8')
 const SCHEMA_5 = readFileSync(join(__dirname, 'db/fixtures/schema-5.sql'), 'utf8')
 const SCHEMA_6 = readFileSync(join(__dirname, 'db/fixtures/schema-6.sql'), 'utf8')
+const SCHEMA_7 = readFileSync(join(__dirname, 'db/fixtures/schema-7.sql'), 'utf8')
 const NEXT = MIGRATIONS.length + 1
 const CHILD_TABLES = ['entity_types', 'workspaces']
 
@@ -401,6 +402,40 @@ describe('the frozen schema 6 library', () => {
     const fresh = openDatabase(join(folder, 'fresh.db'))
     opened.push(fresh)
     await runMigrations(fresh, MIGRATIONS.slice(0, 6))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 7 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_7)
+    db.close()
+  })
+
+  it('can keep to-dos and search the manuscript with nothing lost', async () => {
+    const { db, services } = await upgraded()
+    const chapter = services.manuscript.list(PROJECT)[0]
+    expect(services.snapshots.list(chapter.id)).toMatchObject([{ name: 'Calm', wordCount: 3 }])
+    expect(services.ideas.list()).toMatchObject([{ text: 'A lighthouse' }])
+    expect(services.tasks.list(PROJECT)).toEqual([])
+    services.tasks.add(PROJECT, 'Check the tides')
+    expect(services.tasks.list(PROJECT)).toMatchObject([{ text: 'Check the tides', done: false }])
+    expect(services.manuscript.search(PROJECT, 'harbour')).toMatchObject([
+      { title: 'Arrival', number: 1, count: 1 }
+    ])
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 7 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_7)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 7))
     expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
     frozen.close()
   })

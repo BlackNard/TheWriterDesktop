@@ -8,6 +8,7 @@ import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
 import { fakeManuscript } from './testManuscript'
 import { fakeSnapshots } from './testSnapshots'
+import { fakeTasks } from './testTasks'
 
 export function fakeProject(id: string, title: string, patch: Partial<Project> = {}): Project {
   return {
@@ -115,6 +116,7 @@ export function fakeApi(projects: Project[] = []) {
     startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
     manuscript,
     snapshots: fakeSnapshots(manuscript),
+    tasks: fakeTasks(),
     connections: {
       tags: unused(),
       setTags: unused(),
