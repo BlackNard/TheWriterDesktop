@@ -12,7 +12,7 @@ function scroller(element: HTMLElement): HTMLElement | null {
   return null
 }
 
-function centreCaret(editor: Editor): void {
+export function centreCaret(editor: Editor): void {
   const caret = editor.view.coordsAtPos(editor.state.selection.head)
   const box = scroller(editor.view.dom)
   const middle = box

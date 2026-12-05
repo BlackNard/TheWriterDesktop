@@ -1,3 +1,4 @@
+import { findFolded, snippet } from '@shared/find'
 import { WriterError, type WriterApi } from '@shared/ipc'
 import { branchIds, childrenOf, sequenceOf } from '@shared/outline'
 import { countWords, plainText } from '@shared/text'
@@ -134,6 +135,28 @@ export function fakeManuscript(day: { wordsToday: number } = { wordsToday: 0 }) 
       arrange(null, rest)
       return { id, items: ordered(projectId) }
     }),
+    search: vi.fn<Api['search']>(async (projectId, query) =>
+      ordered(projectId)
+        .filter((item) => item.typeKey === 'chapter')
+        .flatMap((item, index) => {
+          const matches = plainText(bodies.get(item.id) ?? null)
+            .split('\n')
+            .flatMap((line) => findFolded(line, query).map((range) => snippet(line, range)))
+            .map((found, occurrence) => ({ occurrence, ...found }))
+          const inTitle = findFolded(item.title, query).length > 0
+          if (!inTitle && matches.length === 0) return []
+          return [
+            {
+              chapterId: item.id,
+              number: index + 1,
+              title: item.title,
+              inTitle,
+              matches,
+              count: matches.length
+            }
+          ]
+        })
+    ),
     ungroup: vi.fn<Api['ungroup']>(async (id) => {
       const group = require(id)
       const top = siblings(group.projectId, null)

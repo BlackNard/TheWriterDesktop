@@ -68,7 +68,14 @@ const bridge: Bridge<WriterApi> = {
     freePage: invoking(CHANNELS.manuscriptFreePage),
     makeChapter: invoking(CHANNELS.manuscriptMakeChapter),
     groupScenes: invoking(CHANNELS.manuscriptGroupScenes),
-    ungroup: invoking(CHANNELS.manuscriptUngroup)
+    ungroup: invoking(CHANNELS.manuscriptUngroup),
+    search: invoking(CHANNELS.manuscriptSearch)
+  },
+  tasks: {
+    list: invoking(CHANNELS.tasksList),
+    add: invoking(CHANNELS.tasksAdd),
+    update: invoking(CHANNELS.tasksUpdate),
+    remove: invoking(CHANNELS.tasksRemove)
   },
   snapshots: {
     list: invoking(CHANNELS.snapshotsList),

@@ -3,6 +3,7 @@ import type {
   BackupInfo,
   BackupResult,
   BlueprintId,
+  ChapterMatches,
   ItemLink,
   LayoutTemplate,
   Idea,
@@ -20,6 +21,8 @@ import type {
   Restored,
   Snapshot,
   SnapshotDocument,
+  Task,
+  TaskPatch,
   WorkspaceLayout,
   Writer,
   WritingToday
@@ -86,6 +89,11 @@ export const CHANNELS = {
   manuscriptMakeChapter: 'manuscript:makeChapter',
   manuscriptGroupScenes: 'manuscript:groupScenes',
   manuscriptUngroup: 'manuscript:ungroup',
+  manuscriptSearch: 'manuscript:search',
+  tasksList: 'tasks:list',
+  tasksAdd: 'tasks:add',
+  tasksUpdate: 'tasks:update',
+  tasksRemove: 'tasks:remove',
   snapshotsList: 'snapshots:list',
   snapshotsGet: 'snapshots:get',
   snapshotsCreate: 'snapshots:create',
@@ -170,6 +178,13 @@ export interface WriterApi {
       title: string
     ): Promise<{ id: string; items: ManuscriptItem[] }>
     ungroup(id: string): Promise<ManuscriptItem[]>
+    search(projectId: string, query: string): Promise<ChapterMatches[]>
+  }
+  tasks: {
+    list(projectId: string): Promise<Task[]>
+    add(projectId: string, text: string): Promise<Task>
+    update(id: string, patch: TaskPatch): Promise<Task>
+    remove(id: string): Promise<void>
   }
   snapshots: {
     list(itemId: string): Promise<Snapshot[]>
@@ -208,7 +223,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks } = bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -263,7 +278,14 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       freePage: unwrapping(manuscript.freePage),
       makeChapter: unwrapping(manuscript.makeChapter),
       groupScenes: unwrapping(manuscript.groupScenes),
-      ungroup: unwrapping(manuscript.ungroup)
+      ungroup: unwrapping(manuscript.ungroup),
+      search: unwrapping(manuscript.search)
+    },
+    tasks: {
+      list: unwrapping(tasks.list),
+      add: unwrapping(tasks.add),
+      update: unwrapping(tasks.update),
+      remove: unwrapping(tasks.remove)
     },
     snapshots: {
       list: unwrapping(snapshots.list),

@@ -13,6 +13,7 @@ import { DirectionSwitch } from './DirectionSwitch'
 import { FindPanel } from './FindPanel'
 import { matchState } from './findReplace'
 import { FormatToolbar } from './FormatToolbar'
+import { selectFound } from './foundText'
 import { OverusedPanel } from './OverusedPanel'
 import { ReadabilityPanel } from './ReadabilityPanel'
 import { rememberedPanel, rememberPanel, type SidePanel } from './readingChoices'
@@ -20,7 +21,7 @@ import { restoreSnapshot } from './restore'
 import { SaveIndicator } from './SaveIndicator'
 import { SnapshotsPanel } from './SnapshotsPanel'
 import { useTextEditor } from './useTextEditor'
-import { useTypewriter } from './useTypewriter'
+import { centreCaret, useTypewriter } from './useTypewriter'
 import { WritingNumbers } from './WritingNumbers'
 
 const ignore = () => undefined
@@ -105,7 +106,9 @@ function Surface(
   const finding = findRequest > 0
 
   const location = useLocation()
-  const asked = !props.restored && arrivalOf(location.state).write ? location.key : null
+  const arrival = arrivalOf(location.state)
+  const asked = !props.restored && arrival.write ? location.key : null
+  const sought = props.restored ? undefined : arrival.find
   const { onEditor } = props
 
   useTypewriter(editor, typewriter)
@@ -115,6 +118,13 @@ function Surface(
   useEffect(() => {
     if (asked) editor.commands.focus('end')
   }, [editor, asked])
+
+  useEffect(() => {
+    if (!sought || !selectFound(editor, sought)) return
+    editor.view.focus()
+    const frame = requestAnimationFrame(() => centreCaret(editor))
+    return () => cancelAnimationFrame(frame)
+  }, [editor, sought])
 
   const closeFind = useCallback(() => {
     const { matches, current } = matchState(editor.state)
