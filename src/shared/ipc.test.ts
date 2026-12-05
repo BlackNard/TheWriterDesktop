@@ -62,6 +62,10 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'tasks:add': ['p1', 'Check the tides'],
   'tasks:update': ['t1', { done: true }],
   'tasks:remove': ['t1'],
+  'sprints:start': ['p1', { minutes: 15, targetWords: 0 }],
+  'sprints:current': [],
+  'sprints:finish': ['s1'],
+  'sprints:list': ['p1'],
   'snapshots:list': ['i1'],
   'snapshots:get': ['s1'],
   'snapshots:create': ['i1', 'Calm'],
@@ -125,6 +129,12 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       groupScenes: method('manuscript:groupScenes'),
       ungroup: method('manuscript:ungroup'),
       search: method('manuscript:search')
+    },
+    sprints: {
+      start: method('sprints:start'),
+      current: method('sprints:current'),
+      finish: method('sprints:finish'),
+      list: method('sprints:list')
     },
     tasks: {
       list: method('tasks:list'),

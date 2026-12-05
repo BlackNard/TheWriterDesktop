@@ -194,6 +194,22 @@ export interface SavedBody {
   updatedAt: string
   gained: number
   wordsToday: number
+  sprintWords: number | null
+}
+
+export interface SprintPlan {
+  minutes: number
+  targetWords: number
+}
+
+export interface Sprint {
+  id: string
+  projectId: string
+  startedAt: string
+  seconds: number
+  targetWords: number
+  words: number
+  endedAt: string | null
 }
 
 export type SnapshotKind = 'manual' | 'restore'

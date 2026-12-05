@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
-import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { setApi } from '../api'
 import { i18n } from '../i18n'
 import en from '../i18n/en.json'
@@ -11,6 +11,17 @@ import type { fakeApi } from '../testApi'
 function Location() {
   return <span data-testid="path">{useLocation().pathname}</span>
 }
+
+function HistoryBack() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => void navigate(-1)}>
+      {HISTORY_BACK}
+    </button>
+  )
+}
+
+export const HISTORY_BACK = 'history back'
 
 export function openWorkspace(api: ReturnType<typeof fakeApi>, path = '/project/p1') {
   setApi(api)
@@ -24,6 +35,7 @@ export function openWorkspace(api: ReturnType<typeof fakeApi>, path = '/project/
           <Route path="/project/:projectId/:moduleId?/:itemId?" element={<WorkspaceScreen />} />
         </Routes>
         <Location />
+        <HistoryBack />
       </MemoryRouter>
     </I18nextProvider>
   )

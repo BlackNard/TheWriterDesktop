@@ -30,6 +30,12 @@ describe('App', () => {
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
   })
 
+  it('watches for a running sprint', async () => {
+    render(<App />)
+    await screen.findByRole('heading', { name: en.library.title })
+    await waitFor(() => expect(api.sprints.current).toHaveBeenCalled())
+  })
+
   it('shows a translated error without the raw message and can retry', async () => {
     api.settings.get.mockRejectedValueOnce(new WriterError('internal', 'SQLITE_IOERR secret'))
     render(<App />)

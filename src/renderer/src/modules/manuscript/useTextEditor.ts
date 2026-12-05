@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { getApi } from '../../api'
 import { flushSave, queueSave } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useSprintStore } from '../../state/sprintStore'
 import { useWritingStore } from '../../state/writingStore'
 import { editorExtensions } from './editorExtensions'
 import { cleanPastedHtml } from './pastedHtml'
@@ -19,6 +20,7 @@ export function saveBody(id: string, doc: DocumentNode): Promise<void> {
     .then((saved) => {
       useManuscriptStore.getState().bodySaved(id, saved)
       useWritingStore.getState().saved(saved)
+      useSprintStore.getState().saved(saved.sprintWords)
     })
 }
 

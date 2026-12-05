@@ -3,6 +3,7 @@ import { I18nextProvider, useTranslation } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { CommandCenter } from './commands/CommandCenter'
 import { ErrorBanner } from './components/ErrorBanner'
+import { SprintWatcher } from './components/SprintWatcher'
 import { Toasts } from './components/Toasts'
 import { UnsavedBanner } from './components/UnsavedBanner'
 import { errorKey } from './errors'
@@ -56,6 +57,7 @@ function Shell() {
       )}
       <UnsavedBanner />
       <Toasts />
+      <SprintWatcher />
       <MemoryRouter>
         <Routes>
           <Route path="/" element={<LibraryScreen />} />

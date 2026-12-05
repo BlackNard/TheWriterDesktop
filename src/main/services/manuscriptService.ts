@@ -33,6 +33,7 @@ import { LibraryRepo } from '../repos/libraryRepo'
 import { ProjectsRepo } from '../repos/projectsRepo'
 import { NotFoundError } from './errors'
 import { requireId } from './ids'
+import { SprintService } from './sprintService'
 
 type TextField = keyof typeof TEXT_LIMITS
 
@@ -122,16 +123,20 @@ export class ManuscriptService {
   private readonly library: LibraryRepo
   private readonly now: () => Date
   private readonly newId: () => string
+  private readonly sprints: SprintService
+  private readonly onSprintFailure: (error: unknown) => void
 
   constructor(
     private readonly db: Db,
-    deps: { now?: () => Date; newId?: () => string } = {}
+    deps: { now?: () => Date; newId?: () => string; onSprintFailure?(error: unknown): void } = {}
   ) {
     this.items = new ItemsRepo(db)
     this.projects = new ProjectsRepo(db)
     this.library = new LibraryRepo(db)
     this.now = deps.now ?? (() => new Date())
     this.newId = deps.newId ?? (() => randomUUID())
+    this.sprints = new SprintService(db, { now: this.now })
+    this.onSprintFailure = deps.onSprintFailure ?? (() => undefined)
   }
 
   list(projectId: string): ManuscriptItem[] {
@@ -247,8 +252,18 @@ export class ManuscriptService {
       const day = localDay(this.now())
       if (gained > 0) this.library.addWords(row.projectId, day, gained)
       this.projects.touch(row.projectId, updatedAt)
-      return { wordCount, updatedAt, gained, wordsToday: this.library.wordsOn(day) }
+      const sprintWords = typed ? this.countInSprint(row.projectId, gained) : null
+      return { wordCount, updatedAt, gained, wordsToday: this.library.wordsOn(day), sprintWords }
     })
+  }
+
+  private countInSprint(projectId: string, gained: number): number | null {
+    try {
+      return this.db.transaction(() => this.sprints.wrote(projectId, gained))
+    } catch (error) {
+      this.onSprintFailure(error)
+      return null
+    }
   }
 
   move(id: string, parentId: unknown, index: unknown): ManuscriptItem[] {

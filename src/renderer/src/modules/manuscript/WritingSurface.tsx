@@ -3,8 +3,8 @@ import type { Editor } from '@tiptap/core'
 import { EditorContent } from '@tiptap/react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router'
-import { arrivalOf } from '../../commands/arrival'
+import { useLocation, useNavigate } from 'react-router'
+import { arrivalOf, type Arrival } from '../../commands/arrival'
 import { Icon } from '../../components/Icon'
 import { flushSave } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
@@ -20,6 +20,8 @@ import { rememberedPanel, rememberPanel, type SidePanel } from './readingChoices
 import { restoreSnapshot } from './restore'
 import { SaveIndicator } from './SaveIndicator'
 import { SnapshotsPanel } from './SnapshotsPanel'
+import { SprintPanel } from './SprintPanel'
+import { SprintStatus } from './SprintStatus'
 import { useTextEditor } from './useTextEditor'
 import { centreCaret, useTypewriter } from './useTypewriter'
 import { WritingNumbers } from './WritingNumbers'
@@ -49,6 +51,11 @@ export function WritingSurface(props: Props) {
     const next = chosen === panel ? null : chosen
     setPanel(next)
     rememberPanel(next)
+  }
+
+  function started() {
+    setPanel((now) => (now === 'sprint' ? null : now))
+    if (current.current && !current.current.isDestroyed) current.current.commands.focus()
   }
 
   async function restore(snapshotId: string) {
@@ -84,6 +91,7 @@ export function WritingSurface(props: Props) {
           restore={restore}
         />
       )}
+      {beside === 'sprint' && <SprintPanel projectId={props.item.projectId} onStarted={started} />}
     </div>
   )
 }
@@ -106,6 +114,7 @@ function Surface(
   const finding = findRequest > 0
 
   const location = useLocation()
+  const navigate = useNavigate()
   const arrival = arrivalOf(location.state)
   const asked = !props.restored && arrival.write ? location.key : null
   const sought = props.restored ? undefined : arrival.find
@@ -120,9 +129,22 @@ function Surface(
   }, [editor, asked])
 
   useEffect(() => {
-    if (!sought || !selectFound(editor, sought)) return
+    if (!sought) return
+    const { pathname, search, hash } = location
+    const applied = () =>
+      void navigate(
+        { pathname, search, hash },
+        { replace: true, state: { ...arrival, find: undefined } satisfies Arrival }
+      )
+    if (!selectFound(editor, sought)) {
+      applied()
+      return
+    }
     editor.view.focus()
-    const frame = requestAnimationFrame(() => centreCaret(editor))
+    const frame = requestAnimationFrame(() => {
+      centreCaret(editor)
+      applied()
+    })
     return () => cancelAnimationFrame(frame)
   }, [editor, sought])
 
@@ -202,6 +224,7 @@ function Surface(
               {aside('readability', 'readability.title', 'chart-column')}
               {aside('overused', 'overused.title', 'highlighter')}
               {aside('snapshots', 'snapshots.title', 'history')}
+              {aside('sprint', 'sprint.title', 'timer')}
             </span>
             <DirectionSwitch
               value={direction}
@@ -225,6 +248,7 @@ function Surface(
         </div>
         <footer className="writing-footer">
           <WritingNumbers text={{ words, characters }} />
+          <SprintStatus />
           <SaveIndicator saveKey={key} />
         </footer>
       </section>

@@ -89,6 +89,10 @@ export function TasksPanel({ projectId }: { projectId: string }) {
 
   useEffect(() => input.current?.focus(), [])
 
+  useEffect(() => {
+    if (!draft) setFailure((shown) => (shown === 'tasks.notAdded' ? null : shown))
+  }, [draft])
+
   async function attempt(action: Promise<void>, message: string) {
     setFailure(null)
     try {

@@ -135,8 +135,9 @@ export function pendingValue<T>(key: string): T | undefined {
   return entries.get(key)?.value as T | undefined
 }
 
-export async function retrySaves(): Promise<void> {
-  await Promise.allSettled([...entries.keys()].map(flushSave))
+export async function retrySaves(): Promise<boolean> {
+  const results = await Promise.allSettled([...entries.keys()].map(flushSave))
+  return results.every((result) => result.status === 'fulfilled')
 }
 
 export function discardSaves(ids: readonly string[]): void {
