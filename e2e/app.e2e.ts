@@ -399,6 +399,14 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     expect(Math.abs(grip.y + grip.height / 2 - (number.y + number.height / 2))).toBeLessThan(6)
     await shot(page, 'numbered-cards')
     await page.getByRole('radio', { name: 'List' }).check({ force: true })
+    await page.getByRole('button', { name: 'Close details' }).click()
+    await page.getByRole('button', { name: 'Add synopsis to Chapter 1' }).click()
+    await page.getByRole('textbox', { name: 'Synopsis of Chapter 1' }).fill('The calm before')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Edit synopsis of Chapter 1' })).toBeFocused()
+    await expect
+      .poll(() => savedManuscript(page, STORY_TITLE))
+      .toEqual(['Chapter 2|revision|The storm arrives', 'Chapter 1|draft|The calm before'])
     await shot(page, 'numbered-list')
     await page.getByRole('link', { name: 'Write Chapter 1', exact: true }).click()
     await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveAccessibleDescription('2')
@@ -444,7 +452,7 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
   const second = await launch()
   const expected = [
     'Chapter 2|revision|The storm arrives',
-    'Chapter 1|draft|'
+    'Chapter 1|draft|The calm before'
   ]
 
   await test.step('order and fields survive a restart', async () => {
@@ -452,6 +460,9 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     await expect(row(second.page, 'Chapter 2')).toBeVisible()
     expect(await savedManuscript(second.page, STORY_TITLE)).toEqual(expected)
     await expect(second.page.getByRole('radio', { name: 'Corkboard' })).toBeChecked()
+    await expect(
+      second.page.getByRole('button', { name: 'Edit synopsis of Chapter 1' })
+    ).toHaveText('The calm before')
   })
 
   await test.step('cards are dragged in an Arabic, right to left window', async () => {

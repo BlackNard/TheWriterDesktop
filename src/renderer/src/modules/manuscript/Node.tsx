@@ -1,12 +1,13 @@
 import { STATUSES } from '@shared/manuscript'
 import { chaptersOf, wordsWithin, type DropZone } from '@shared/outline'
 import type { ManuscriptItem, ManuscriptStatus } from '@shared/types'
-import { useId, type DragEvent, type KeyboardEvent } from 'react'
+import { useId, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { ChapterNumber } from './ChapterNumber'
+import { RowSynopsis } from './RowSynopsis'
 
 export type View = 'list' | 'cards'
 
@@ -39,6 +40,7 @@ function Node(props: { item: ManuscriptItem; number: number; actions: NodeAction
   const { item, actions } = props
   const { t, i18n } = useTranslation()
   const numberId = useId()
+  const [writing, setWriting] = useState(false)
   const update = useManuscriptStore((state) => state.update)
   const words = wordsWithin(actions.items, item.id).toLocaleString(i18n.language)
   const dropZone = actions.mark?.id === item.id ? actions.mark.zone : undefined
@@ -57,7 +59,7 @@ function Node(props: { item: ManuscriptItem; number: number; actions: NodeAction
       <div
         className="node-row"
         data-drop-target
-        draggable
+        draggable={!writing}
         onDragStart={(event) => actions.dragStart(event, item.id)}
         onDragEnd={actions.dragEnd}
         data-drop={dropZone}
@@ -83,11 +85,6 @@ function Node(props: { item: ManuscriptItem; number: number; actions: NodeAction
         >
           <bdi>{item.title}</bdi>
         </button>
-        {actions.view === 'cards' && item.synopsis && (
-          <p className="node-synopsis" dir="auto">
-            {item.synopsis}
-          </p>
-        )}
         <select
           className="node-status"
           data-status={item.status}
@@ -117,6 +114,7 @@ function Node(props: { item: ManuscriptItem; number: number; actions: NodeAction
             <Icon name="pencil" size={16} />
           </Link>
         </span>
+        <RowSynopsis item={item} editing={writing} onEditing={setWriting} />
       </div>
     </li>
   )
