@@ -8,6 +8,7 @@ import { getApi } from '../../api'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { errorKey } from '../../errors'
 import { retrySaves } from '../../state/autosave'
+import { useOutlineStore } from '../../state/outlineStore'
 import type { Arrival } from '../../commands/arrival'
 import { ChapterNumber } from './ChapterNumber'
 
@@ -76,7 +77,8 @@ function Hit(props: { hit: ChapterMatches; query: string; item: ManuscriptItem |
 
 export function SearchPanel({ projectId, items }: { projectId: string; items: ManuscriptItem[] }) {
   const { t } = useTranslation()
-  const [typed, setTyped] = useState('')
+  const typed = useOutlineStore((state) => state.queries[projectId] ?? '')
+  const setQuery = useOutlineStore((state) => state.setQuery)
   const [attempt, setAttempt] = useState(0)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -124,7 +126,7 @@ export function SearchPanel({ projectId, items }: { projectId: string; items: Ma
         aria-label={t('search.input')}
         placeholder={t('search.input')}
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => setQuery(projectId, event.target.value)}
       />
       <p role="status" className="muted">
         {waiting

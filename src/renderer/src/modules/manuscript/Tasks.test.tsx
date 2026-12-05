@@ -8,6 +8,7 @@ import en from '../../i18n/en.json'
 import { resetSaves } from '../../state/autosave'
 import { flushPendingEdits } from '../../state/flush'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useOutlineStore } from '../../state/outlineStore'
 import { useTasksStore } from '../../state/tasksStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { fakeApi, fakeProject } from '../../testApi'
@@ -27,6 +28,7 @@ afterEach(() => {
   useManuscriptStore.getState().reset()
   useWorkspaceStore.getState().reset()
   applyLanguage('en')
+  useOutlineStore.getState().reset()
 })
 
 async function open() {
@@ -155,7 +157,6 @@ describe('the to-do panel', () => {
     expect(await screen.findByRole('textbox', { name: s.new })).toHaveValue('half a thought')
     await user.click(screen.getByRole('link', { name: named(en.manuscript.write, 'First') }))
     await user.click(await screen.findByRole('link', { name: en.editor.back }))
-    await user.click(await screen.findByRole('button', { name: s.title }))
     expect(await screen.findByRole('textbox', { name: s.new })).toHaveValue('half a thought')
     expect(api.tasks.add).not.toHaveBeenCalled()
   })

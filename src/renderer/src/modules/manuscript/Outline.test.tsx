@@ -8,6 +8,7 @@ import en from '../../i18n/en.json'
 import { resetSaves } from '../../state/autosave'
 import { flushPendingEdits } from '../../state/flush'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useOutlineStore } from '../../state/outlineStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { fakeApi, fakeProject } from '../../testApi'
 import { held, named, openWorkspace } from '../../workspace/testWorkspace'
@@ -25,6 +26,7 @@ afterEach(() => {
   useManuscriptStore.getState().reset()
   useWorkspaceStore.getState().reset()
   applyLanguage('en')
+  useOutlineStore.getState().reset()
 })
 
 async function seed(typeKey: ManuscriptType, title: string, parentId: string | null = null) {
@@ -163,6 +165,56 @@ describe('the inline synopsis', () => {
     expect(field(m.synopsis)).toHaveValue('Old and new')
   })
 
+  it('stays in place until the click that left it is over', async () => {
+    await seed('chapter', 'A')
+    await seed('chapter', 'B')
+    const user = await open()
+    await user.click(add('A'))
+    await user.type(box('A'), 'Kept')
+    const target = add('B')
+    await user.pointer({ keys: '[MouseLeft>]', target })
+    expect(box('A')).toBeInTheDocument()
+    await waitFor(async () => expect(await stored()).toBe('Kept'))
+    await user.pointer({ keys: '[/MouseLeft]', target })
+    expect(box('B')).toHaveFocus()
+    await waitFor(() => expect(edit('A')).toHaveTextContent('Kept'))
+    expect(box('B')).toHaveFocus()
+  })
+
+  it('closes when a drag takes over the press that left it', async () => {
+    await seed('chapter', 'A')
+    await seed('chapter', 'B')
+    const user = await open()
+    await user.click(add('A'))
+    await user.pointer({ keys: '[MouseLeft>]', target: row('B') })
+    fireEvent.pointerCancel(row('B'))
+    await waitFor(() => expect(add('A')).toBeInTheDocument())
+  })
+
+  it('closes at once when left with the keyboard, also after a click inside it', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(add('A'))
+    await user.click(box('A'))
+    await user.tab()
+    expect(add('A')).toBeInTheDocument()
+  })
+
+  it('saves and stays open while another window has the focus', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(add('A'))
+    await user.type(box('A'), 'Half')
+    fireEvent.focusOut(box('A'))
+    await waitFor(async () => expect(await stored()).toBe('Half'))
+    expect(box('A')).toHaveFocus()
+    fireEvent.focusIn(box('A'))
+    await user.type(box('A'), ' done')
+    await user.keyboard('{Escape}')
+    expect(edit('A')).toHaveTextContent('Half done')
+    await waitFor(async () => expect(await stored()).toBe('Half done'))
+  })
+
   it('is saved when the window closes while it is being typed', async () => {
     await seed('chapter', 'A')
     const user = await open()
@@ -259,6 +311,20 @@ describe('details', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: m.newChapter })).toHaveFocus()
     )
+  })
+
+  it.each([
+    ['en', en, /snapshots/],
+    ['ar', ar, /لقطات/]
+  ] as const)('warns in %s that snapshots go with a chapter', async (language, words, snapshots) => {
+    applyLanguage(language)
+    await seed('chapter', 'A')
+    const user = openWorkspace(api, '/project/p1/manuscript')
+    await user.click(
+      await screen.findByRole('button', { name: named(words.manuscript.select, 'A') })
+    )
+    await user.click(screen.getByRole('button', { name: words.manuscript.delete }))
+    expect(screen.getByRole('dialog')).toHaveTextContent(snapshots)
   })
 
   it('deletes after confirming', async () => {

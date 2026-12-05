@@ -28,7 +28,7 @@ export function rememberedPanel(): ReadingPanel | null {
   return stored === 'readability' || stored === 'overused' ? stored : null
 }
 
-export function rememberPanel(panel: SidePanel | null): void {
+export function rememberPanel(panel: Exclude<SidePanel, 'sprint'> | null): void {
   keep(PANEL_KEY, panel === 'readability' || panel === 'overused' ? panel : null)
 }
 

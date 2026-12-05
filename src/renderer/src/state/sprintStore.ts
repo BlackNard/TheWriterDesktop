@@ -8,6 +8,8 @@ import { retrySaves } from './autosave'
 import { trackSave } from './flush'
 import { useToasts } from './toasts'
 
+export const SPRINT_RETRY_MS = 5000
+
 interface SprintState {
   sprint: Sprint | null
   ended: number
@@ -20,6 +22,7 @@ interface SprintState {
 
 let turn = 0
 let finishing: Promise<void> | null = null
+let retry: ReturnType<typeof setTimeout> | undefined
 
 export const useSprintStore = create<SprintState>()((set, get) => {
   async function end(): Promise<void> {
@@ -47,11 +50,15 @@ export const useSprintStore = create<SprintState>()((set, get) => {
     ended: 0,
     async load() {
       const asked = ++turn
+      clearTimeout(retry)
       try {
         const sprint = await getApi().sprints.current()
         if (asked === turn) set({ sprint })
       } catch {
-        return
+        if (asked !== turn) return
+        retry = setTimeout(() => {
+          if (asked === turn) void get().load()
+        }, SPRINT_RETRY_MS)
       }
     },
     async start(projectId, plan) {
@@ -71,6 +78,7 @@ export const useSprintStore = create<SprintState>()((set, get) => {
     },
     reset() {
       turn += 1
+      clearTimeout(retry)
       finishing = null
       set({ sprint: null, ended: 0 })
     }

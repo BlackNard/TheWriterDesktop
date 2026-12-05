@@ -32,6 +32,13 @@
 - Unsaved changes in the novel card editor are discarded without asking when a shortcut, navigation or closing the window leaves the Library.
 - Free writing stays editable while "Make it a chapter" runs; make it read-only while busy.
 - A one-character idea can remain if the Library capture line is erased and the page is left by keyboard without the line losing focus.
+- The Playwright worker crashed with code 3221226505, seen twice in full end-to-end runs on 2026-12-05; the cause is unknown and it did not recur in 150 repeated short tests.
+- Undoing a deletion that was already saved counts those words again.
+- A row synopsis can show a stale draft after a failed save and overwrite a later edit from Details.
+- A failed sprint recovery shows the generic backup warning.
+- Search time on a very large novel is unmeasured.
+- The writing bar wraps to two rows.
+- A to-do edited between Enter and the reply can be added twice.
 
 ## Not yet verified
 

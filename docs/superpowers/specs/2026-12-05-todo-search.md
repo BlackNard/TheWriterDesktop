@@ -1,6 +1,6 @@
 # To-do list and manuscript search
 
-Issue 61. Both open from the manuscript page header, one panel at a time, in place of the chapter details.
+Issue 61. Both open from the manuscript page header, one panel at a time, in place of the chapter details. The open panel and the search query of each novel are kept while the app runs.
 
 ## Search
 It looks through chapter titles and chapter texts of one novel, after saving anything still pending. Matching ignores case, accents, Arabic vowel marks, hamza seats and the elongation stroke, and treats Arabic digits as Western ones. It matches parts of words, so a bare Arabic word is also found behind the article; a query typed with the article finds only words that carry it. A chapter shows up to 20 matches, the whole search up to 200; the counts stay complete. Free writing and planning cards are not searched.

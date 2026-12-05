@@ -261,7 +261,7 @@
     "moved": "{{name}} moved to position {{position}} of {{total}}.",
     "delete": "Delete",
     "deleteHeading": "Delete “{{title}}”?",
-    "deleteWarning": "Its text and planning notes will be permanently deleted.",
+    "deleteWarning": "Its text, planning notes and snapshots will be permanently deleted.",
     "deleteConfirm": "Delete permanently",
     "write": "Write {{name}}"
   },

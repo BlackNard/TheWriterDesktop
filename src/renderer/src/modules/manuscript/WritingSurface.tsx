@@ -48,13 +48,18 @@ export function WritingSurface(props: Props) {
   const beside = focus ? null : panel
 
   function choose(chosen: SidePanel) {
-    const next = chosen === panel ? null : chosen
+    const closing = chosen === panel
+    if (chosen === 'sprint') {
+      setPanel(closing ? rememberedPanel() : chosen)
+      return
+    }
+    const next = closing ? null : chosen
     setPanel(next)
     rememberPanel(next)
   }
 
   function started() {
-    setPanel((now) => (now === 'sprint' ? null : now))
+    setPanel((now) => (now === 'sprint' ? rememberedPanel() : now))
     if (current.current && !current.current.isDestroyed) current.current.commands.focus()
   }
 

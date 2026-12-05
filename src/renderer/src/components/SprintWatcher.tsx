@@ -1,9 +1,8 @@
 import { sprintDeadline } from '@shared/sprints'
 import { useEffect } from 'react'
-import { useSprintStore } from '../state/sprintStore'
+import { SPRINT_RETRY_MS, useSprintStore } from '../state/sprintStore'
 
 const TICK_MS = 500
-const RETRY_MS = 5000
 
 export function SprintWatcher() {
   const id = useSprintStore((state) => state.sprint?.id)
@@ -18,7 +17,7 @@ export function SprintWatcher() {
     let due = deadline
     const check = () => {
       if (Date.now() < due) return
-      due = Date.now() + RETRY_MS
+      due = Date.now() + SPRINT_RETRY_MS
       useSprintStore
         .getState()
         .finish()
