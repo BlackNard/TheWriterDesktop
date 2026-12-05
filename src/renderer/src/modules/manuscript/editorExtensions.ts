@@ -2,6 +2,7 @@ import { Extension, type Extensions } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import { StarterKit } from '@tiptap/starter-kit'
 import { FindReplace } from './findReplace'
+import { OverusedWords } from './overusedWords'
 import { SizeLimit } from './sizeLimit'
 
 export const ALIGNMENTS = ['start', 'center', 'end', 'justify'] as const
@@ -60,6 +61,7 @@ export function editorExtensions(
     Placeholder.configure({ placeholder }),
     Align,
     FindReplace,
+    OverusedWords,
     SizeLimit.configure({ onLimit })
   ]
 }

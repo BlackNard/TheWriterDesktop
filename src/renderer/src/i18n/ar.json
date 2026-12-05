@@ -529,5 +529,55 @@
     "notTaken": "تعذر حفظ النص، فلم تُلتقط لقطة.",
     "notRestored": "تعذر حفظ النص، فلم يُستعد شيء.",
     "loadFailed": "تعذر تحميل اللقطات."
+  },
+  "readability": {
+    "title": "سهولة القراءة",
+    "tooShort": "اكتب خمس كلمات على الأقل لعرض المقاييس.",
+    "ease": "يسر القراءة",
+    "grade": "المستوى الدراسي",
+    "lix": "مؤشر LIX",
+    "readingTime": "زمن القراءة",
+    "seconds": "{{seconds}} ث",
+    "minutes": "{{minutes}} د",
+    "hours": "{{hours}} س {{minutes}} د",
+    "sentences": "الجمل",
+    "paragraphs": "الفقرات",
+    "averageSentence": "متوسط كلمات الجملة",
+    "longestSentence": "كلمات أطول جملة",
+    "longSentences": "جمل تزيد على 20 كلمة",
+    "averageWord": "متوسط حروف الكلمة",
+    "richness": "ثراء المفردات",
+    "adverbs": "كلمات تنتهي بـ ly في كل 1000",
+    "longWords": "كلمات من 7 حروف فأكثر",
+    "vowelMarks": "الحركات في كل 100 كلمة",
+    "easeBand": {
+      "veryEasy": "سهل جدًا",
+      "easy": "سهل",
+      "standard": "متوسط",
+      "fairlyDifficult": "صعب إلى حد ما",
+      "difficult": "صعب",
+      "veryConfusing": "معقد جدًا"
+    },
+    "gradeBand": {
+      "elementary": "ابتدائي",
+      "middle": "متوسط",
+      "high": "ثانوي",
+      "college": "جامعي"
+    },
+    "lixBand": {
+      "veryEasy": "سهل جدًا",
+      "easy": "سهل",
+      "standard": "متوسط",
+      "difficult": "صعب",
+      "veryDifficult": "صعب جدًا"
+    }
+  },
+  "overused": {
+    "title": "الكلمات المكررة",
+    "threshold": "المستعملة أكثر من",
+    "lower": "خفض الحد",
+    "raise": "رفع الحد",
+    "none": "لا توجد كلمات مكررة.",
+    "used": "عدد مرات الاستعمال: {{number}}"
   }
 }

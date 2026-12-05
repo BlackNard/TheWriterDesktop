@@ -34,8 +34,12 @@ export function plainText(doc: DocNode | null): string {
   return lines.join('\n')
 }
 
+export function wordsOf(text: string): string[] {
+  return text.split(WORD_BREAK).filter((word) => HAS_LETTER_OR_NUMBER.test(word))
+}
+
 export function countWords(text: string): number {
-  return text.split(WORD_BREAK).filter((word) => HAS_LETTER_OR_NUMBER.test(word)).length
+  return wordsOf(text).length
 }
 
 export function countCharacters(text: string): number {
