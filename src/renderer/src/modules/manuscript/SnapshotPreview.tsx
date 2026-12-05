@@ -38,7 +38,7 @@ export function SnapshotPreview(props: {
         </p>
       )}
       <div className="actions">
-        <button type="button" onClick={props.onClose} data-autofocus>
+        <button type="button" onClick={props.onClose}>
           {t('snapshots.closePreview')}
         </button>
       </div>

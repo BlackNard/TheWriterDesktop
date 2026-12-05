@@ -90,8 +90,13 @@ export function SnapshotsPanel(props: {
   const label = (snapshot: Snapshot) =>
     snapshot.kind === 'restore' ? t('snapshots.beforeRestore') : snapshot.name
 
-  async function take() {
+  function forget() {
     setNotice(null)
+    taking.forget()
+    reading.forget()
+  }
+
+  async function take() {
     const typed = name
     try {
       await flushSave(bodyKey(itemId))
@@ -106,12 +111,12 @@ export function SnapshotsPanel(props: {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    setNotice(null)
+    forget()
     void taking.run(take)
   }
 
   function ask(next: Question) {
-    setNotice(null)
+    forget()
     setQuestion(next)
   }
 
@@ -181,7 +186,7 @@ export function SnapshotsPanel(props: {
                 snapshot={snapshot}
                 name={label(snapshot)}
                 onPreview={() => {
-                  setNotice(null)
+                  forget()
                   void reading.run(async () => setPreview(await getApi().snapshots.get(snapshot.id)))
                 }}
                 onRestore={() => ask({ kind: 'restore', snapshot })}

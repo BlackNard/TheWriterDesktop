@@ -21,5 +21,7 @@ export function useSingleFlight() {
     }
   }
 
-  return { busy, failure, run, isRunning: () => running.current }
+  const forget = () => setFailure(null)
+
+  return { busy, failure, run, forget, isRunning: () => running.current }
 }

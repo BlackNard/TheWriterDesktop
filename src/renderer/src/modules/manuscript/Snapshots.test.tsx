@@ -165,6 +165,45 @@ describe('the snapshots panel', () => {
     expect(page.editor.getText()).toBe('Changed')
   })
 
+  it('opens a preview at its beginning rather than at the button below the text', async () => {
+    const page = await open()
+    const taken = await take(page, 'Calm')
+    await page.user.click(taken.getByRole('button', { name: s.preview }))
+    const dialog = await screen.findByRole('dialog', { name: 'Calm' })
+    expect(dialog).toHaveFocus()
+    await page.user.tab()
+    expect(within(dialog).getByRole('button', { name: s.closePreview })).toHaveFocus()
+  })
+
+  it('drops an old failure once a later action works', async () => {
+    const page = await open()
+    await take(page, 'Calm')
+    const preview = async () =>
+      page.user.click((await entry(page.panel, 'Calm')).getByRole('button', { name: s.preview }))
+    const failed = () => within(page.panel).queryByRole('alert')
+
+    api.snapshots.get.mockRejectedValueOnce(new WriterError('internal', 'x'))
+    await preview()
+    await waitFor(() => expect(failed()).toBeInTheDocument())
+    await take(page, 'Second')
+    expect(failed()).not.toBeInTheDocument()
+
+    api.snapshots.create.mockRejectedValueOnce(new WriterError('internal', 'x'))
+    await page.user.click(within(page.panel).getByRole('button', { name: s.take }))
+    await waitFor(() => expect(failed()).toBeInTheDocument())
+    await preview()
+    const dialog = await screen.findByRole('dialog', { name: 'Calm' })
+    await page.user.click(within(dialog).getByRole('button', { name: s.closePreview }))
+    expect(failed()).not.toBeInTheDocument()
+
+    api.snapshots.create.mockRejectedValueOnce(new WriterError('internal', 'x'))
+    await page.user.click(within(page.panel).getByRole('button', { name: s.take }))
+    await waitFor(() => expect(failed()).toBeInTheDocument())
+    await restore(page, 'Calm')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(failed()).not.toBeInTheDocument()
+  })
+
   it('deletes a snapshot only after asking', async () => {
     const page = await open()
     await take(page, 'Calm')
