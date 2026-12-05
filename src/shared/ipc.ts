@@ -17,6 +17,9 @@ import type {
   Project,
   SavedBody,
   DocNode,
+  Restored,
+  Snapshot,
+  SnapshotDocument,
   WorkspaceLayout,
   Writer,
   WritingToday
@@ -83,6 +86,11 @@ export const CHANNELS = {
   manuscriptMakeChapter: 'manuscript:makeChapter',
   manuscriptGroupScenes: 'manuscript:groupScenes',
   manuscriptUngroup: 'manuscript:ungroup',
+  snapshotsList: 'snapshots:list',
+  snapshotsGet: 'snapshots:get',
+  snapshotsCreate: 'snapshots:create',
+  snapshotsRemove: 'snapshots:remove',
+  snapshotsRestore: 'snapshots:restore',
   connectionsTags: 'connections:tags',
   connectionsSetTags: 'connections:setTags',
   connectionsLinks: 'connections:links',
@@ -163,6 +171,13 @@ export interface WriterApi {
     ): Promise<{ id: string; items: ManuscriptItem[] }>
     ungroup(id: string): Promise<ManuscriptItem[]>
   }
+  snapshots: {
+    list(itemId: string): Promise<Snapshot[]>
+    get(id: string): Promise<SnapshotDocument>
+    create(itemId: string, name: string): Promise<Snapshot>
+    remove(id: string): Promise<void>
+    restore(id: string): Promise<Restored>
+  }
   connections: {
     tags(itemId: string): Promise<string[]>
     setTags(itemId: string, tags: string[]): Promise<string[]>
@@ -193,7 +208,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, connections } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections } = bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -249,6 +264,13 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       makeChapter: unwrapping(manuscript.makeChapter),
       groupScenes: unwrapping(manuscript.groupScenes),
       ungroup: unwrapping(manuscript.ungroup)
+    },
+    snapshots: {
+      list: unwrapping(snapshots.list),
+      get: unwrapping(snapshots.get),
+      create: unwrapping(snapshots.create),
+      remove: unwrapping(snapshots.remove),
+      restore: unwrapping(snapshots.restore)
     },
     connections: {
       tags: unwrapping(connections.tags),

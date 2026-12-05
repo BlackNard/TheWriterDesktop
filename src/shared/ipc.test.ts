@@ -57,6 +57,11 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'manuscript:makeChapter': ['p1', 'Two'],
   'manuscript:groupScenes': ['p1', ['i1'], 'Act'],
   'manuscript:ungroup': ['i1'],
+  'snapshots:list': ['i1'],
+  'snapshots:get': ['s1'],
+  'snapshots:create': ['i1', 'Calm'],
+  'snapshots:remove': ['s1'],
+  'snapshots:restore': ['s1'],
   'connections:tags': ['i1'],
   'connections:setTags': ['i1', ['storm']],
   'connections:links': ['i1'],
@@ -114,6 +119,13 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       makeChapter: method('manuscript:makeChapter'),
       groupScenes: method('manuscript:groupScenes'),
       ungroup: method('manuscript:ungroup')
+    },
+    snapshots: {
+      list: method('snapshots:list'),
+      get: method('snapshots:get'),
+      create: method('snapshots:create'),
+      remove: method('snapshots:remove'),
+      restore: method('snapshots:restore')
     },
     connections: {
       tags: method('connections:tags'),

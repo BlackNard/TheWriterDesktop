@@ -8,6 +8,7 @@ import type { LibraryService } from '../services/libraryService'
 import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
 import type { ProjectService } from '../services/projectService'
+import type { SnapshotService } from '../services/snapshotService'
 import type { WorkspaceService } from '../services/workspaceService'
 
 export type IpcHandler = (...args: unknown[]) => Promise<IpcResult<unknown>>
@@ -19,6 +20,7 @@ export interface HandlerDeps {
   workspace: WorkspaceService
   settings: SettingsRepo
   manuscript: ManuscriptService
+  snapshots: SnapshotService
   connections: ConnectionsService
   backups: {
     runNow(): Promise<BackupResult>
@@ -73,7 +75,7 @@ function handling(report: Report) {
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
     deps
-  const { ideas } = deps
+  const { ideas, snapshots } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -85,6 +87,7 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const projectId = (value: unknown) => requireText(value, 'Project id')
   const templateId = (value: unknown) => requireText(value, 'Template id')
   const itemId = (value: unknown) => requireText(value, 'Item id')
+  const snapshotId = (value: unknown) => requireText(value, 'Snapshot id')
   return {
     [CHANNELS.projectsList]: handler(() => projects.list()),
     [CHANNELS.projectsGet]: handler((id) => projects.get(projectId(id))),
@@ -140,6 +143,11 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
       manuscript.groupScenes(projectId(id), sceneIds, title)
     ),
     [CHANNELS.manuscriptUngroup]: handler((id) => manuscript.ungroup(itemId(id))),
+    [CHANNELS.snapshotsList]: handler((id) => snapshots.list(itemId(id))),
+    [CHANNELS.snapshotsGet]: handler((id) => snapshots.get(snapshotId(id))),
+    [CHANNELS.snapshotsCreate]: handler((id, name) => snapshots.create(itemId(id), name)),
+    [CHANNELS.snapshotsRemove]: handler((id) => snapshots.remove(snapshotId(id))),
+    [CHANNELS.snapshotsRestore]: handler((id) => snapshots.restore(snapshotId(id))),
     [CHANNELS.connectionsTags]: handler((id) => connections.tags(itemId(id))),
     [CHANNELS.connectionsSetTags]: handler((id, tags) => connections.setTags(itemId(id), tags)),
     [CHANNELS.connectionsLinks]: handler((id) => connections.links(itemId(id))),

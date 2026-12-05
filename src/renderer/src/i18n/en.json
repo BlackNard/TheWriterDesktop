@@ -510,5 +510,24 @@
     "deleteConfirm": "Delete idea",
     "hint": "Ctrl+Shift+I captures an idea from any page.",
     "loadFailed": "Your ideas could not be loaded."
+  },
+  "snapshots": {
+    "title": "Snapshots",
+    "name": "Snapshot name",
+    "take": "Take snapshot",
+    "none": "No snapshots yet.",
+    "beforeRestore": "Before restore",
+    "preview": "Preview",
+    "closePreview": "Close",
+    "restore": "Restore",
+    "undo": "Undo restore",
+    "restoreTitle": "Restore “{{name}}”?",
+    "restoreBody": "The text is replaced. What you have now is kept as a snapshot first.",
+    "undoTitle": "Undo the restore?",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteBody": "This snapshot cannot be brought back.",
+    "notTaken": "The text could not be saved, so no snapshot was taken.",
+    "notRestored": "The text could not be saved, so nothing was restored.",
+    "loadFailed": "The snapshots could not be loaded."
   }
 }

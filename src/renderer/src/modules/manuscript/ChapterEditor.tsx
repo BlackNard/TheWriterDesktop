@@ -11,6 +11,7 @@ import { errorKey } from '../../errors'
 import { flushSave, pendingValue } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { readable } from './readable'
+import { restoreSettled } from './restore'
 import { useSavedField } from './useSavedField'
 import { bodyKey } from './useTextEditor'
 import { ChapterNumber } from './ChapterNumber'
@@ -19,6 +20,7 @@ import { WritingSurface } from './WritingSurface'
 type Loaded = { body: DocNode | null } | { failure: string } | null
 
 export async function loadBody(id: string): Promise<DocNode | null> {
+  await restoreSettled(id)
   await flushSave(bodyKey(id)).catch(() => undefined)
   const stored = await getApi().manuscript.get(id)
   const unsaved = pendingValue<DocumentNode>(bodyKey(id))

@@ -211,6 +211,10 @@ export class ManuscriptService {
     return this.write(id, body, true)
   }
 
+  replaceBody(id: string, body: unknown): SavedBody {
+    return this.write(id, body, false)
+  }
+
   private write(id: string, body: unknown, typed: boolean): SavedBody {
     const row = this.require(id)
     if (!holdsText(row.typeKey as ManuscriptType)) throw new ValidationError('A planning card holds no text')

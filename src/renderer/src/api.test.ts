@@ -14,6 +14,7 @@ describe('getApi', () => {
       backups: {},
       startup: {},
       manuscript: {},
+      snapshots: {},
       connections: {},
       library: {},
       writing: {},

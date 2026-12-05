@@ -1,6 +1,7 @@
 import type { Direction, DocNode, ManuscriptItem } from '@shared/types'
+import type { Editor } from '@tiptap/core'
 import { EditorContent } from '@tiptap/react'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { arrivalOf } from '../../commands/arrival'
@@ -12,19 +13,79 @@ import { DirectionSwitch } from './DirectionSwitch'
 import { FindPanel } from './FindPanel'
 import { matchState } from './findReplace'
 import { FormatToolbar } from './FormatToolbar'
+import { restoreSnapshot } from './restore'
 import { SaveIndicator } from './SaveIndicator'
+import { SnapshotsPanel } from './SnapshotsPanel'
 import { useTextEditor } from './useTextEditor'
 import { useTypewriter } from './useTypewriter'
 import { WritingNumbers } from './WritingNumbers'
 
 const ignore = () => undefined
 
-export function WritingSurface(props: {
+interface Props {
   item: ManuscriptItem
   body: DocNode | null
   header: ReactNode
   onDirection?(direction: Direction): Promise<void>
-}) {
+}
+
+export function WritingSurface(props: Props) {
+  const { id, direction } = props.item
+  const [version, setVersion] = useState({ revision: 0, body: props.body })
+  const [open, setOpen] = useState(false)
+  const [undo, setUndo] = useState<string | null>(null)
+  const focus = useWritingModes((modes) => modes.focus)
+  const current = useRef<Editor | null>(null)
+  const hold = useCallback((editor: Editor) => {
+    current.current = editor
+  }, [])
+  const beside = open && !focus
+
+  async function restore(snapshotId: string) {
+    const editor = current.current!
+    editor.setEditable(false, false)
+    try {
+      const restored = await restoreSnapshot(id, snapshotId)
+      setVersion((now) => ({ revision: now.revision + 1, body: restored.body }))
+      return restored
+    } catch (error) {
+      if (!editor.isDestroyed) editor.setEditable(true, false)
+      throw error
+    }
+  }
+
+  return (
+    <div className={beside ? 'writing-desk with-side' : 'writing-desk'}>
+      <Surface
+        key={version.revision}
+        {...props}
+        body={version.body}
+        restored={version.revision > 0}
+        onEditor={hold}
+        snapshotsOpen={open}
+        onSnapshots={() => setOpen(!open)}
+      />
+      {beside && (
+        <SnapshotsPanel
+          itemId={id}
+          direction={direction}
+          undo={undo}
+          onUndo={setUndo}
+          restore={restore}
+        />
+      )}
+    </div>
+  )
+}
+
+function Surface(
+  props: Props & {
+    restored: boolean
+    onEditor(editor: Editor): void
+    snapshotsOpen: boolean
+    onSnapshots(): void
+  }
+) {
   const { t } = useTranslation()
   const { id, title, direction } = props.item
   const update = useManuscriptStore((state) => state.update)
@@ -35,9 +96,12 @@ export function WritingSurface(props: {
   const finding = findRequest > 0
 
   const location = useLocation()
-  const asked = arrivalOf(location.state).write ? location.key : null
+  const asked = !props.restored && arrivalOf(location.state).write ? location.key : null
+  const { onEditor } = props
 
   useTypewriter(editor, typewriter)
+
+  useEffect(() => onEditor(editor), [editor, onEditor])
 
   useEffect(() => {
     if (asked) editor.commands.focus('end')
@@ -111,6 +175,7 @@ export function WritingSurface(props: {
             )}
             {toggle(t('editor.typewriter'), 'typewriter', typewriter, toggleTypewriter)}
             {toggle(t('editor.focusMode'), 'focus', undefined, enterFocus)}
+            {toggle(t('snapshots.title'), 'history', props.snapshotsOpen, props.onSnapshots)}
           </span>
           <DirectionSwitch
             value={direction}

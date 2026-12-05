@@ -13,6 +13,7 @@ import { LibraryService } from './services/libraryService'
 import type { PrepareImage } from './services/pictures'
 import { ManuscriptService } from './services/manuscriptService'
 import { ProjectService } from './services/projectService'
+import { SnapshotService } from './services/snapshotService'
 import { WorkspaceService } from './services/workspaceService'
 
 export type StartupFailureKind =
@@ -29,6 +30,7 @@ export interface AppServices {
   workspace: WorkspaceService
   settings: SettingsRepo
   manuscript: ManuscriptService
+  snapshots: SnapshotService
   connections: ConnectionsService
 }
 
@@ -170,13 +172,15 @@ async function migrate(
 
 function buildServices(db: Db, { locale = '', prepareImage }: BootstrapOptions): AppServices {
   const settings = new SettingsRepo(db, { ...DEFAULT_SETTINGS, language: detectLanguage(locale) })
+  const manuscript = new ManuscriptService(db)
   return {
     projects: new ProjectService(db, { settings }),
     library: new LibraryService(db, { prepareImage }),
     ideas: new IdeasService(db),
     workspace: new WorkspaceService(db),
     settings,
-    manuscript: new ManuscriptService(db),
+    manuscript,
+    snapshots: new SnapshotService(db, manuscript),
     connections: new ConnectionsService(db)
   }
 }
