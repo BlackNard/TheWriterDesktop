@@ -8,6 +8,7 @@ import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
 import { fakeManuscript } from './testManuscript'
 import { fakeSnapshots } from './testSnapshots'
+import { fakeSprints } from './testSprints'
 import { fakeTasks } from './testTasks'
 
 export function fakeProject(id: string, title: string, patch: Partial<Project> = {}): Project {
@@ -74,7 +75,8 @@ export function fakeApi(projects: Project[] = []) {
   let settings: AppSettings = { language: 'en', theme: 'system' }
   const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
   const library = fakeLibrary(projects, () => list())
-  const manuscript = fakeManuscript(library.state)
+  const sprints = fakeSprints()
+  const manuscript = fakeManuscript(library.state, sprints.wrote)
   return {
     library,
     writing: {
@@ -117,6 +119,7 @@ export function fakeApi(projects: Project[] = []) {
     manuscript,
     snapshots: fakeSnapshots(manuscript),
     tasks: fakeTasks(),
+    sprints,
     connections: {
       tags: unused(),
       setTags: unused(),

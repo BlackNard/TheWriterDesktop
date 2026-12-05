@@ -20,6 +20,8 @@ import { rememberedPanel, rememberPanel, type SidePanel } from './readingChoices
 import { restoreSnapshot } from './restore'
 import { SaveIndicator } from './SaveIndicator'
 import { SnapshotsPanel } from './SnapshotsPanel'
+import { SprintPanel } from './SprintPanel'
+import { SprintStatus } from './SprintStatus'
 import { useTextEditor } from './useTextEditor'
 import { centreCaret, useTypewriter } from './useTypewriter'
 import { WritingNumbers } from './WritingNumbers'
@@ -49,6 +51,11 @@ export function WritingSurface(props: Props) {
     const next = chosen === panel ? null : chosen
     setPanel(next)
     rememberPanel(next)
+  }
+
+  function started() {
+    setPanel((now) => (now === 'sprint' ? null : now))
+    if (current.current && !current.current.isDestroyed) current.current.commands.focus()
   }
 
   async function restore(snapshotId: string) {
@@ -84,6 +91,7 @@ export function WritingSurface(props: Props) {
           restore={restore}
         />
       )}
+      {beside === 'sprint' && <SprintPanel projectId={props.item.projectId} onStarted={started} />}
     </div>
   )
 }
@@ -216,6 +224,7 @@ function Surface(
               {aside('readability', 'readability.title', 'chart-column')}
               {aside('overused', 'overused.title', 'highlighter')}
               {aside('snapshots', 'snapshots.title', 'history')}
+              {aside('sprint', 'sprint.title', 'timer')}
             </span>
             <DirectionSwitch
               value={direction}
@@ -239,6 +248,7 @@ function Surface(
         </div>
         <footer className="writing-footer">
           <WritingNumbers text={{ words, characters }} />
+          <SprintStatus />
           <SaveIndicator saveKey={key} />
         </footer>
       </section>

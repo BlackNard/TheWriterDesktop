@@ -1871,6 +1871,116 @@ test('searches the manuscript in both languages and keeps a to-do list', async (
   await verifyAndClose(second)
 })
 
+function storedSprints() {
+  const database = new DatabaseSync(join(userData, 'library.db'))
+  const rows = database
+    .prepare('SELECT words, ended_at IS NOT NULL AS ended FROM sprints ORDER BY seq')
+    .all()
+    .map((row) => `${row.words} ${row.ended ? 'ended' : 'open'}`)
+  database.close()
+  return rows
+}
+
+function ageOpenSprint(minutes: number) {
+  const database = new DatabaseSync(join(userData, 'library.db'))
+  database
+    .prepare('UPDATE sprints SET started_at = ? WHERE ended_at IS NULL')
+    .run(new Date(Date.now() - minutes * 60_000).toISOString())
+  database.close()
+}
+
+test('times a writing sprint and records it, also when the window closes during it', async () => {
+  const first = await launch()
+  const { page } = first
+  const toggle = (target: Page) => target.getByRole('button', { name: 'Sprint', exact: true })
+  const panel = (target: Page) => target.getByRole('complementary', { name: 'Sprint' })
+  const status = (target: Page) => target.getByRole('group', { name: 'Sprint', exact: true })
+  const results = (target: Page) => panel(target).locator('.sprint-result > span:first-child')
+  const start = (target: Page) => panel(target).getByRole('button', { name: 'Start' }).click()
+
+  await test.step('a sprint is started and counts only what is typed during it', async () => {
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('Before the sprint')
+    await toggle(page).click()
+    await expect(panel(page).getByRole('textbox', { name: 'Minutes' })).toHaveValue('15')
+    await panel(page).getByRole('textbox', { name: 'Word target' }).fill('50')
+    await start(page)
+    await expect(panel(page)).toBeHidden()
+    await expect(textBox(page, 'Chapter 1')).toBeFocused()
+    await expect(status(page)).toContainText(/Time left: 1[45]:\d\d/)
+    await page.keyboard.type(' came four new words')
+    await expect(status(page)).toContainText('Sprint words: 4 of 50')
+    await shot(page, 'sprint-running')
+  })
+
+  await test.step('stopping it shows the result', async () => {
+    await page.keyboard.type(' quickly')
+    await status(page).getByRole('button', { name: 'Stop' }).click()
+    await expect(status(page)).toBeHidden()
+    await expect(page.getByText('Sprint finished. Words: 5 of 50')).toBeVisible()
+    await toggle(page).click()
+    await expect(results(page)).toHaveText(['Sprint words: 5 of 50'])
+    await shot(page, 'sprint-results')
+  })
+
+  await test.step('a sprint whose time is up ends away from the editor', async () => {
+    await start(page)
+    await expect(status(page)).toBeVisible()
+    ageOpenSprint(16)
+    await page.reload()
+    await expect(page.getByText('Sprint finished. Words: 0')).toBeVisible()
+    expect(storedSprints()).toEqual(['5 ended', '0 ended'])
+  })
+
+  await test.step('the window closes during a sprint', async () => {
+    await page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await toggle(page).click()
+    await start(page)
+    await expect(status(page)).toBeVisible()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' then three more')
+  })
+
+  await verifyAndClose(first)
+  expect(storedSprints()).toEqual(['5 ended', '0 ended', '3 ended'])
+  const second = await launch()
+
+  await test.step('its result was recorded with its words, also read in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await expect(textBox(again, 'Chapter 1')).toContainText('then three more')
+    await expect(status(again)).toBeHidden()
+    await toggle(again).click()
+    await expect(results(again)).toHaveText([
+      'Sprint words: 3',
+      'Sprint words: 0',
+      'Sprint words: 5 of 50'
+    ])
+    await again.keyboard.press('Control+Comma')
+    await again.getByRole('combobox', { name: 'Language' }).selectOption('ar')
+    await again.keyboard.press('Control+Digit0')
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.locator('a[href$="/manuscript/book"]').click()
+    await again.getByRole('link', { name: 'Chapter 1', exact: true }).click()
+    await again.getByRole('button', { name: 'سباق الكتابة', exact: true }).click()
+    const arabic = again.getByRole('complementary', { name: 'سباق الكتابة' })
+    await arabic.getByRole('button', { name: 'ابدأ' }).click()
+    const running = again.getByRole('group', { name: 'سباق الكتابة', exact: true })
+    await expect(running).toContainText('الوقت المتبقي')
+    await shot(again, 'sprint-arabic')
+    await running.getByRole('button', { name: 'إيقاف' }).click()
+    await expect(running).toBeHidden()
+  })
+
+  await verifyAndClose(second)
+})
+
 test('moves the scene cards of an older library into the scenario page', async () => {
   mkdirSync(userData, { recursive: true })
   const database = new DatabaseSync(join(userData, 'library.db'))

@@ -7,7 +7,10 @@ import { vi } from 'vitest'
 
 type Api = WriterApi['manuscript']
 
-export function fakeManuscript(day: { wordsToday: number } = { wordsToday: 0 }) {
+export function fakeManuscript(
+  day: { wordsToday: number } = { wordsToday: 0 },
+  sprint: (projectId: string, gained: number) => number | null = () => null
+) {
   let items: ManuscriptItem[] = []
   const bodies = new Map<string, DocNode>()
   let created = 0
@@ -86,7 +89,14 @@ export function fakeManuscript(day: { wordsToday: number } = { wordsToday: 0 }) 
     const gained = typed ? Math.max(0, wordCount - item.wordCount) : 0
     item.wordCount = wordCount
     day.wordsToday += gained
-    return { wordCount, updatedAt: '2026-11-29T11:00:00.000Z', gained, wordsToday: day.wordsToday }
+    const sprintWords = typed ? sprint(item.projectId, gained) : null
+    return {
+      wordCount,
+      updatedAt: '2026-11-29T11:00:00.000Z',
+      gained,
+      wordsToday: day.wordsToday,
+      sprintWords
+    }
   }
   const saveBody = vi.fn<Api['saveBody']>(async (id, body) => write(id, body, true))
   return {

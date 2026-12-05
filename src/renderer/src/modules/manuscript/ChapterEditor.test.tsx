@@ -205,7 +205,8 @@ describe('never losing text', () => {
       wordCount: 5,
       updatedAt: 'later',
       gained: 0,
-      wordsToday: 0
+      wordsToday: 0,
+      sprintWords: null
     })
     await user.keyboard('{Control>}s{/Control}')
     await waitFor(() => expect(screen.getByText(e.saved)).toBeVisible())

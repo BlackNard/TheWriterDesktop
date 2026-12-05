@@ -8,6 +8,7 @@ import { useWritingStore } from './writingStore'
 let api: ReturnType<typeof fakeApi>
 
 const saved = (gained: number, wordsToday: number): SavedBody => ({
+  sprintWords: null,
   wordCount: 0,
   updatedAt: 'now',
   gained,

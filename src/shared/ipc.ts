@@ -21,6 +21,8 @@ import type {
   Restored,
   Snapshot,
   SnapshotDocument,
+  Sprint,
+  SprintPlan,
   Task,
   TaskPatch,
   WorkspaceLayout,
@@ -94,6 +96,10 @@ export const CHANNELS = {
   tasksAdd: 'tasks:add',
   tasksUpdate: 'tasks:update',
   tasksRemove: 'tasks:remove',
+  sprintsStart: 'sprints:start',
+  sprintsCurrent: 'sprints:current',
+  sprintsFinish: 'sprints:finish',
+  sprintsList: 'sprints:list',
   snapshotsList: 'snapshots:list',
   snapshotsGet: 'snapshots:get',
   snapshotsCreate: 'snapshots:create',
@@ -186,6 +192,12 @@ export interface WriterApi {
     update(id: string, patch: TaskPatch): Promise<Task>
     remove(id: string): Promise<void>
   }
+  sprints: {
+    start(projectId: string, plan: SprintPlan): Promise<Sprint>
+    current(): Promise<Sprint | null>
+    finish(id: string): Promise<Sprint>
+    list(projectId: string): Promise<Sprint[]>
+  }
   snapshots: {
     list(itemId: string): Promise<Snapshot[]>
     get(id: string): Promise<SnapshotDocument>
@@ -223,7 +235,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections, tasks } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints } = bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -286,6 +298,12 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       add: unwrapping(tasks.add),
       update: unwrapping(tasks.update),
       remove: unwrapping(tasks.remove)
+    },
+    sprints: {
+      start: unwrapping(sprints.start),
+      current: unwrapping(sprints.current),
+      finish: unwrapping(sprints.finish),
+      list: unwrapping(sprints.list)
     },
     snapshots: {
       list: unwrapping(snapshots.list),

@@ -77,6 +77,12 @@ const bridge: Bridge<WriterApi> = {
     update: invoking(CHANNELS.tasksUpdate),
     remove: invoking(CHANNELS.tasksRemove)
   },
+  sprints: {
+    start: invoking(CHANNELS.sprintsStart),
+    current: invoking(CHANNELS.sprintsCurrent),
+    finish: invoking(CHANNELS.sprintsFinish),
+    list: invoking(CHANNELS.sprintsList)
+  },
   snapshots: {
     list: invoking(CHANNELS.snapshotsList),
     get: invoking(CHANNELS.snapshotsGet),

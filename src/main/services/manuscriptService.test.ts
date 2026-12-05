@@ -216,7 +216,8 @@ describe('saving text', () => {
       wordCount: 5,
       updatedAt: manuscript.get(id).updatedAt,
       gained: 5,
-      wordsToday: 5
+      wordsToday: 5,
+      sprintWords: null
     })
     expect(manuscript.get(id).body).toEqual(text)
     expect(db.get<{ body_text: string }>('SELECT body_text FROM items WHERE id = ?', id)!.body_text).toBe(

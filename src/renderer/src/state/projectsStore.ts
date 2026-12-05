@@ -2,6 +2,7 @@ import type { BlueprintId, Project } from '@shared/types'
 import { create } from 'zustand'
 import { getApi } from '../api'
 import { trackSave } from './flush'
+import { useSprintStore } from './sprintStore'
 
 interface ProjectsState {
   projects: Project[]
@@ -33,5 +34,6 @@ export const useProjectsStore = create<ProjectsState>()((set) => ({
   async remove(id) {
     await trackSave(getApi().projects.delete(id))
     set((state) => ({ projects: state.projects.filter((project) => project.id !== id) }))
+    void useSprintStore.getState().load()
   }
 }))

@@ -9,6 +9,7 @@ import { IdeasService } from '../services/ideasService'
 import { LibraryService } from '../services/libraryService'
 import { ManuscriptService } from '../services/manuscriptService'
 import { SnapshotService } from '../services/snapshotService'
+import { SprintService } from '../services/sprintService'
 import { TaskService } from '../services/taskService'
 import { ProjectService } from '../services/projectService'
 import { WorkspaceService } from '../services/workspaceService'
@@ -30,6 +31,7 @@ let settings: SettingsRepo
 let manuscript: ManuscriptService
 let snapshots: SnapshotService
 let tasks: TaskService
+let sprints: SprintService
 let connections: ConnectionsService
 let library: LibraryService
 let ideas: IdeasService
@@ -50,6 +52,7 @@ beforeEach(async () => {
   manuscript = new ManuscriptService(database.db)
   snapshots = new SnapshotService(database.db, manuscript)
   tasks = new TaskService(database.db)
+  sprints = new SprintService(database.db)
   connections = new ConnectionsService(database.db)
   library = new LibraryService(database.db)
   ideas = new IdeasService(database.db)
@@ -68,6 +71,7 @@ beforeEach(async () => {
     manuscript,
     snapshots,
     tasks,
+    sprints,
     connections,
     backups,
     warnings: () => ['Backup failed'],
@@ -262,6 +266,7 @@ describe('buildHandlers', () => {
       manuscript,
       snapshots,
       tasks,
+      sprints,
       connections,
       library,
       ideas,
@@ -506,6 +511,35 @@ describe('to-do and search handlers', () => {
     [CHANNELS.tasksAdd, [['p1'], 'text']],
     [CHANNELS.tasksUpdate, [{}, { done: true }]],
     [CHANNELS.tasksRemove, [null]]
+  ])('rejects junk on %s', async (channel, args) => {
+    const project = (await newProject()).id
+    await expect(
+      codeOf(channel, ...args.map((value) => (value === 'p1' ? project : value)))
+    ).resolves.toBe('validation')
+  })
+})
+
+describe('writing sprint handlers', () => {
+  it('starts, reads, finishes and lists a sprint', async () => {
+    const project = (await newProject()).id
+    await expect(valueOf(CHANNELS.sprintsCurrent)).resolves.toBeNull()
+    const started = await valueOf<{ id: string }>(CHANNELS.sprintsStart, project, {
+      minutes: 5,
+      targetWords: 0
+    })
+    await expect(valueOf(CHANNELS.sprintsCurrent)).resolves.toEqual(started)
+    await expect(valueOf(CHANNELS.sprintsFinish, started.id)).resolves.toMatchObject({
+      id: started.id,
+      endedAt: expect.any(String)
+    })
+    await expect(valueOf(CHANNELS.sprintsList, project)).resolves.toMatchObject([{ id: started.id }])
+  })
+
+  it.each<[Channel, unknown[]]>([
+    [CHANNELS.sprintsStart, [7, { minutes: 5, targetWords: 0 }]],
+    [CHANNELS.sprintsStart, ['p1', 'long']],
+    [CHANNELS.sprintsFinish, [undefined]],
+    [CHANNELS.sprintsList, [{}]]
   ])('rejects junk on %s', async (channel, args) => {
     const project = (await newProject()).id
     await expect(

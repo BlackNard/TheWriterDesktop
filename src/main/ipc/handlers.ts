@@ -9,6 +9,7 @@ import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
 import type { ProjectService } from '../services/projectService'
 import type { SnapshotService } from '../services/snapshotService'
+import type { SprintService } from '../services/sprintService'
 import type { TaskService } from '../services/taskService'
 import type { WorkspaceService } from '../services/workspaceService'
 
@@ -23,6 +24,7 @@ export interface HandlerDeps {
   manuscript: ManuscriptService
   snapshots: SnapshotService
   tasks: TaskService
+  sprints: SprintService
   connections: ConnectionsService
   backups: {
     runNow(): Promise<BackupResult>
@@ -77,7 +79,7 @@ function handling(report: Report) {
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
     deps
-  const { ideas, snapshots, tasks } = deps
+  const { ideas, snapshots, tasks, sprints } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -91,6 +93,7 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const itemId = (value: unknown) => requireText(value, 'Item id')
   const snapshotId = (value: unknown) => requireText(value, 'Snapshot id')
   const taskId = (value: unknown) => requireText(value, 'To-do id')
+  const sprintId = (value: unknown) => requireText(value, 'Sprint id')
   return {
     [CHANNELS.projectsList]: handler(() => projects.list()),
     [CHANNELS.projectsGet]: handler((id) => projects.get(projectId(id))),
@@ -153,6 +156,12 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.tasksAdd]: handler((id, text) => tasks.add(projectId(id), text)),
     [CHANNELS.tasksUpdate]: handler((id, patch) => tasks.update(taskId(id), patch)),
     [CHANNELS.tasksRemove]: handler((id) => tasks.remove(taskId(id))),
+    [CHANNELS.sprintsStart]: handler((id, plan) =>
+      sprints.start(projectId(id), requireRecord(plan, 'A sprint'))
+    ),
+    [CHANNELS.sprintsCurrent]: handler(() => sprints.current()),
+    [CHANNELS.sprintsFinish]: handler((id) => sprints.finish(sprintId(id))),
+    [CHANNELS.sprintsList]: handler((id) => sprints.list(projectId(id))),
     [CHANNELS.snapshotsList]: handler((id) => snapshots.list(itemId(id))),
     [CHANNELS.snapshotsGet]: handler((id) => snapshots.get(snapshotId(id))),
     [CHANNELS.snapshotsCreate]: handler((id, name) => snapshots.create(itemId(id), name)),

@@ -602,5 +602,27 @@
     "notAdded": "The to-do could not be added. It stays here.",
     "failed": "That change was not saved.",
     "loadFailed": "The to-dos could not be loaded."
+  },
+  "sprint": {
+    "title": "Sprint",
+    "minutes": "Minutes",
+    "target": "Word target",
+    "optional": "Optional",
+    "start": "Start",
+    "stop": "Stop",
+    "running": "A sprint is running.",
+    "minutesProblem": "Enter 1 to 180 minutes.",
+    "targetProblem": "Enter up to 100,000 words, or leave it empty.",
+    "notStarted": "Recent changes are not saved yet, so the sprint was not started.",
+    "stopFailed": "The sprint could not be stopped.",
+    "recent": "Recent sprints",
+    "none": "No sprints yet.",
+    "loadFailed": "The sprints could not be loaded.",
+    "left": "Time left:",
+    "words": "Sprint words: {{words}}",
+    "wordsOfTarget": "Sprint words: {{words}} of {{target}}",
+    "length": "Minutes: {{number}}",
+    "finished": "Sprint finished. Words: {{words}}",
+    "finishedOfTarget": "Sprint finished. Words: {{words}} of {{target}}"
   }
 }

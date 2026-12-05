@@ -1,7 +1,7 @@
 import { clampThreshold, OVERUSED_THRESHOLD } from '@shared/overused'
 
 export type ReadingPanel = 'readability' | 'overused'
-export type SidePanel = ReadingPanel | 'snapshots'
+export type SidePanel = ReadingPanel | 'snapshots' | 'sprint'
 
 const PANEL_KEY = 'writing.panel'
 const THRESHOLD_KEY = 'writing.overusedThreshold'
@@ -29,7 +29,7 @@ export function rememberedPanel(): ReadingPanel | null {
 }
 
 export function rememberPanel(panel: SidePanel | null): void {
-  keep(PANEL_KEY, panel === 'snapshots' ? null : panel)
+  keep(PANEL_KEY, panel === 'readability' || panel === 'overused' ? panel : null)
 }
 
 export function rememberedThreshold(): number {
