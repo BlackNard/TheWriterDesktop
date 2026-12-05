@@ -2,9 +2,9 @@ import { _electron, expect, test, type ElectronApplication, type Page } from '@p
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { runRoot } from './run'
 
 const ROOT = resolve(__dirname, '..')
 const ELECTRON = createRequire(__filename)('electron') as unknown as string
@@ -29,7 +29,7 @@ let launches = 0
 let running: ElectronApplication[] = []
 
 test.beforeEach(() => {
-  temporary = mkdtempSync(join(tmpdir(), 'thewriter-e2e-'))
+  temporary = mkdtempSync(join(runRoot(), 'thewriter-e2e-'))
   userData = join(temporary, 'مكتبة الكاتب')
   running = []
 })
