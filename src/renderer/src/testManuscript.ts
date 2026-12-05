@@ -91,6 +91,7 @@ export function fakeManuscript(day: { wordsToday: number } = { wordsToday: 0 }) 
   return {
     create,
     saveBody,
+    place: (id: string, body: DocNode) => write(id, body, false),
     list: vi.fn<Api['list']>(async (projectId) => ordered(projectId)),
     get: vi.fn<Api['get']>(async (id): Promise<ManuscriptDocument> => ({
       ...require(id),

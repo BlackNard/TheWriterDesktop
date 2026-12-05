@@ -70,6 +70,13 @@ const bridge: Bridge<WriterApi> = {
     groupScenes: invoking(CHANNELS.manuscriptGroupScenes),
     ungroup: invoking(CHANNELS.manuscriptUngroup)
   },
+  snapshots: {
+    list: invoking(CHANNELS.snapshotsList),
+    get: invoking(CHANNELS.snapshotsGet),
+    create: invoking(CHANNELS.snapshotsCreate),
+    remove: invoking(CHANNELS.snapshotsRemove),
+    restore: invoking(CHANNELS.snapshotsRestore)
+  },
   connections: {
     tags: invoking(CHANNELS.connectionsTags),
     setTags: invoking(CHANNELS.connectionsSetTags),

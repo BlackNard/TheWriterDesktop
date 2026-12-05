@@ -196,6 +196,27 @@ export interface SavedBody {
   wordsToday: number
 }
 
+export type SnapshotKind = 'manual' | 'restore'
+
+export interface Snapshot {
+  id: string
+  itemId: string
+  kind: SnapshotKind
+  name: string
+  wordCount: number
+  createdAt: string
+}
+
+export interface SnapshotDocument extends Snapshot {
+  body: DocNode
+}
+
+export interface Restored {
+  body: DocNode
+  saved: SavedBody
+  backup: Snapshot
+}
+
 export type LinkKind = 'mention' | 'relation'
 
 export interface ItemLink {

@@ -46,6 +46,7 @@ export function useTextEditor(id: string, name: string, body: DocNode | null) {
       transformPastedHTML: cleanPastedHtml
     },
     onUpdate: ({ editor: current }) => {
+      if (!current.isEditable) return
       queueSave(key, current.state.doc, (doc) => saveBody(id, doc))
     }
   })

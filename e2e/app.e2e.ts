@@ -862,6 +862,116 @@ test('counts what is written today and never takes it back', async () => {
   await verifyAndClose(second)
 })
 
+test('keeps snapshots of a chapter and restores them without losing anything', async () => {
+  const first = await launch()
+  const { page } = first
+  const panel = (target: Page) => target.getByRole('complementary', { name: 'Snapshots' })
+  const entry = (target: Page, name: string) =>
+    panel(target).getByRole('listitem').filter({ hasText: name })
+  const confirm = async (target: Page, button: string) => {
+    const dialog = target.getByRole('dialog')
+    await dialog.getByRole('button', { name: button, exact: true }).click()
+    await expect(dialog).toBeHidden()
+  }
+  const text = (target: Page) => textBox(target, 'Chapter 1')
+
+  await test.step('a snapshot is taken of words typed a moment ago', async () => {
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await text(page).click()
+    await page.keyboard.type('The calm harbour')
+    await page.getByRole('button', { name: 'Snapshots', exact: true }).click()
+    await panel(page).getByRole('textbox', { name: 'Snapshot name' }).fill('Calm')
+    await panel(page).getByRole('button', { name: 'Take snapshot' }).click()
+    await expect(entry(page, 'Calm')).toContainText('Words: 3')
+  })
+
+  await test.step('the changed text leaves the snapshot readable', async () => {
+    await text(page).click()
+    await page.keyboard.press('Control+A')
+    await page.keyboard.type('A storm broke over everything')
+    await entry(page, 'Calm').getByRole('button', { name: 'Preview' }).click()
+    const preview = page.getByRole('dialog', { name: 'Calm' })
+    await expect(preview.locator('.ProseMirror')).toHaveText('The calm harbour')
+    await expect(preview.locator('.ProseMirror')).toHaveAttribute('contenteditable', 'false')
+    await expect(preview.locator('.snapshot-text')).toHaveAttribute('dir', 'ltr')
+    await expect(page.locator('style')).toHaveCount(0)
+    await shot(page, 'snapshot-preview')
+    await preview.getByRole('button', { name: 'Close', exact: true }).click()
+  })
+
+  await test.step('restoring keeps the newest words aside and counts nothing', async () => {
+    await text(page).click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' at night')
+    await entry(page, 'Calm').getByRole('button', { name: 'Restore', exact: true }).click()
+    await confirm(page, 'Restore')
+    await expect(text(page)).toHaveText('The calm harbour')
+    await expect(entry(page, 'Before restore')).toContainText('Words: 7')
+    await expect(writingNumbers(page)).toContainText(['Words: 3'])
+    expect(await savedText(page, STORY_TITLE, 'Chapter 1')).toContain('calm harbour')
+    await shot(page, 'snapshots-panel')
+  })
+
+  await test.step('the restore is undone', async () => {
+    await panel(page).getByRole('button', { name: 'Undo restore' }).click()
+    await confirm(page, 'Undo restore')
+    await expect(text(page)).toHaveText('A storm broke over everything at night')
+    await expect(panel(page).getByRole('button', { name: 'Undo restore' })).toHaveCount(0)
+  })
+
+  await test.step('a restore right after typing survives closing the window', async () => {
+    await text(page).click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' again')
+    await entry(page, 'Calm').getByRole('button', { name: 'Restore', exact: true }).click()
+    await confirm(page, 'Restore')
+    await expect(text(page)).toHaveText('The calm harbour')
+    await text(page).click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' at dawn')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('text and snapshots survive a restart, and one is deleted', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await expect(text(again)).toHaveText('The calm harbour at dawn')
+    await again.getByRole('button', { name: 'Snapshots', exact: true }).click()
+    await expect(panel(again).getByRole('listitem')).toHaveCount(4)
+    await entry(again, 'Before restore').first().getByRole('button', { name: 'Restore', exact: true }).click()
+    await confirm(again, 'Restore')
+    await expect(text(again)).toHaveText('A storm broke over everything at night again')
+    await entry(again, 'Calm').getByRole('button', { name: 'Delete' }).click()
+    await confirm(again, 'Delete')
+    await expect(entry(again, 'Calm')).toHaveCount(0)
+    await expect(panel(again).getByRole('listitem')).toHaveCount(4)
+  })
+
+  await test.step('the panel also reads right to left in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: 'Right to left' }).click()
+    await again.keyboard.press('Control+Comma')
+    await again.getByRole('combobox', { name: 'Language' }).selectOption('ar')
+    await again.keyboard.press('Control+Digit0')
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.locator('a[href*="/manuscript/"]:not([href$="/book"]):not([href$="/free"])').first().click()
+    await again.getByRole('button', { name: 'اللقطات', exact: true }).click()
+    const list = again.getByRole('complementary', { name: 'اللقطات' })
+    await expect(list.getByRole('listitem')).toHaveCount(4)
+    await list.getByRole('button', { name: 'معاينة' }).first().click()
+    await expect(again.locator('.snapshot-text')).toHaveAttribute('dir', 'rtl')
+    await shot(again, 'snapshots-arabic')
+    await again.getByRole('dialog').getByRole('button', { name: 'إغلاق', exact: true }).click()
+  })
+
+  await verifyAndClose(second)
+})
+
 function savedPlan(page: Page, title: string): Promise<string[]> {
   return page.evaluate(async (wanted) => {
     interface Entry {

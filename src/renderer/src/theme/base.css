@@ -683,6 +683,106 @@ textarea {
   background: var(--color-surface);
 }
 
+.writing-desk {
+  display: contents;
+}
+
+.writing-desk.with-side {
+  display: flex;
+  gap: var(--space-4);
+  min-block-size: 100%;
+}
+
+.writing-desk.with-side > .writing {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.snapshots-panel {
+  position: sticky;
+  display: flex;
+  flex: 0 0 17rem;
+  flex-direction: column;
+  align-self: flex-start;
+  gap: var(--space-3);
+  inset-block-start: 0;
+  max-block-size: calc(100vh - var(--header-height) - 2 * var(--space-8));
+  overflow: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.snapshots-panel > * {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.snapshots-panel h2 {
+  font-size: var(--font-size-heading);
+}
+
+.snapshot-form,
+.snapshot,
+.snapshot-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.snapshot-list {
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.snapshot {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.snapshot-name {
+  font-weight: 600;
+}
+
+.snapshot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.snapshot-text {
+  margin-block-end: var(--space-4);
+  font-family: var(--font-page);
+  font-size: var(--font-size-reading);
+  line-height: var(--line-height-reading);
+}
+
+.snapshot-text .ProseMirror {
+  min-block-size: 0;
+}
+
+@media (max-width: 60rem) {
+  .writing-desk.with-side {
+    flex-direction: column;
+  }
+
+  .writing-desk.with-side > .writing {
+    flex: 1 0 auto;
+    inline-size: 100%;
+  }
+
+  .snapshots-panel {
+    position: static;
+    order: -1;
+    flex: 0 0 auto;
+    align-self: stretch;
+    max-block-size: 18rem;
+  }
+}
+
 .writing {
   display: flex;
   flex-direction: column;

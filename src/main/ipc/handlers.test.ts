@@ -8,6 +8,7 @@ import { ConnectionsService } from '../services/connectionsService'
 import { IdeasService } from '../services/ideasService'
 import { LibraryService } from '../services/libraryService'
 import { ManuscriptService } from '../services/manuscriptService'
+import { SnapshotService } from '../services/snapshotService'
 import { ProjectService } from '../services/projectService'
 import { WorkspaceService } from '../services/workspaceService'
 import { buildHandlers } from './handlers'
@@ -26,6 +27,7 @@ let projects: ProjectService
 let workspace: WorkspaceService
 let settings: SettingsRepo
 let manuscript: ManuscriptService
+let snapshots: SnapshotService
 let connections: ConnectionsService
 let library: LibraryService
 let ideas: IdeasService
@@ -44,6 +46,7 @@ beforeEach(async () => {
   workspace = new WorkspaceService(database.db)
   settings = new SettingsRepo(database.db)
   manuscript = new ManuscriptService(database.db)
+  snapshots = new SnapshotService(database.db, manuscript)
   connections = new ConnectionsService(database.db)
   library = new LibraryService(database.db)
   ideas = new IdeasService(database.db)
@@ -60,6 +63,7 @@ beforeEach(async () => {
     workspace,
     settings,
     manuscript,
+    snapshots,
     connections,
     backups,
     warnings: () => ['Backup failed'],
@@ -252,6 +256,7 @@ describe('buildHandlers', () => {
       workspace,
       settings,
       manuscript,
+      snapshots,
       connections,
       library,
       ideas,
@@ -429,5 +434,38 @@ describe('registerIpc', () => {
     expect(backups.runNow).not.toHaveBeenCalled()
     expect(backups.openFolder).not.toHaveBeenCalled()
     expect(projects.list()).toEqual([])
+  })
+})
+
+describe('snapshot handlers', () => {
+  const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Old' }] }] }
+
+  it('takes, reads, restores and removes a snapshot', async () => {
+    const project = (await newProject()).id
+    const made = await valueOf<{ id: string }>(CHANNELS.manuscriptCreate, project, {
+      typeKey: 'chapter',
+      parentId: null,
+      title: 'One'
+    })
+    await valueOf(CHANNELS.manuscriptSaveBody, made.id, body)
+    const taken = await valueOf<{ id: string }>(CHANNELS.snapshotsCreate, made.id, 'Calm')
+    await expect(valueOf(CHANNELS.snapshotsGet, taken.id)).resolves.toMatchObject({ body })
+    await expect(valueOf(CHANNELS.snapshotsRestore, taken.id)).resolves.toMatchObject({
+      body,
+      saved: { gained: 0 },
+      backup: { kind: 'restore' }
+    })
+    await expect(valueOf(CHANNELS.snapshotsRemove, taken.id)).resolves.toBeUndefined()
+    await expect(valueOf(CHANNELS.snapshotsList, made.id)).resolves.toMatchObject([{ kind: 'restore' }])
+  })
+
+  it.each<[Channel, unknown[]]>([
+    [CHANNELS.snapshotsList, [7]],
+    [CHANNELS.snapshotsGet, [undefined]],
+    [CHANNELS.snapshotsCreate, [['x'], 'name']],
+    [CHANNELS.snapshotsRemove, [{}]],
+    [CHANNELS.snapshotsRestore, [null]]
+  ])('rejects junk on %s', async (channel, args) => {
+    await expect(codeOf(channel, ...args)).resolves.toBe('validation')
   })
 })

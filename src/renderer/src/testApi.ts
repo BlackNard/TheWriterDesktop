@@ -7,6 +7,7 @@ import { vi } from 'vitest'
 import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
 import { fakeManuscript } from './testManuscript'
+import { fakeSnapshots } from './testSnapshots'
 
 export function fakeProject(id: string, title: string, patch: Partial<Project> = {}): Project {
   return {
@@ -72,6 +73,7 @@ export function fakeApi(projects: Project[] = []) {
   let settings: AppSettings = { language: 'en', theme: 'system' }
   const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
   const library = fakeLibrary(projects, () => list())
+  const manuscript = fakeManuscript(library.state)
   return {
     library,
     writing: {
@@ -111,7 +113,8 @@ export function fakeApi(projects: Project[] = []) {
       openFolder: vi.fn<WriterApi['backups']['openFolder']>(async () => {})
     },
     startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
-    manuscript: fakeManuscript(library.state),
+    manuscript,
+    snapshots: fakeSnapshots(manuscript),
     connections: {
       tags: unused(),
       setTags: unused(),
