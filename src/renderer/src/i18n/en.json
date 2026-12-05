@@ -20,15 +20,49 @@
   },
   "library": {
     "title": "Library",
-    "newProject": "New project",
-    "emptyTitle": "No projects yet",
+    "newProject": "New novel",
+    "emptyTitle": "No novels yet",
     "emptyHint": "Everything you write stays on this computer.",
-    "createFirst": "Create your first project",
-    "loadFailed": "Your projects could not be loaded.",
-    "updated": "Updated {{date}}",
-    "rename": "Rename {{title}}",
-    "renameLabel": "New title for {{title}}",
-    "delete": "Delete {{title}}"
+    "createFirst": "Create your first novel",
+    "loadFailed": "Your library could not be loaded.",
+    "delete": "Delete {{title}}",
+    "novels": "Your novels",
+    "edit": "Edit {{title}}",
+    "editing": "Editing {{title}}",
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "morningName": "Good morning, {{name}}",
+    "afternoonName": "Good afternoon, {{name}}",
+    "eveningName": "Good evening, {{name}}",
+    "wordsToday": "Words today: {{number}}",
+    "ofGoal": "{{number}} of {{goal}} words today",
+    "goal": "Today's word goal",
+    "streak": "Streak in days: {{streak}}, best {{best}}",
+    "words": "Words: {{number}}",
+    "wordsOfTarget": "{{number}} of {{target}} words",
+    "progress": "Progress of {{title}}",
+    "notStarted": "Not started",
+    "editedToday": "Edited today",
+    "editedYesterday": "Edited yesterday",
+    "edited": "Edited {{date}}",
+    "due": "Draft due {{date}}: {{pace}} words a day",
+    "overdue": "Draft was due {{date}}",
+    "reached": "Target reached",
+    "resume": "Continue writing",
+    "continue": "Continue: {{number}}. {{title}}",
+    "first": "Write the first chapter",
+    "titleLabel": "Title",
+    "genre": "Genre",
+    "period": "Time period",
+    "target": "Target words",
+    "deadline": "Deadline",
+    "summary": "Summary",
+    "chooseCover": "Cover picture",
+    "removeCover": "Remove picture",
+    "coverProblem": "Choose a PNG or JPEG picture of at most 10 MB.",
+    "targetProblem": "Enter a whole number of words, or leave it empty.",
+    "coverRemoved": "The picture will be removed when you save."
   },
   "newProject": {
     "heading": "What are you creating?",
@@ -40,9 +74,9 @@
     "tooLong": "The title can be at most 200 characters."
   },
   "deleteProject": {
-    "heading": "Delete this project?",
-    "warning": "The project and everything in it will be permanently deleted from your library.",
-    "confirm": "Delete project"
+    "heading": "Delete this novel?",
+    "warning": "The novel and everything in it will be permanently deleted from your library.",
+    "confirm": "Delete novel"
   },
   "workspace": {
     "title": "Workspace",
@@ -91,7 +125,8 @@
     "applyConfirm": "Apply template",
     "deleteHeading": "Delete this template?",
     "deleteWarning": "The saved layout will be removed. Your projects are not changed.",
-    "deleteConfirm": "Delete template"
+    "deleteConfirm": "Delete template",
+    "saved": "Template saved."
   },
   "settings": {
     "title": "Settings",
@@ -112,7 +147,11 @@
     "listFailed": "Your backups could not be listed.",
     "backupType": "Type",
     "backupDate": "Date",
-    "backupSize": "Size"
+    "backupSize": "Size",
+    "name": "Your name",
+    "dailyGoal": "Daily word goal",
+    "goalProblem": "Enter a whole number up to 100,000, or leave it empty.",
+    "writerLoadFailed": "Your details could not be loaded."
   },
   "backupKind": {
     "daily": "Daily",
@@ -128,47 +167,17 @@
     "manuscript": {
       "title": "Manuscript"
     },
-    "notes": {
-      "title": "Notes"
+    "bible": {
+      "title": "Story bible"
     },
-    "search": {
-      "title": "Search"
+    "plot": {
+      "title": "Scenario"
     },
-    "assets": {
-      "title": "Assets"
+    "ideas": {
+      "title": "Ideas"
     },
-    "version-history": {
-      "title": "Version history"
-    },
-    "export": {
-      "title": "Export"
-    },
-    "tasks": {
-      "title": "Tasks"
-    },
-    "statistics": {
-      "title": "Statistics"
-    },
-    "dashboard": {
-      "title": "Dashboard"
-    },
-    "characters": {
-      "title": "Characters"
-    },
-    "locations": {
-      "title": "Locations"
-    },
-    "timeline": {
-      "title": "Timeline"
-    },
-    "relationships": {
-      "title": "Relationships"
-    },
-    "scenes": {
-      "title": "Scenes"
-    },
-    "glossary": {
-      "title": "Glossary"
+    "goals": {
+      "title": "Writing goals"
     }
   },
   "blueprint": {
@@ -208,5 +217,291 @@
     "builtin-blank": {
       "name": "Blank"
     }
+  },
+  "manuscript": {
+    "outline": "Manuscript outline",
+    "empty": "No chapters yet.",
+    "loadFailed": "Your manuscript could not be loaded.",
+    "newChapter": "New chapter",
+    "defaultTitle": {
+      "chapter": "Chapter {{number}}",
+      "scene": "Scene {{number}}",
+      "event": "Event {{number}}"
+    },
+    "types": {
+      "chapter": "Chapter",
+      "scene": "Scene",
+      "scenegroup": "Chapter label",
+      "event": "Event"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "in_progress": "In Progress",
+      "revision": "Revision",
+      "final": "Final"
+    },
+    "select": "Details of {{name}}",
+    "statusOf": "Status of {{name}}",
+    "words": "Words: {{number}}",
+    "view": "View",
+    "list": "List",
+    "cards": "Corkboard",
+    "details": "Details",
+    "closeDetails": "Close details",
+    "title": "Title",
+    "status": "Status",
+    "synopsis": "Synopsis",
+    "purpose": "Purpose",
+    "emotionalGoal": "Emotional goal",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moved": "{{name}} moved to position {{position}} of {{total}}.",
+    "delete": "Delete",
+    "deleteHeading": "Delete “{{title}}”?",
+    "deleteWarning": "Its text and planning notes will be permanently deleted.",
+    "deleteConfirm": "Delete permanently",
+    "write": "Write {{name}}"
+  },
+  "saving": {
+    "unsaved": "Some changes are not saved yet. TheWriter keeps trying.",
+    "retryNow": "Try now"
+  },
+  "editor": {
+    "back": "Back to outline",
+    "previous": "Previous",
+    "next": "Next",
+    "text": "Text of {{name}}",
+    "placeholder": "Start writing…",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "notSaved": "Not saved",
+    "loadFailed": "This text could not be loaded.",
+    "unreadable": "This text uses formatting this version cannot read. It was left untouched.",
+    "direction": "Writing direction",
+    "leftToRight": "Left to right",
+    "rightToLeft": "Right to left",
+    "formatting": "Formatting",
+    "format": {
+      "undo": "Undo",
+      "redo": "Redo",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "strike": "Strikethrough",
+      "heading": "Heading",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "quote": "Quote",
+      "start": "Align to start",
+      "center": "Center",
+      "end": "Align to end",
+      "justify": "Justify"
+    },
+    "tooLarge": "That is more than one chapter can hold, so it was not added.",
+    "findAndReplace": "Find and replace",
+    "findPanel": "Find and replace in this text",
+    "find": "Find",
+    "replaceWith": "Replace with",
+    "matchCase": "Match case",
+    "previousMatch": "Previous match",
+    "nextMatch": "Next match",
+    "closeFind": "Close find",
+    "replace": "Replace",
+    "replaceAll": "Replace all",
+    "typewriter": "Typewriter mode",
+    "focusMode": "Focus mode",
+    "leaveFocusMode": "Leave focus mode"
+  },
+  "frame": {
+    "menu": "Menu",
+    "menuTitle": "Menu",
+    "closeMenu": "Close menu",
+    "breadcrumb": "You are here",
+    "theme": "Switch between light and dark",
+    "toastClose": "Dismiss message"
+  },
+  "scenes": {
+    "empty": "No scene cards yet. Plan your story before you write it.",
+    "add": "Add scene",
+    "card": "Scene {{number}}",
+    "point": "Scene {{scene}}, point {{number}}",
+    "headingOf": "Title of scene {{number}}",
+    "headingHint": "Scene title",
+    "colourOf": "Colour of scene {{number}}",
+    "moveUp": "Move scene {{number}} earlier",
+    "moveDown": "Move scene {{number}} later",
+    "delete": "Delete scene {{number}}",
+    "deleteHeading": "Delete scene {{number}}?",
+    "deleteWarning": "Its notes will be permanently deleted.",
+    "deleteConfirm": "Delete permanently",
+    "drag": "Drag scene {{number}}",
+    "list": "Scene sequence",
+    "search": "Search scene cards",
+    "filter": "Show status",
+    "anyStatus": "Any status",
+    "result": "{{place}}, scene {{number}}",
+    "noChapter": "No chapter",
+    "fields": {
+      "characters": "Characters",
+      "place": "Place",
+      "time": "Time",
+      "goal": "Goal",
+      "conflict": "Conflict",
+      "outcome": "Outcome"
+    },
+    "readinessOf": "Status of scene {{number}}",
+    "readiness": {
+      "idea": "Idea",
+      "ready": "Ready to write",
+      "written": "Written"
+    },
+    "moveTo": "Move scene {{number}} to",
+    "moveToHint": "Move to",
+    "select": "Select scene {{number}}",
+    "group": "Group as chapter",
+    "groupHint": "Pick free scenes that follow each other.",
+    "addLabel": "Add chapter label",
+    "labelDefault": "Chapter {{number}}",
+    "labelTitle": "Chapter label",
+    "removeLabel": "Remove label {{name}}, keeping its scenes",
+    "addTo": "Add scene to {{name}}",
+    "labelUp": "Move label {{name}} earlier",
+    "labelDown": "Move label {{name}} later",
+    "dragLabel": "Drag label {{name}}",
+    "labelEmpty": "Drag scenes here, or add one.",
+    "under": "Scenes under {{name}}",
+    "labelColour": "Colour of label {{name}}",
+    "dropEnd": "Drop here to move to the end"
+  },
+  "book": {
+    "title": "Whole book",
+    "open": "Whole book"
+  },
+  "free": {
+    "title": "Free writing",
+    "open": "Free writing",
+    "hint": "Write without committing to a chapter. Turn the page into one when it is ready.",
+    "makeChapter": "Make it a chapter",
+    "moved": "Moved into {{name}}.",
+    "empty": "Write something first.",
+    "failed": "The text was not moved. It is still on this page."
+  },
+  "plan": {
+    "views": "Scenario views",
+    "events": "Events",
+    "scenes": "Scenes",
+    "loadFailed": "Your scenario could not be loaded.",
+    "hint": "What happens?",
+    "colours": {
+      "none": "No colour",
+      "red": "Red",
+      "amber": "Amber",
+      "green": "Green",
+      "blue": "Blue",
+      "violet": "Violet"
+    },
+    "results": "Matching cards",
+    "noResults": "No cards match."
+  },
+  "events": {
+    "empty": "No event cards yet. Lay out what happens in your story.",
+    "add": "Add event",
+    "card": "Event {{number}}",
+    "point": "Event {{event}}, point {{number}}",
+    "headingOf": "Title of event {{number}}",
+    "headingHint": "Event title",
+    "colourOf": "Colour of event {{number}}",
+    "moveUp": "Move event {{number}} earlier",
+    "moveDown": "Move event {{number}} later",
+    "delete": "Delete event {{number}}",
+    "deleteHeading": "Delete event {{number}}?",
+    "deleteWarning": "Its notes will be permanently deleted.",
+    "deleteConfirm": "Delete permanently",
+    "drag": "Drag event {{number}}",
+    "list": "Event sequence",
+    "board": "Free board",
+    "sequence": "Sequence",
+    "mode": "How events are shown",
+    "search": "Search event cards",
+    "result": "Event {{number}}",
+    "boardMove": "Move event {{number}} on the board: drag, or use the arrow keys"
+  },
+  "palette": {
+    "title": "Command palette",
+    "input": "Search or run a command",
+    "results": "Results",
+    "none": "Nothing matches.",
+    "loadFailed": "Your projects and chapters could not all be loaded. Actions still work.",
+    "failed": "That did not work.",
+    "newChapter": "New chapter",
+    "newScene": "Add scene card",
+    "newEvent": "Add event card",
+    "goLibrary": "Go to Library",
+    "goSettings": "Open Settings",
+    "language": "Switch language",
+    "kind": {
+      "page": "Page",
+      "action": "Action",
+      "chapter": "Chapter",
+      "scene": "Scene",
+      "event": "Event",
+      "project": "Novel"
+    },
+    "hint": "Search or jump to anything"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "close": "Close",
+    "sections": {
+      "everywhere": "Anywhere",
+      "writing": "While writing",
+      "cards": "Scenario cards"
+    },
+    "rows": {
+      "palette": "Command palette",
+      "help": "This list",
+      "library": "Library",
+      "pages": "Pages of the open novel, in menu order",
+      "new": "New chapter, or new novel in the Library",
+      "settings": "Settings",
+      "save": "Save now",
+      "find": "Find and replace",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "undo": "Undo",
+      "redo": "Redo",
+      "leave": "Close find, or leave focus mode",
+      "boardMove": "Move an event on the free board, with its handle focused",
+      "cancelDrag": "Cancel a drag",
+      "capture": "Capture an idea"
+    }
+  },
+  "capture": {
+    "title": "Capture an idea",
+    "editTitle": "Edit idea",
+    "button": "Idea",
+    "text": "Idea",
+    "placeholder": "Capture an idea before it slips away",
+    "where": "Inbox",
+    "general": "General inbox",
+    "save": "Save idea",
+    "discard": "Discard",
+    "hint": "Closing keeps the idea. Shift+Enter starts a new line.",
+    "saved": "Saved to the inbox",
+    "retrying": "The idea is not saved yet. TheWriter keeps trying.",
+    "discarding": "The idea is not removed yet. TheWriter keeps trying."
+  },
+  "inbox": {
+    "title": "Ideas inbox",
+    "empty": "No ideas yet",
+    "novelEmpty": "No ideas for this novel yet",
+    "general": "General",
+    "new": "New idea",
+    "delete": "Delete idea: {{text}}",
+    "deleteHeading": "Delete this idea?",
+    "deleteConfirm": "Delete idea",
+    "hint": "Ctrl+Shift+I captures an idea from any page.",
+    "loadFailed": "Your ideas could not be loaded."
   }
 }

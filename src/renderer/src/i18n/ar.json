@@ -20,15 +20,49 @@
   },
   "library": {
     "title": "المكتبة",
-    "newProject": "مشروع جديد",
-    "emptyTitle": "لا توجد مشاريع بعد",
+    "newProject": "رواية جديدة",
+    "emptyTitle": "لا توجد روايات بعد",
     "emptyHint": "كل ما تكتبه يبقى على هذا الحاسوب.",
-    "createFirst": "أنشئ مشروعك الأول",
-    "loadFailed": "تعذّر تحميل مشاريعك.",
-    "updated": "آخر تحديث: {{date}}",
-    "rename": "إعادة تسمية {{title}}",
-    "renameLabel": "العنوان الجديد لـ {{title}}",
-    "delete": "حذف {{title}}"
+    "createFirst": "أنشئ روايتك الأولى",
+    "loadFailed": "تعذّر تحميل مكتبتك.",
+    "delete": "حذف {{title}}",
+    "novels": "رواياتك",
+    "edit": "تعديل {{title}}",
+    "editing": "تعديل بيانات {{title}}",
+    "morning": "صباح الخير",
+    "afternoon": "نهارك سعيد",
+    "evening": "مساء الخير",
+    "morningName": "صباح الخير يا {{name}}",
+    "afternoonName": "نهارك سعيد يا {{name}}",
+    "eveningName": "مساء الخير يا {{name}}",
+    "wordsToday": "كلمات اليوم: {{number}}",
+    "ofGoal": "{{number}} من {{goal}} كلمة اليوم",
+    "goal": "هدف كلمات اليوم",
+    "streak": "الأيام المتتالية: {{streak}}، الأفضل {{best}}",
+    "words": "الكلمات: {{number}}",
+    "wordsOfTarget": "{{number}} من {{target}} كلمة",
+    "progress": "تقدّم {{title}}",
+    "notStarted": "لم تبدأ بعد",
+    "editedToday": "عُدّلت اليوم",
+    "editedYesterday": "عُدّلت أمس",
+    "edited": "آخر تعديل: {{date}}",
+    "due": "المسودة مطلوبة في {{date}}: {{pace}} كلمة يوميًا",
+    "overdue": "كان موعد المسودة {{date}}",
+    "reached": "بلغت الهدف",
+    "resume": "تابع الكتابة",
+    "continue": "تابع: {{number}}. {{title}}",
+    "first": "اكتب الفصل الأول",
+    "titleLabel": "العنوان",
+    "genre": "النوع",
+    "period": "الحقبة الزمنية",
+    "target": "عدد الكلمات المستهدف",
+    "deadline": "الموعد النهائي",
+    "summary": "الملخص",
+    "chooseCover": "صورة الغلاف",
+    "removeCover": "إزالة الصورة",
+    "coverProblem": "اختر صورة PNG أو JPEG لا تتجاوز 10 ميغابايت.",
+    "targetProblem": "أدخل عدد كلمات صحيحًا أو اترك الحقل فارغًا.",
+    "coverRemoved": "ستُزال الصورة عند الحفظ."
   },
   "newProject": {
     "heading": "ماذا تريد أن تنشئ؟",
@@ -40,9 +74,9 @@
     "tooLong": "يجب ألا يتجاوز العنوان 200 حرف."
   },
   "deleteProject": {
-    "heading": "حذف هذا المشروع؟",
-    "warning": "سيُحذف المشروع وكل محتوياته نهائيًا من مكتبتك.",
-    "confirm": "حذف المشروع"
+    "heading": "حذف هذه الرواية؟",
+    "warning": "ستُحذف الرواية وكل محتوياتها نهائيًا من مكتبتك.",
+    "confirm": "حذف الرواية"
   },
   "workspace": {
     "title": "مساحة العمل",
@@ -91,7 +125,8 @@
     "applyConfirm": "تطبيق القالب",
     "deleteHeading": "هل تريد حذف هذا القالب؟",
     "deleteWarning": "سيُزال التخطيط المحفوظ. لن تتغير مشاريعك.",
-    "deleteConfirm": "حذف القالب"
+    "deleteConfirm": "حذف القالب",
+    "saved": "تم حفظ القالب."
   },
   "settings": {
     "title": "الإعدادات",
@@ -112,7 +147,11 @@
     "listFailed": "تعذّر عرض نسخك الاحتياطية.",
     "backupType": "النوع",
     "backupDate": "التاريخ",
-    "backupSize": "الحجم"
+    "backupSize": "الحجم",
+    "name": "اسمك",
+    "dailyGoal": "هدف الكلمات اليومي",
+    "goalProblem": "أدخل عددًا صحيحًا لا يتجاوز 100,000 أو اترك الحقل فارغًا.",
+    "writerLoadFailed": "تعذّر تحميل بياناتك."
   },
   "backupKind": {
     "daily": "يومية",
@@ -128,47 +167,17 @@
     "manuscript": {
       "title": "المخطوطة"
     },
-    "notes": {
-      "title": "الملاحظات"
+    "bible": {
+      "title": "مرجع القصة"
     },
-    "search": {
-      "title": "البحث"
+    "plot": {
+      "title": "السيناريو"
     },
-    "assets": {
-      "title": "المرفقات"
+    "ideas": {
+      "title": "الأفكار"
     },
-    "version-history": {
-      "title": "سجل الإصدارات"
-    },
-    "export": {
-      "title": "التصدير"
-    },
-    "tasks": {
-      "title": "المهام"
-    },
-    "statistics": {
-      "title": "الإحصاءات"
-    },
-    "dashboard": {
-      "title": "لوحة المتابعة"
-    },
-    "characters": {
-      "title": "الشخصيات"
-    },
-    "locations": {
-      "title": "الأماكن"
-    },
-    "timeline": {
-      "title": "الخط الزمني"
-    },
-    "relationships": {
-      "title": "العلاقات"
-    },
-    "scenes": {
-      "title": "المشاهد"
-    },
-    "glossary": {
-      "title": "المسرد"
+    "goals": {
+      "title": "أهداف الكتابة"
     }
   },
   "blueprint": {
@@ -208,5 +217,291 @@
     "builtin-blank": {
       "name": "فارغ"
     }
+  },
+  "manuscript": {
+    "outline": "مخطط المخطوطة",
+    "empty": "لا فصول بعد.",
+    "loadFailed": "تعذّر تحميل المخطوطة.",
+    "newChapter": "فصل جديد",
+    "defaultTitle": {
+      "chapter": "الفصل {{number}}",
+      "scene": "المشهد {{number}}",
+      "event": "حدث {{number}}"
+    },
+    "types": {
+      "chapter": "فصل",
+      "scene": "مشهد",
+      "scenegroup": "عنوان فصل",
+      "event": "حدث"
+    },
+    "statuses": {
+      "draft": "مسودة",
+      "in_progress": "قيد الكتابة",
+      "revision": "مراجعة",
+      "final": "نهائي"
+    },
+    "select": "تفاصيل {{name}}",
+    "statusOf": "حالة {{name}}",
+    "words": "الكلمات: {{number}}",
+    "view": "العرض",
+    "list": "قائمة",
+    "cards": "لوحة البطاقات",
+    "details": "التفاصيل",
+    "closeDetails": "إغلاق التفاصيل",
+    "title": "العنوان",
+    "status": "الحالة",
+    "synopsis": "الملخص",
+    "purpose": "الغرض",
+    "emotionalGoal": "الهدف العاطفي",
+    "moveUp": "نقل لأعلى",
+    "moveDown": "نقل لأسفل",
+    "moved": "انتقل {{name}} إلى الموضع {{position}} من {{total}}.",
+    "delete": "حذف",
+    "deleteHeading": "حذف «{{title}}»؟",
+    "deleteWarning": "سيُحذف نصه وملاحظات تخطيطه نهائيًا.",
+    "deleteConfirm": "حذف نهائي",
+    "write": "الكتابة في {{name}}"
+  },
+  "saving": {
+    "unsaved": "بعض التغييرات لم تُحفظ بعد. يواصل TheWriter المحاولة.",
+    "retryNow": "حاول الآن"
+  },
+  "editor": {
+    "back": "العودة إلى المخطط",
+    "previous": "السابق",
+    "next": "التالي",
+    "text": "نص {{name}}",
+    "placeholder": "ابدأ الكتابة…",
+    "saved": "محفوظ",
+    "saving": "جارٍ الحفظ…",
+    "notSaved": "لم يُحفظ",
+    "loadFailed": "تعذّر تحميل هذا النص.",
+    "unreadable": "يستخدم هذا النص تنسيقًا لا يقرؤه هذا الإصدار. تُرك كما هو.",
+    "direction": "اتجاه الكتابة",
+    "leftToRight": "من اليسار إلى اليمين",
+    "rightToLeft": "من اليمين إلى اليسار",
+    "formatting": "التنسيق",
+    "format": {
+      "undo": "تراجع",
+      "redo": "إعادة",
+      "bold": "غامق",
+      "italic": "مائل",
+      "underline": "تسطير",
+      "strike": "يتوسطه خط",
+      "heading": "عنوان",
+      "bulletList": "قائمة نقطية",
+      "orderedList": "قائمة مرقمة",
+      "quote": "اقتباس",
+      "start": "محاذاة إلى البداية",
+      "center": "توسيط",
+      "end": "محاذاة إلى النهاية",
+      "justify": "ضبط"
+    },
+    "tooLarge": "هذا أكبر مما يتسع له فصل واحد، فلم تتم إضافته.",
+    "findAndReplace": "بحث واستبدال",
+    "findPanel": "البحث والاستبدال في هذا النص",
+    "find": "بحث",
+    "replaceWith": "استبدال بـ",
+    "matchCase": "مطابقة حالة الأحرف",
+    "previousMatch": "المطابقة السابقة",
+    "nextMatch": "المطابقة التالية",
+    "closeFind": "إغلاق البحث",
+    "replace": "استبدال",
+    "replaceAll": "استبدال الكل",
+    "typewriter": "وضع الآلة الكاتبة",
+    "focusMode": "وضع التركيز",
+    "leaveFocusMode": "الخروج من وضع التركيز"
+  },
+  "frame": {
+    "menu": "القائمة",
+    "menuTitle": "القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "breadcrumb": "موقعك",
+    "theme": "التبديل بين الفاتح والداكن",
+    "toastClose": "إغلاق الرسالة"
+  },
+  "scenes": {
+    "empty": "لا توجد بطاقات مشاهد بعد. خطط قصتك قبل كتابتها.",
+    "add": "إضافة مشهد",
+    "card": "مشهد {{number}}",
+    "point": "المشهد {{scene}}، النقطة {{number}}",
+    "headingOf": "عنوان المشهد {{number}}",
+    "headingHint": "عنوان المشهد",
+    "colourOf": "لون المشهد {{number}}",
+    "moveUp": "قدّم المشهد {{number}}",
+    "moveDown": "أخّر المشهد {{number}}",
+    "delete": "حذف المشهد {{number}}",
+    "deleteHeading": "حذف المشهد {{number}}؟",
+    "deleteWarning": "ستُحذف ملاحظاته نهائياً.",
+    "deleteConfirm": "حذف نهائي",
+    "drag": "اسحب المشهد {{number}}",
+    "list": "تسلسل المشاهد",
+    "search": "ابحث في بطاقات المشاهد",
+    "filter": "عرض الحالة",
+    "anyStatus": "كل الحالات",
+    "result": "{{place}}، المشهد {{number}}",
+    "noChapter": "بلا فصل",
+    "fields": {
+      "characters": "الشخصيات",
+      "place": "المكان",
+      "time": "الزمن",
+      "goal": "الهدف",
+      "conflict": "الصراع",
+      "outcome": "النتيجة"
+    },
+    "readinessOf": "حالة المشهد {{number}}",
+    "readiness": {
+      "idea": "فكرة",
+      "ready": "جاهز للكتابة",
+      "written": "مكتوب"
+    },
+    "moveTo": "انقل المشهد {{number}} إلى",
+    "moveToHint": "انقل إلى",
+    "select": "تحديد المشهد {{number}}",
+    "group": "اجمعها في فصل",
+    "groupHint": "اختر مشاهد حرة متتالية.",
+    "addLabel": "إضافة عنوان فصل",
+    "labelDefault": "الفصل {{number}}",
+    "labelTitle": "عنوان الفصل",
+    "removeLabel": "إزالة العنوان {{name}} مع إبقاء مشاهده",
+    "addTo": "أضف مشهداً إلى {{name}}",
+    "labelUp": "قدّم العنوان {{name}}",
+    "labelDown": "أخّر العنوان {{name}}",
+    "dragLabel": "اسحب العنوان {{name}}",
+    "labelEmpty": "اسحب المشاهد إلى هنا أو أضف مشهداً.",
+    "under": "مشاهد {{name}}",
+    "labelColour": "لون العنوان {{name}}",
+    "dropEnd": "أفلت هنا للنقل إلى النهاية"
+  },
+  "book": {
+    "title": "الكتاب كاملاً",
+    "open": "قراءة الكتاب كاملاً"
+  },
+  "free": {
+    "title": "كتابة حرة",
+    "open": "كتابة حرة",
+    "hint": "اكتب دون التزام بفصل. حوّل الصفحة إلى فصل عندما تصبح جاهزة.",
+    "makeChapter": "تحويلها إلى فصل",
+    "moved": "نُقل النص إلى {{name}}.",
+    "empty": "اكتب شيئًا أولاً.",
+    "failed": "لم يُنقل النص. ما زال في هذه الصفحة."
+  },
+  "plan": {
+    "views": "طرق عرض السيناريو",
+    "events": "الأحداث",
+    "scenes": "المشاهد",
+    "loadFailed": "تعذر تحميل السيناريو.",
+    "hint": "ماذا يحدث؟",
+    "colours": {
+      "none": "بلا لون",
+      "red": "أحمر",
+      "amber": "كهرماني",
+      "green": "أخضر",
+      "blue": "أزرق",
+      "violet": "بنفسجي"
+    },
+    "results": "البطاقات المطابقة",
+    "noResults": "لا توجد بطاقات مطابقة."
+  },
+  "events": {
+    "empty": "لا توجد بطاقات أحداث بعد. رتّب ما يحدث في قصتك.",
+    "add": "إضافة حدث",
+    "card": "حدث {{number}}",
+    "point": "الحدث {{event}}، النقطة {{number}}",
+    "headingOf": "عنوان الحدث {{number}}",
+    "headingHint": "عنوان الحدث",
+    "colourOf": "لون الحدث {{number}}",
+    "moveUp": "قدّم الحدث {{number}}",
+    "moveDown": "أخّر الحدث {{number}}",
+    "delete": "حذف الحدث {{number}}",
+    "deleteHeading": "حذف الحدث {{number}}؟",
+    "deleteWarning": "ستُحذف ملاحظاته نهائياً.",
+    "deleteConfirm": "حذف نهائي",
+    "drag": "اسحب الحدث {{number}}",
+    "list": "تسلسل الأحداث",
+    "board": "لوحة حرة",
+    "sequence": "تسلسل",
+    "mode": "طريقة عرض الأحداث",
+    "search": "ابحث في بطاقات الأحداث",
+    "result": "الحدث {{number}}",
+    "boardMove": "حرّك الحدث {{number}} على اللوحة بالسحب أو بمفاتيح الأسهم"
+  },
+  "palette": {
+    "title": "لوحة الأوامر",
+    "input": "ابحث أو نفّذ أمرًا",
+    "results": "النتائج",
+    "none": "لا شيء يطابق.",
+    "loadFailed": "تعذّر تحميل كل المشاريع والفصول. ما زالت الأوامر تعمل.",
+    "failed": "لم تنجح العملية.",
+    "newChapter": "فصل جديد",
+    "newScene": "إضافة بطاقة مشهد",
+    "newEvent": "إضافة بطاقة حدث",
+    "goLibrary": "الذهاب إلى المكتبة",
+    "goSettings": "فتح الإعدادات",
+    "language": "تغيير اللغة",
+    "kind": {
+      "page": "صفحة",
+      "action": "أمر",
+      "chapter": "فصل",
+      "scene": "مشهد",
+      "event": "حدث",
+      "project": "رواية"
+    },
+    "hint": "ابحث أو انتقل إلى أي شيء"
+  },
+  "shortcuts": {
+    "title": "اختصارات لوحة المفاتيح",
+    "close": "إغلاق",
+    "sections": {
+      "everywhere": "في أي مكان",
+      "writing": "أثناء الكتابة",
+      "cards": "بطاقات السيناريو"
+    },
+    "rows": {
+      "palette": "لوحة الأوامر",
+      "help": "هذه القائمة",
+      "library": "المكتبة",
+      "pages": "صفحات الرواية المفتوحة بترتيب القائمة",
+      "new": "فصل جديد، أو رواية جديدة في المكتبة",
+      "settings": "الإعدادات",
+      "save": "حفظ الآن",
+      "find": "البحث والاستبدال",
+      "bold": "عريض",
+      "italic": "مائل",
+      "underline": "تسطير",
+      "undo": "تراجع",
+      "redo": "إعادة",
+      "leave": "إغلاق البحث، أو الخروج من وضع التركيز",
+      "boardMove": "تحريك حدث على اللوحة الحرة ومقبضه محدد",
+      "cancelDrag": "إلغاء السحب",
+      "capture": "التقاط فكرة"
+    }
+  },
+  "capture": {
+    "title": "التقط فكرة",
+    "editTitle": "تعديل الفكرة",
+    "button": "فكرة",
+    "text": "الفكرة",
+    "placeholder": "التقط فكرة قبل أن تفلت",
+    "where": "الصندوق",
+    "general": "الصندوق العام",
+    "save": "احفظ الفكرة",
+    "discard": "تجاهل",
+    "hint": "إغلاق النافذة يحفظ الفكرة. Shift+Enter لسطر جديد.",
+    "saved": "حُفظت في صندوق الأفكار",
+    "retrying": "لم تُحفظ الفكرة بعد. سيواصل TheWriter المحاولة.",
+    "discarding": "لم تُحذف الفكرة بعد. سيواصل TheWriter المحاولة."
+  },
+  "inbox": {
+    "title": "صندوق الأفكار",
+    "empty": "لا توجد أفكار بعد",
+    "novelEmpty": "لا توجد أفكار لهذه الرواية بعد",
+    "general": "عام",
+    "new": "فكرة جديدة",
+    "delete": "حذف الفكرة: {{text}}",
+    "deleteHeading": "حذف هذه الفكرة؟",
+    "deleteConfirm": "حذف الفكرة",
+    "hint": "اختصار Ctrl+Shift+I يلتقط فكرة من أي صفحة.",
+    "loadFailed": "تعذّر تحميل أفكارك."
   }
 }

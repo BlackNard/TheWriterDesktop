@@ -3,10 +3,22 @@ import type {
   BackupInfo,
   BackupResult,
   BlueprintId,
+  ItemLink,
   LayoutTemplate,
+  Idea,
+  LibraryOverview,
+  ManuscriptDocument,
+  ManuscriptItem,
+  ManuscriptPatch,
   ModuleId,
+  NewManuscriptItem,
+  Novel,
+  NovelPatch,
   Project,
-  WorkspaceLayout
+  SavedBody,
+  DocNode,
+  WorkspaceLayout,
+  Writer
 } from './types'
 
 export type IpcErrorCode = 'validation' | 'not_found' | 'internal'
@@ -38,6 +50,13 @@ export const CHANNELS = {
   projectsCreate: 'projects:create',
   projectsRename: 'projects:rename',
   projectsDelete: 'projects:delete',
+  libraryOverview: 'library:overview',
+  libraryUpdate: 'library:update',
+  librarySetCover: 'library:setCover',
+  librarySetWriter: 'library:setWriter',
+  libraryWriter: 'library:writer',
+  ideasList: 'ideas:list',
+  ideasKeep: 'ideas:keep',
   workspaceGet: 'workspace:get',
   workspaceSave: 'workspace:save',
   workspaceEnableModule: 'workspace:enableModule',
@@ -50,7 +69,23 @@ export const CHANNELS = {
   backupsRunNow: 'backups:runNow',
   backupsList: 'backups:list',
   backupsOpenFolder: 'backups:openFolder',
-  startupWarnings: 'startup:warnings'
+  startupWarnings: 'startup:warnings',
+  manuscriptList: 'manuscript:list',
+  manuscriptGet: 'manuscript:get',
+  manuscriptCreate: 'manuscript:create',
+  manuscriptUpdate: 'manuscript:update',
+  manuscriptMove: 'manuscript:move',
+  manuscriptDelete: 'manuscript:delete',
+  manuscriptSaveBody: 'manuscript:saveBody',
+  manuscriptFreePage: 'manuscript:freePage',
+  manuscriptMakeChapter: 'manuscript:makeChapter',
+  manuscriptGroupScenes: 'manuscript:groupScenes',
+  manuscriptUngroup: 'manuscript:ungroup',
+  connectionsTags: 'connections:tags',
+  connectionsSetTags: 'connections:setTags',
+  connectionsLinks: 'connections:links',
+  connectionsLink: 'connections:link',
+  connectionsUnlink: 'connections:unlink'
 } as const
 
 export type Channel = (typeof CHANNELS)[keyof typeof CHANNELS]
@@ -70,6 +105,17 @@ export interface WriterApi {
     create(input: { title: string; blueprintId: BlueprintId }): Promise<Project>
     rename(id: string, title: string): Promise<Project>
     delete(id: string): Promise<void>
+  }
+  ideas: {
+    list(): Promise<Idea[]>
+    keep(id: string, projectId: string | null, text: string): Promise<Idea | null>
+  }
+  library: {
+    overview(): Promise<LibraryOverview>
+    update(id: string, patch: NovelPatch): Promise<Novel>
+    setCover(id: string, bytes: Uint8Array | null): Promise<Novel>
+    setWriter(patch: Partial<Writer>): Promise<Writer>
+    writer(): Promise<Writer>
   }
   workspace: {
     get(projectId: string): Promise<WorkspaceLayout>
@@ -91,6 +137,33 @@ export interface WriterApi {
   }
   startup: {
     warnings(): Promise<string[]>
+  }
+  manuscript: {
+    list(projectId: string): Promise<ManuscriptItem[]>
+    get(id: string): Promise<ManuscriptDocument>
+    create(
+      projectId: string,
+      input: NewManuscriptItem
+    ): Promise<{ id: string; items: ManuscriptItem[] }>
+    update(id: string, patch: ManuscriptPatch): Promise<ManuscriptItem>
+    move(id: string, parentId: string | null, index: number): Promise<ManuscriptItem[]>
+    delete(id: string): Promise<ManuscriptItem[]>
+    saveBody(id: string, body: DocNode): Promise<SavedBody>
+    freePage(projectId: string): Promise<ManuscriptDocument>
+    makeChapter(projectId: string, title: string): Promise<{ id: string; items: ManuscriptItem[] }>
+    groupScenes(
+      projectId: string,
+      sceneIds: string[],
+      title: string
+    ): Promise<{ id: string; items: ManuscriptItem[] }>
+    ungroup(id: string): Promise<ManuscriptItem[]>
+  }
+  connections: {
+    tags(itemId: string): Promise<string[]>
+    setTags(itemId: string, tags: string[]): Promise<string[]>
+    links(itemId: string): Promise<ItemLink[]>
+    link(sourceId: string, targetId: string, label: string): Promise<ItemLink[]>
+    unlink(sourceId: string, targetId: string, label: string): Promise<ItemLink[]>
   }
 }
 
@@ -114,7 +187,8 @@ function unwrapping<A extends unknown[], R>(
 }
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
-  const { projects, workspace, settings, backups, startup } = bridge
+  const { projects, ideas, library, workspace, settings, backups, startup, manuscript, connections } =
+    bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -122,6 +196,17 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       create: unwrapping(projects.create),
       rename: unwrapping(projects.rename),
       delete: unwrapping(projects.delete)
+    },
+    ideas: {
+      list: unwrapping(ideas.list),
+      keep: unwrapping(ideas.keep)
+    },
+    library: {
+      overview: unwrapping(library.overview),
+      update: unwrapping(library.update),
+      setCover: unwrapping(library.setCover),
+      setWriter: unwrapping(library.setWriter),
+      writer: unwrapping(library.writer)
     },
     workspace: {
       get: unwrapping(workspace.get),
@@ -143,6 +228,26 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
     },
     startup: {
       warnings: unwrapping(startup.warnings)
+    },
+    manuscript: {
+      list: unwrapping(manuscript.list),
+      get: unwrapping(manuscript.get),
+      create: unwrapping(manuscript.create),
+      update: unwrapping(manuscript.update),
+      move: unwrapping(manuscript.move),
+      delete: unwrapping(manuscript.delete),
+      saveBody: unwrapping(manuscript.saveBody),
+      freePage: unwrapping(manuscript.freePage),
+      makeChapter: unwrapping(manuscript.makeChapter),
+      groupScenes: unwrapping(manuscript.groupScenes),
+      ungroup: unwrapping(manuscript.ungroup)
+    },
+    connections: {
+      tags: unwrapping(connections.tags),
+      setTags: unwrapping(connections.setTags),
+      links: unwrapping(connections.links),
+      link: unwrapping(connections.link),
+      unlink: unwrapping(connections.unlink)
     }
   }
 }

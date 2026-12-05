@@ -39,12 +39,12 @@ function clock(...times: string[]): () => Date {
 }
 
 describe('ProjectService create', () => {
-  it('stores the five entity types and the 15 module layout of a novel', () => {
+  it('stores the five entity types and the four section layout of a novel', () => {
     const project = new ProjectService(db).create({ title: 'Novel', blueprintId: 'novel' })
 
     expect(entityTypeKeys(project.id)).toEqual(['character', 'world', 'location', 'event', 'term'])
     expect(storedLayout(project.id)).toEqual(getBlueprint('novel').layout)
-    expect(getBlueprint('novel').layout.modules).toHaveLength(15)
+    expect(getBlueprint('novel').layout.modules).toHaveLength(4)
   })
 
   it('stores each entity type definition', () => {
@@ -64,12 +64,12 @@ describe('ProjectService create', () => {
     })
   })
 
-  it('stores no entity types and 4 modules for a blank project', () => {
+  it('stores no entity types and 2 modules for a blank project', () => {
     const project = new ProjectService(db).create({ title: 'Blank', blueprintId: 'blank' })
 
     expect(entityTypeKeys(project.id)).toEqual([])
     expect(storedLayout(project.id)).toEqual(getBlueprint('blank').layout)
-    expect(getBlueprint('blank').layout.modules).toHaveLength(4)
+    expect(getBlueprint('blank').layout.modules).toHaveLength(2)
   })
 
   it('trims the title and round-trips Arabic text and emoji', () => {

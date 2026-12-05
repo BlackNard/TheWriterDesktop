@@ -1,10 +1,13 @@
 import type { Language, ThemeSetting } from '@shared/types'
 import { useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Frame } from '../components/Frame'
+import { Icon } from '../components/Icon'
 import { Link } from 'react-router'
 import { useRefocus } from '../components/useRefocus'
 import { useSingleFlight } from '../components/useSingleFlight'
 import { BackupSettings } from '../settings/BackupSettings'
+import { WriterSettings } from '../settings/WriterSettings'
 import { useSettingsStore } from '../state/settingsStore'
 
 const LANGUAGES: { value: Language; label: string }[] = [
@@ -64,11 +67,26 @@ export function SettingsScreen() {
   const update = useSettingsStore((state) => state.update)
 
   return (
-    <main className="screen">
+    <Frame
+      crumbs={[{ label: t('library.title'), to: '/' }, { label: t('settings.title') }]}
+      menu={(close) => (
+        <nav aria-label={t('frame.menu')}>
+          <ul className="nav-list">
+            <li>
+              <Link className="nav-link" to="/" onClick={close}>
+                <Icon name="book-open" size={18} />
+                {t('library.title')}
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
+    >
+    <div className="screen">
       <header className="screen-header">
         <h1>{t('settings.title')}</h1>
-        <Link to="/">{t('nav.backToLibrary')}</Link>
       </header>
+      <WriterSettings />
       <SettingSelect
         label={t('settings.language')}
         value={settings?.language}
@@ -82,6 +100,7 @@ export function SettingsScreen() {
         onSelect={(value) => update({ theme: value as ThemeSetting })}
       />
       <BackupSettings />
-    </main>
+    </div>
+    </Frame>
   )
 }

@@ -1,6 +1,6 @@
 import { ENTITY_TYPES } from './entityTypes'
 import { deepFreeze } from './freeze'
-import { MODULES } from './modules'
+import { DEFAULT_MODULE_IDS } from './modules'
 import type { Blueprint, BlueprintId } from './types'
 import { ValidationError } from './validation'
 import { createLayout } from './workspace'
@@ -26,9 +26,9 @@ export const BLUEPRINTS: Blueprint[] = deepFreeze([
     'novel',
     'book-marked',
     ENTITY_TYPES.map((type) => type.key),
-    createLayout(MODULES.map((module) => module.id))
+    createLayout(DEFAULT_MODULE_IDS)
   ),
-  blueprint('blank', 'file', [], createLayout(['manuscript', 'notes', 'search', 'dashboard']))
+  blueprint('blank', 'file', [], createLayout(['manuscript', 'ideas']))
 ])
 
 export function getBlueprint(id: BlueprintId): Blueprint {

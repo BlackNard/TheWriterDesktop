@@ -1,29 +1,35 @@
-import type { Project } from '@shared/types'
+import type { Novel } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorBanner } from '../components/ErrorBanner'
+import { Frame } from '../components/Frame'
 import { Icon } from '../components/Icon'
 import { NewProjectDialog } from '../components/NewProjectDialog'
-import { ProjectCard } from '../components/ProjectCard'
 import { StartupWarnings } from '../components/StartupWarnings'
 import { errorKey } from '../errors'
-import { useProjectsStore } from '../state/projectsStore'
+import { useLibraryStore } from '../state/libraryStore'
+import { Dashboard } from './library/Dashboard'
+import { CaptureLine, Inbox, useCaptureLine } from './library/Inbox'
+import { NovelCard } from './library/NovelCard'
+import { Resume } from './library/Resume'
 
 export function LibraryScreen() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const projects = useProjectsStore((state) => state.projects)
-  const loaded = useProjectsStore((state) => state.loaded)
-  const load = useProjectsStore((state) => state.load)
-  const remove = useProjectsStore((state) => state.remove)
+  const overview = useLibraryStore((state) => state.overview)
+  const load = useLibraryStore((state) => state.load)
+  const remove = useLibraryStore((state) => state.remove)
   const [loadFailure, setLoadFailure] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
-  const [doomed, setDoomed] = useState<Project | null>(null)
+  const [doomed, setDoomed] = useState<Novel | null>(null)
   const [refocus, setRefocus] = useState(false)
   const createButton = useRef<HTMLButtonElement>(null)
-  const empty = loaded && projects.length === 0
+  const line = useCaptureLine()
+  const loaded = overview !== null
+  const novels = overview?.novels ?? []
+  const empty = loaded && novels.length === 0
 
   const reload = useCallback(async () => {
     try {
@@ -51,15 +57,39 @@ export function LibraryScreen() {
   }
 
   return (
-    <main className="screen">
-      <header className="screen-header">
-        <h1>{t('library.title')}</h1>
-        <div className="toolbar">
-          <Link to="/settings" className="settings-link">
-            <Icon name="settings" size={16} />
-            {t('settings.title')}
-          </Link>
-          {loaded && !empty && (
+    <Frame
+      crumbs={[]}
+      menu={(close) => (
+        <nav aria-label={t('frame.menu')}>
+          <ul className="nav-list">
+            <li>
+              <Link className="nav-link" to="/settings" onClick={close}>
+                <Icon name="settings" size={18} />
+                {t('settings.title')}
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
+    >
+    <div className="screen library">
+      <h1 className="visually-hidden">{t('library.title')}</h1>
+      <div className="desk-main">
+        {overview && <Dashboard overview={overview} />}
+        <StartupWarnings />
+        {loadFailure && (
+          <ErrorBanner
+            titleKey="library.loadFailed"
+            reasonKey={loadFailure}
+            onRetry={() => void reload()}
+          />
+        )}
+        {!loaded && !loadFailure && <p role="status">{t('common.loading')}</p>}
+        <Resume novels={novels} />
+        {empty && (
+          <section className="empty">
+            <h2>{t('library.emptyTitle')}</h2>
+            <p className="muted">{t('library.emptyHint')}</p>
             <button
               type="button"
               className="primary"
@@ -67,46 +97,44 @@ export function LibraryScreen() {
               onClick={() => setCreating(true)}
             >
               <Icon name="plus" size={16} />
-              {t('library.newProject')}
+              {t('library.createFirst')}
             </button>
-          )}
+          </section>
+        )}
+        {overview && !empty && (
+          <section className="novels">
+            <header className="screen-header">
+              <h2>{t('library.novels')}</h2>
+              <span className="muted">{novels.length}</span>
+              <button
+                type="button"
+                className="primary"
+                ref={createButton}
+                onClick={() => setCreating(true)}
+              >
+                <Icon name="plus" size={16} />
+                {t('library.newProject')}
+              </button>
+            </header>
+            <ul className="cards">
+              {novels.map((novel) => (
+                <NovelCard
+                  key={novel.id}
+                  novel={novel}
+                  today={overview.today}
+                  onOpen={() => void navigate(`/project/${novel.id}`)}
+                  onDelete={() => setDoomed(novel)}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+      {overview && (
+        <div className="desk-side">
+          <CaptureLine line={line} />
+          <Inbox novels={novels} typing={line.draft.id} />
         </div>
-      </header>
-      <StartupWarnings />
-      {loadFailure && (
-        <ErrorBanner
-          titleKey="library.loadFailed"
-          reasonKey={loadFailure}
-          onRetry={() => void reload()}
-        />
-      )}
-      {!loaded && !loadFailure && <p role="status">{t('common.loading')}</p>}
-      {empty && (
-        <section className="empty">
-          <h2>{t('library.emptyTitle')}</h2>
-          <p className="muted">{t('library.emptyHint')}</p>
-          <button
-            type="button"
-            className="primary"
-            ref={createButton}
-            onClick={() => setCreating(true)}
-          >
-            <Icon name="plus" size={16} />
-            {t('library.createFirst')}
-          </button>
-        </section>
-      )}
-      {projects.length > 0 && (
-        <ul className="cards">
-          {projects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              onOpen={() => void navigate(`/project/${project.id}`)}
-              onDelete={() => setDoomed(project)}
-            />
-          ))}
-        </ul>
       )}
       {creating && (
         <NewProjectDialog
@@ -129,6 +157,7 @@ export function LibraryScreen() {
           <p>{t('deleteProject.warning')}</p>
         </ConfirmDialog>
       )}
-    </main>
+    </div>
+    </Frame>
   )
 }

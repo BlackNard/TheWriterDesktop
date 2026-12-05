@@ -4,6 +4,10 @@ import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
 import { SettingsRepo } from '../repos/settingsRepo'
+import { ConnectionsService } from '../services/connectionsService'
+import { IdeasService } from '../services/ideasService'
+import { LibraryService } from '../services/libraryService'
+import { ManuscriptService } from '../services/manuscriptService'
 import { ProjectService } from '../services/projectService'
 import { WorkspaceService } from '../services/workspaceService'
 import { buildHandlers } from './handlers'
@@ -21,6 +25,10 @@ let dispose: () => void
 let projects: ProjectService
 let workspace: WorkspaceService
 let settings: SettingsRepo
+let manuscript: ManuscriptService
+let connections: ConnectionsService
+let library: LibraryService
+let ideas: IdeasService
 let backups: {
   runNow: ReturnType<typeof vi.fn<() => Promise<BackupResult>>>
   list: ReturnType<typeof vi.fn<() => BackupInfo[]>>
@@ -35,6 +43,10 @@ beforeEach(async () => {
   projects = new ProjectService(database.db)
   workspace = new WorkspaceService(database.db)
   settings = new SettingsRepo(database.db)
+  manuscript = new ManuscriptService(database.db)
+  connections = new ConnectionsService(database.db)
+  library = new LibraryService(database.db)
+  ideas = new IdeasService(database.db)
   backups = {
     runNow: vi.fn(async () => backupResult),
     list: vi.fn(() => [backupInfo]),
@@ -43,8 +55,12 @@ beforeEach(async () => {
   onInternalError = vi.fn()
   handlers = buildHandlers({
     projects,
+    library,
+    ideas,
     workspace,
     settings,
+    manuscript,
+    connections,
     backups,
     warnings: () => ['Backup failed'],
     onInternalError
@@ -223,7 +239,17 @@ describe('buildHandlers', () => {
   })
 
   it('works without a logger', async () => {
-    const quiet = buildHandlers({ projects, workspace, settings, backups, warnings: () => [] })
+    const quiet = buildHandlers({
+      projects,
+      workspace,
+      settings,
+      manuscript,
+      connections,
+      library,
+      ideas,
+      backups,
+      warnings: () => []
+    })
     backups.openFolder.mockRejectedValueOnce(new Error('boom'))
     await expect(quiet[CHANNELS.backupsOpenFolder]()).resolves.toMatchObject({ ok: false })
   })
@@ -247,8 +273,8 @@ describe('buildHandlers', () => {
     const initial = await valueOf<WorkspaceLayout>(CHANNELS.workspaceGet, id)
     expect(initial).toEqual(workspace.get(id))
 
-    const enabled = await valueOf<WorkspaceLayout>(CHANNELS.workspaceEnableModule, id, 'timeline')
-    expect(enabled.modules.map((entry) => entry.moduleId)).toContain('timeline')
+    const enabled = await valueOf<WorkspaceLayout>(CHANNELS.workspaceEnableModule, id, 'plot')
+    expect(enabled.modules.map((entry) => entry.moduleId)).toContain('plot')
 
     const template = await valueOf<LayoutTemplate>(CHANNELS.workspaceSaveTemplate, id, 'Mine')
     expect(template).toMatchObject({ name: 'Mine', layout: enabled })
@@ -283,6 +309,54 @@ describe('buildHandlers', () => {
     await expect(valueOf(CHANNELS.backupsOpenFolder)).resolves.toBeUndefined()
     expect(backups.openFolder).toHaveBeenCalledTimes(1)
     await expect(valueOf(CHANNELS.startupWarnings)).resolves.toEqual(['Backup failed'])
+  })
+})
+
+describe('manuscript and connection handlers', () => {
+  it('writes, reads, moves, links, tags and deletes through the services', async () => {
+    const { id: project } = await newProject()
+    const add = (title: string) =>
+      valueOf<{ id: string }>(CHANNELS.manuscriptCreate, project, {
+        typeKey: 'chapter',
+        parentId: null,
+        title
+      })
+    const first = (await add('First')).id
+    const second = (await add('Second')).id
+    const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Two words' }] }] }
+
+    await expect(valueOf(CHANNELS.manuscriptSaveBody, first, body)).resolves.toMatchObject({ wordCount: 2 })
+    await expect(valueOf(CHANNELS.manuscriptGet, first)).resolves.toMatchObject({ body })
+    await expect(valueOf(CHANNELS.manuscriptUpdate, first, { status: 'final' })).resolves.toMatchObject({ status: 'final' })
+    await expect(valueOf(CHANNELS.manuscriptMove, second, null, 0)).resolves.toMatchObject([{ id: second }, { id: first }])
+    await expect(valueOf(CHANNELS.connectionsSetTags, first, ['storm'])).resolves.toEqual(['storm'])
+    await expect(valueOf(CHANNELS.connectionsTags, first)).resolves.toEqual(['storm'])
+    await expect(valueOf(CHANNELS.connectionsLink, first, second, 'Mentor')).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.connectionsLinks, second)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.connectionsUnlink, first, second, 'Mentor')).resolves.toEqual([])
+    await expect(valueOf(CHANNELS.manuscriptDelete, first)).resolves.toMatchObject([{ id: second }])
+    await expect(valueOf(CHANNELS.manuscriptList, project)).resolves.toMatchObject([{ id: second }])
+  })
+
+  it.each<[Channel, unknown[]]>([
+    [CHANNELS.manuscriptList, [7]],
+    [CHANNELS.manuscriptGet, [undefined]],
+    [CHANNELS.manuscriptCreate, [null, {}]],
+    [CHANNELS.manuscriptUpdate, [['x'], {}]],
+    [CHANNELS.manuscriptMove, [{}, null, 0]],
+    [CHANNELS.manuscriptDelete, [true]],
+    [CHANNELS.manuscriptSaveBody, [null, { type: 'doc' }]],
+    [CHANNELS.manuscriptFreePage, [7]],
+    [CHANNELS.manuscriptMakeChapter, [null, 'T']],
+    [CHANNELS.manuscriptGroupScenes, [null, [], 'T']],
+    [CHANNELS.manuscriptUngroup, [7]],
+    [CHANNELS.connectionsTags, [1]],
+    [CHANNELS.connectionsSetTags, [null, []]],
+    [CHANNELS.connectionsLinks, [undefined]],
+    [CHANNELS.connectionsLink, ['a', 2, '']],
+    [CHANNELS.connectionsUnlink, [3, 'b', '']]
+  ])('rejects an id that is not text on %s as a validation error', async (channel, args) => {
+    await expect(codeOf(channel, ...args)).resolves.toBe('validation')
   })
 })
 

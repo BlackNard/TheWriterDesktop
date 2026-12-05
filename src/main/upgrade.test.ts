@@ -10,8 +10,32 @@ import { MIGRATIONS } from './db/migrations'
 
 const FIXTURE = readFileSync(join(__dirname, 'db/fixtures/schema-1.sql'), 'utf8')
 const PROJECT = '11111111-1111-4111-8111-111111111111'
+const SCHEMA_2 = readFileSync(join(__dirname, 'db/fixtures/schema-2.sql'), 'utf8')
+const SCHEMA_3 = readFileSync(join(__dirname, 'db/fixtures/schema-3.sql'), 'utf8')
+const SCHEMA_4 = readFileSync(join(__dirname, 'db/fixtures/schema-4.sql'), 'utf8')
+const SCHEMA_5 = readFileSync(join(__dirname, 'db/fixtures/schema-5.sql'), 'utf8')
 const NEXT = MIGRATIONS.length + 1
 const CHILD_TABLES = ['entity_types', 'workspaces']
+
+function shape(all: (sql: string) => unknown[]) {
+  const tables = all("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name") as { name: string }[]
+  return {
+    tables: tables.map(({ name }) => [
+      name,
+      all(`PRAGMA table_info(${name})`),
+      all(`PRAGMA foreign_key_list(${name})`)
+    ]),
+    others: (
+      all('SELECT type, name, sql FROM sqlite_schema ORDER BY name') as {
+        type: string
+        name: string
+        sql: string | null
+      }[]
+    )
+      .filter((entry) => entry.name !== 'schema_migrations')
+      .map((entry) => [entry.type, entry.name, entry.sql?.replace(/[\s"]+/g, ' ') ?? null])
+  }
+}
 
 const rebuildProjects: Migration = {
   version: NEXT,
@@ -22,7 +46,9 @@ const rebuildProjects: Migration = {
         id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, blueprint_id TEXT NOT NULL,
         summary TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT 'en',
         settings TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-        extra TEXT
+        genre TEXT NOT NULL DEFAULT '', period TEXT NOT NULL DEFAULT '',
+        target_words INTEGER NOT NULL DEFAULT 0, deadline TEXT NOT NULL DEFAULT '',
+        last_chapter_id TEXT, extra TEXT
       );
       INSERT INTO projects_new SELECT *, NULL FROM projects;
       DROP TABLE projects;
@@ -80,9 +106,9 @@ function count(db: Db, table: string): number {
   return db.get<{ n: number }>(`SELECT count(*) AS n FROM ${table}`)!.n
 }
 
-function expectOriginalData(db: Db): void {
+function expectOriginalData(db: Db, entityTypes = 1): void {
   for (const table of ['projects', ...CHILD_TABLES, 'layout_templates', 'settings']) {
-    expect(count(db, table)).toBe(1)
+    expect(count(db, table)).toBe(table === 'entity_types' ? entityTypes : 1)
   }
   expect(db.get('SELECT title FROM projects')).toEqual({ title: 'رواية 😀' })
 }
@@ -97,10 +123,16 @@ describe('upgrading a schema 1 library', () => {
     expect(services.settings.get().language).toBe('ar')
   })
 
+  it('accepts writing for an existing project afterwards', async () => {
+    const { db, services } = await upgraded()
+    const { id } = services.manuscript.create(PROJECT, { typeKey: 'chapter', parentId: null, title: 'الفصل' })
+    expect(services.manuscript.get(id)).toMatchObject({ title: 'الفصل', direction: 'rtl' })
+    services.projects.delete(PROJECT)
+    expect(count(db, 'items')).toBe(0)
+    expect(count(db, 'items_fts')).toBe(0)
+  })
+
   it('matches the schema that migration 1 creates', async () => {
-    const shape = (all: (sql: string) => unknown[]) =>
-      (all("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name") as { name: string }[])
-        .map(({ name }) => [name, all(`PRAGMA table_info(${name})`), all(`PRAGMA foreign_key_list(${name})`)])
     const frozen = new DatabaseSync(':memory:')
     frozen.exec(FIXTURE)
     const fresh = openDatabase(join(folder, 'fresh.db'))
@@ -160,7 +192,7 @@ describe('upgrading a schema 1 library', () => {
     expect(result).toMatchObject({ ok: false, kind: 'migration-failed', detail: 'boom' })
     const { db } = await upgraded()
     expect(currentVersion(db)).toBe(MIGRATIONS.length)
-    expect(db.all('PRAGMA table_info(projects)')).toHaveLength(8)
+    expect(db.all('PRAGMA table_info(projects)')).toHaveLength(13)
     expectOriginalData(db)
   })
 
@@ -174,6 +206,171 @@ describe('upgrading a schema 1 library', () => {
     await upgraded([...MIGRATIONS, rebuildProjects])
     expect(premigrate()).toHaveLength(2)
     expect(premigrate()).toContain(original)
+  })
+})
+
+describe('the frozen schema 2 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_2)
+    db.close()
+  })
+
+  it('opens with its writing, links, tags and search index', async () => {
+    const { db, services } = await upgraded()
+    expectOriginalData(db, 2)
+    const items = services.manuscript.list(PROJECT)
+    expect(items.map((item) => [item.typeKey, item.title])).toEqual([
+      ['chapter', 'Arrival'],
+      ['scenegroup', 'Arrival'],
+      ['scene', 'المشهد']
+    ])
+    expect(items[2].parentId).toBe(items[1].id)
+    expect(services.manuscript.get(items[0].id)).toMatchObject({
+      synopsis: 'She arrives',
+      status: 'revision',
+      wordCount: 5,
+      body: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'The quiet harbour' }] },
+          { type: 'horizontalRule' },
+          { type: 'paragraph', content: [{ type: 'text', text: 'بَحْرٌ هادئ' }] }
+        ]
+      }
+    })
+    expect(services.manuscript.get(items[2].id)).toMatchObject({ wordCount: 0, body: null })
+    expect(count(db, 'item_links')).toBe(0)
+    expect(count(db, 'item_tags')).toBe(1)
+    for (const query of ['harbour', 'هادي']) {
+      expect(
+        db.get<{ n: number }>('SELECT count(*) AS n FROM items_fts WHERE items_fts MATCH ?', query)!.n
+      ).toBe(1)
+    }
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 and 2 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_2)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 2))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 3 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_3)
+    db.close()
+  })
+
+  it('moves its scene cards into labels and shows the scenario page', async () => {
+    const { db, services } = await upgraded()
+    const items = services.manuscript.list(PROJECT)
+    expect(items.map((item) => [item.typeKey, item.title, item.parentId === null])).toEqual([
+      ['chapter', 'Arrival', true],
+      ['chapter', 'Departure', true],
+      ['scenegroup', 'Arrival', true],
+      ['scene', 'Scene 1', false],
+      ['scene', 'Scene 2', false],
+      ['scene', 'Scene 3', true]
+    ])
+    expect(services.manuscript.get(items[0].id)).toMatchObject({ wordCount: 3 })
+    expect(items[3]).toMatchObject({ synopsis: 'A letter', place: 'Docks', colour: 'blue' })
+    expect(items[5]).toMatchObject({ synopsis: 'Loose idea', boardX: null })
+    expect(services.workspace.get(PROJECT).modules.map((entry) => entry.moduleId)).toEqual([
+      'manuscript',
+      'ideas',
+      'plot'
+    ])
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 3 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_3)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 3))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 4 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_4)
+    db.close()
+  })
+
+  it('opens as a library of novels with nothing lost', async () => {
+    const { db, services } = await upgraded()
+    const items = services.manuscript.list(PROJECT)
+    expect(items.map((item) => item.typeKey)).toEqual([
+      'chapter',
+      'chapter',
+      'scenegroup',
+      'scene',
+      'event'
+    ])
+    expect(services.manuscript.freePage(PROJECT).wordCount).toBe(2)
+    expect(services.library.overview()).toMatchObject({
+      wordsToday: 0,
+      streak: 0,
+      novels: [{ title: 'Story', words: 4, chapters: 2, continueAt: { number: 1 }, cover: null }]
+    })
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 4 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_4)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 4))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 5 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_5)
+    db.close()
+  })
+
+  it('gains an empty inbox with nothing lost', async () => {
+    const { db, services } = await upgraded()
+    expect(services.library.overview()).toMatchObject({
+      writer: { name: 'Sara' },
+      novels: [{ title: 'Story', genre: 'Fantasy', words: 4, continueAt: { number: 2 } }]
+    })
+    expect(services.ideas.list()).toEqual([])
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 5 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_5)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 5))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
   })
 })
 

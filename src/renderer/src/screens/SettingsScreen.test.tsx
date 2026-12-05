@@ -1,6 +1,6 @@
 import { WriterError } from '@shared/ipc'
 import type { BackupInfo, BackupResult } from '@shared/types'
-import { act, screen, waitFor, within, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -11,12 +11,16 @@ import { StartupWarnings } from '../components/StartupWarnings'
 import { applyLanguage, i18n } from '../i18n'
 import ar from '../i18n/ar.json'
 import en from '../i18n/en.json'
+import { resetSaves } from '../state/autosave'
+import { useLibraryStore } from '../state/libraryStore'
+import { flushPendingEdits } from '../state/flush'
 import { useProjectsStore } from '../state/projectsStore'
 import { useSettingsStore } from '../state/settingsStore'
 import { useStartupStore } from '../state/startupStore'
+import { useWriterStore } from '../state/writerStore'
 import { fakeApi } from '../testApi'
 import { applyTheme } from '../theme/theme'
-import { held } from '../workspace/testWorkspace'
+import { held, openMenu } from '../workspace/testWorkspace'
 import { LibraryScreen } from './LibraryScreen'
 import { SettingsScreen } from './SettingsScreen'
 
@@ -49,9 +53,11 @@ beforeEach(() => {
   useSettingsStore.setState({ settings: { language: 'en', theme: 'system' } })
   useStartupStore.setState({ count: null })
   useProjectsStore.setState({ projects: [], loaded: false })
+  useWriterStore.setState({ writer: null })
 })
 
 afterEach(() => {
+  resetSaves()
   applyLanguage('en')
   applyTheme('light')
 })
@@ -142,8 +148,117 @@ describe('SettingsScreen', () => {
         <Route path="/settings" element={<SettingsScreen />} />
       </Routes>
     )
-    await user.click(screen.getByRole('link', { name: en.nav.backToLibrary }))
+    await user.click(screen.getByRole('link', { name: en.library.title }))
     expect(screen.getByText('library page')).toBeInTheDocument()
+  })
+})
+
+describe('the writer', () => {
+  const s = en.settings
+  const name = () => screen.getByRole('textbox', { name: s.name })
+  const goal = () => screen.getByRole('textbox', { name: s.dailyGoal })
+  const ready = () => waitFor(() => expect(name()).toBeEnabled())
+
+  async function open(prepare?: () => void) {
+    prepare?.()
+    const { user } = show(<SettingsScreen />)
+    await ready()
+    return user
+  }
+
+  it('shows what is stored', async () => {
+    await open(() => api.library.greet({ name: 'Sara', dailyGoal: 1000 }))
+    expect(name()).toHaveValue('Sara')
+    expect(goal()).toHaveValue('1000')
+  })
+
+  it('saves the name and the goal on leaving the field', async () => {
+    const user = await open()
+    await user.type(name(), 'Sara')
+    await user.type(goal(), '750')
+    await user.tab()
+    await waitFor(() => expect(api.library.setWriter).toHaveBeenCalledWith({ dailyGoal: 750 }))
+    expect(api.library.setWriter).toHaveBeenCalledWith({ name: 'Sara' })
+    expect((await api.library.writer()).dailyGoal).toBe(750)
+  })
+
+  it('saves what is typed when the app closes', async () => {
+    const user = await open()
+    await user.type(name(), 'Sara')
+    await act(() => flushPendingEdits())
+    expect(api.library.setWriter).toHaveBeenCalledWith({ name: 'Sara' })
+  })
+
+  it.each(['1,000', '200000', '12.5', '5x'])('never saves part of %s typed key by key', async (value) => {
+    const user = await open(() => api.library.greet({ dailyGoal: 750 }))
+    await user.clear(goal())
+    await user.type(goal(), value)
+    await act(() => flushPendingEdits())
+    expect(api.library.setWriter).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(s.goalProblem)
+  })
+
+  it.each<[string, (user: Awaited<ReturnType<typeof open>>) => Promise<unknown>]>([
+    ['Enter', (user) => user.keyboard('{Enter}')],
+    ['closing the app', () => act(() => flushPendingEdits())],
+    ['leaving the page', async () => cleanup()]
+  ])('saves a finished goal on %s', async (_name, finish) => {
+    const user = await open()
+    await user.type(goal(), '1200')
+    expect(api.library.setWriter).not.toHaveBeenCalled()
+    await finish(user)
+    await waitFor(() => expect(api.library.setWriter).toHaveBeenCalledTimes(1))
+    expect(api.library.setWriter).toHaveBeenCalledWith({ dailyGoal: 1200 })
+  })
+
+  it('tells the library about a saved name', async () => {
+    useLibraryStore.setState({ overview: await api.library.overview() })
+    const user = await open()
+    await user.type(name(), 'Sara')
+    await user.tab()
+    await waitFor(() => expect(useLibraryStore.getState().overview?.writer.name).toBe('Sara'))
+    useLibraryStore.setState({ overview: null })
+  })
+
+  it('turns the goal off when it is emptied', async () => {
+    const user = await open(() => api.library.greet({ dailyGoal: 1000 }))
+    await user.clear(goal())
+    await user.tab()
+    await waitFor(() => expect(api.library.setWriter).toHaveBeenCalledWith({ dailyGoal: 0 }))
+  })
+
+  it.each(['abc', '12.5', '200000'])('does not save %s as a goal', async (value) => {
+    const user = await open(() => api.library.greet({ dailyGoal: 1000 }))
+    fireEvent.change(goal(), { target: { value } })
+    await user.tab()
+    expect(screen.getByRole('alert')).toHaveTextContent(s.goalProblem)
+    expect(goal()).toHaveValue(value)
+    expect(api.library.setWriter).not.toHaveBeenCalled()
+  })
+
+  it('reports a name that could not be saved without the raw text', async () => {
+    const user = await open(() => {
+      api.library.setWriter.mockRejectedValue(new WriterError('internal', 'SQLITE secret'))
+    })
+    await user.type(name(), 'S')
+    await user.tab()
+    expect(await screen.findByRole('alert')).toHaveTextContent(s.saveFailed)
+    expect(document.body).not.toHaveTextContent('SQLITE')
+    expect(name()).toHaveValue('S')
+  })
+
+  it('asks for no profile photo', async () => {
+    await open()
+    expect(screen.queryByLabelText(/photo/i)).not.toBeInTheDocument()
+    expect(document.querySelector('input[type="file"]')).toBeNull()
+  })
+
+  it('shows a failure to load and can retry', async () => {
+    api.library.writer.mockRejectedValueOnce(new WriterError('internal', 'x'))
+    const { user } = show(<SettingsScreen />)
+    expect(await screen.findByRole('alert')).toHaveTextContent(s.writerLoadFailed)
+    await user.click(screen.getByRole('button', { name: en.common.retry }))
+    await ready()
   })
 })
 
@@ -311,9 +426,10 @@ describe('library', () => {
       '/'
     )
     expect(await screen.findByText(en.startup.warning)).toBeInTheDocument()
+    await openMenu(user)
     await user.click(screen.getByRole('link', { name: en.settings.title }))
     expect(screen.getByRole('heading', { level: 1, name: en.settings.title })).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: en.nav.backToLibrary }))
+    await user.click(screen.getByRole('link', { name: en.library.title }))
     expect(screen.getByRole('heading', { level: 1, name: en.library.title })).toBeInTheDocument()
   })
 })

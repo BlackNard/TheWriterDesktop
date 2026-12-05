@@ -4,22 +4,7 @@ export type ThemeSetting = 'system' | 'light' | 'dark'
 
 export type BlueprintId = 'novel' | 'blank'
 
-export type ModuleId =
-  | 'manuscript'
-  | 'notes'
-  | 'search'
-  | 'assets'
-  | 'version-history'
-  | 'export'
-  | 'tasks'
-  | 'statistics'
-  | 'dashboard'
-  | 'characters'
-  | 'locations'
-  | 'timeline'
-  | 'relationships'
-  | 'scenes'
-  | 'glossary'
+export type ModuleId = 'manuscript' | 'bible' | 'plot' | 'ideas' | 'goals'
 
 export interface Project {
   id: string
@@ -29,6 +14,36 @@ export interface Project {
   language: Language
   createdAt: string
   updatedAt: string
+}
+
+export interface NovelDetails {
+  genre: string
+  period: string
+  targetWords: number
+  deadline: string
+}
+
+export interface Novel extends Project, NovelDetails {
+  words: number
+  chapters: number
+  continueAt: { id: string; title: string; number: number } | null
+  cover: string | null
+}
+
+export type NovelPatch = Partial<NovelDetails & { title: string; summary: string }>
+
+export interface Writer {
+  name: string
+  dailyGoal: number
+}
+
+export interface LibraryOverview {
+  today: string
+  wordsToday: number
+  streak: number
+  best: number
+  writer: Writer
+  novels: Novel[]
 }
 
 export interface ModuleEntry {
@@ -84,7 +99,6 @@ export interface ModuleManifest {
   id: ModuleId
   titleKey: string
   icon: string
-  scope: 'universal' | 'fiction'
   requiredEntityTypeKeys: string[]
 }
 
@@ -100,4 +114,94 @@ export interface BackupInfo {
   kind: 'daily' | 'premigrate' | 'manual'
   createdAt: string
   sizeBytes: number
+}
+
+export interface DocMark {
+  type: string
+  attrs?: Record<string, unknown>
+}
+
+export interface DocNode {
+  type: string
+  attrs?: Record<string, unknown>
+  content?: DocNode[]
+  marks?: DocMark[]
+  text?: string
+}
+
+export type Direction = 'ltr' | 'rtl'
+
+export type ItemKind = 'manuscript' | 'note' | 'entity'
+
+export type ManuscriptType = 'chapter' | 'scene' | 'scenegroup' | 'event' | 'freewrite'
+
+export type ManuscriptStatus = 'draft' | 'in_progress' | 'revision' | 'final'
+
+export type SceneReadiness = 'idea' | 'ready' | 'written'
+
+export type SceneColour = 'none' | 'red' | 'amber' | 'green' | 'blue' | 'violet'
+
+export interface ManuscriptFields {
+  status: ManuscriptStatus
+  synopsis: string
+  purpose: string
+  emotionalGoal: string
+  heading: string
+  characters: string
+  place: string
+  time: string
+  goal: string
+  conflict: string
+  outcome: string
+  readiness: SceneReadiness
+  colour: SceneColour
+  boardX: number | null
+  boardY: number | null
+}
+
+export interface ManuscriptItem extends ManuscriptFields {
+  id: string
+  projectId: string
+  typeKey: ManuscriptType
+  parentId: string | null
+  position: number
+  title: string
+  direction: Direction
+  wordCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ManuscriptDocument extends ManuscriptItem {
+  body: DocNode | null
+}
+
+export type ManuscriptPatch = Partial<ManuscriptFields & { title: string; direction: Direction }>
+
+export interface NewManuscriptItem {
+  typeKey: ManuscriptType
+  parentId: string | null
+  title: string
+}
+
+export interface SavedBody {
+  wordCount: number
+  updatedAt: string
+}
+
+export type LinkKind = 'mention' | 'relation'
+
+export interface ItemLink {
+  sourceId: string
+  targetId: string
+  kind: LinkKind
+  label: string
+}
+
+export interface Idea {
+  id: string
+  projectId: string | null
+  text: string
+  createdAt: string
+  updatedAt: string
 }

@@ -18,6 +18,7 @@ const electron = vi.hoisted(() => {
   class FakeWindow {
     handlers = new Map<string, () => void>()
     show = vi.fn()
+    maximize = vi.fn()
     focus = vi.fn()
     restore = vi.fn()
     loadURL = vi.fn((_url: string) => Promise.resolve())
@@ -87,12 +88,23 @@ describe('createMainWindow', () => {
     expect(window.show).toHaveBeenCalledTimes(1)
   })
 
+  it('opens maximized once it is ready', () => {
+    const window = openWindow()
+    expect(window.maximize).not.toHaveBeenCalled()
+    window.handlers.get('ready-to-show')?.()
+    expect(window.maximize).toHaveBeenCalledTimes(1)
+    expect(window.maximize.mock.invocationCallOrder[0]).toBeLessThan(
+      window.show.mock.invocationCallOrder[0]
+    )
+  })
+
   it('never shows or focuses the window when headless', () => {
     vi.stubEnv('THEWRITER_HEADLESS', '1')
     const window = openWindow()
     window.handlers.get('ready-to-show')?.()
     expect(window.options.show).toBe(false)
     expect(window.show).not.toHaveBeenCalled()
+    expect(window.maximize).not.toHaveBeenCalled()
     expect(window.focus).not.toHaveBeenCalled()
     expect(window.restore).not.toHaveBeenCalled()
   })

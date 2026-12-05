@@ -13,7 +13,7 @@ afterEach(() => {
   applyLanguage('en')
 })
 
-const base = createLayout(['manuscript', 'notes', 'search', 'dashboard'])
+const base = createLayout(['manuscript', 'ideas', 'plot', 'goals'])
 
 function show(layout: WorkspaceLayout, path = '/project/p1/manuscript') {
   render(
@@ -32,33 +32,33 @@ describe('Sidebar', () => {
     show(base)
     expect(linkNames()).toEqual([
       en.module.manuscript.title,
-      en.module.notes.title,
-      en.module.search.title,
-      en.module.dashboard.title
+      en.module.ideas.title,
+      en.module.plot.title,
+      en.module.goals.title
     ])
-    expect(screen.getByRole('link', { name: en.module.notes.title })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: en.module.ideas.title })).toHaveAttribute(
       'href',
-      '/project/p1/notes'
+      '/project/p1/ideas'
     )
   })
 
   it('leaves hidden modules out', () => {
-    show(setHidden(base, 'notes', true))
-    expect(screen.queryByRole('link', { name: en.module.notes.title })).not.toBeInTheDocument()
+    show(setHidden(base, 'ideas', true))
+    expect(screen.queryByRole('link', { name: en.module.ideas.title })).not.toBeInTheDocument()
     expect(linkNames()).toHaveLength(3)
   })
 
   it('shows a label override instead of the module title', () => {
-    show(renameModule(base, 'notes', 'Ideas'))
-    expect(screen.getByRole('link', { name: 'Ideas' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: en.module.notes.title })).not.toBeInTheDocument()
+    show(renameModule(base, 'ideas', 'Scraps'))
+    expect(screen.getByRole('link', { name: 'Scraps' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: en.module.ideas.title })).not.toBeInTheDocument()
   })
 
   it('translates titles but keeps overrides as typed', () => {
     applyLanguage('ar')
-    show(renameModule(base, 'notes', 'Ideas'))
+    show(renameModule(base, 'ideas', 'Scraps'))
     expect(screen.getByRole('link', { name: ar.module.manuscript.title })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ideas' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Scraps' })).toBeInTheDocument()
   })
 
   it('shows grouped modules under their heading, ordered by first appearance', () => {
@@ -66,8 +66,8 @@ describe('Sidebar', () => {
     layout = createGroup(layout, 'Writing', () => 'g-write').layout
     layout = createGroup(layout, 'Unused', () => 'g-unused').layout
     layout = assignGroup(layout, 'manuscript', 'g-write')
-    layout = assignGroup(layout, 'notes', 'g-ref')
-    layout = assignGroup(layout, 'search', 'g-write')
+    layout = assignGroup(layout, 'ideas', 'g-ref')
+    layout = assignGroup(layout, 'plot', 'g-write')
     show(layout)
     expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
       'Writing',
@@ -76,15 +76,15 @@ describe('Sidebar', () => {
     const writing = screen.getByRole('list', { name: 'Writing' })
     expect(within(writing).getAllByRole('link').map((link) => link.textContent)).toEqual([
       en.module.manuscript.title,
-      en.module.search.title
+      en.module.plot.title
     ])
     const reference = screen.getByRole('list', { name: 'Reference' })
-    expect(within(reference).getByRole('link')).toHaveTextContent(en.module.notes.title)
+    expect(within(reference).getByRole('link')).toHaveTextContent(en.module.ideas.title)
   })
 
   it('marks the active module as the current page', () => {
-    show(base, '/project/p1/notes')
-    expect(screen.getByRole('link', { name: en.module.notes.title })).toHaveAttribute(
+    show(base, '/project/p1/ideas')
+    expect(screen.getByRole('link', { name: en.module.ideas.title })).toHaveAttribute(
       'aria-current',
       'page'
     )

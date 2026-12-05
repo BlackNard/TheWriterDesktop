@@ -35,6 +35,7 @@ export default defineConfig({
   },
   renderer: {
     resolve: { alias },
+    build: { assetsInlineLimit: 0 },
     plugins: [react(), cspMetaPlugin()]
   }
 })

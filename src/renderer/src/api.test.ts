@@ -12,7 +12,11 @@ describe('getApi', () => {
       workspace: {},
       settings: {},
       backups: {},
-      startup: {}
+      startup: {},
+      manuscript: {},
+      connections: {},
+      library: {},
+      ideas: {}
     })
     const { getApi } = await import('./api')
     await expect(getApi().projects.list()).resolves.toEqual([])

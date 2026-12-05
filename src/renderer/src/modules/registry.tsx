@@ -1,9 +1,12 @@
 import { MODULES } from '@shared/modules'
 import type { ModuleId } from '@shared/types'
 import type { ComponentType } from 'react'
+import { IdeasModule } from './ideas/IdeasModule'
+import { ManuscriptModule } from './manuscript/ManuscriptModule'
 import { ModulePlaceholder } from './ModulePlaceholder'
+import { ScenarioModule } from './scenario/ScenarioModule'
 
-type ModuleComponent = ComponentType<{ projectId: string }>
+type ModuleComponent = ComponentType<{ projectId: string; itemId?: string }>
 
 function placeholder(moduleId: ModuleId): ModuleComponent {
   return function Placeholder(props) {
@@ -11,6 +14,11 @@ function placeholder(moduleId: ModuleId): ModuleComponent {
   }
 }
 
-export const MODULE_COMPONENTS = Object.fromEntries(
-  MODULES.map((module) => [module.id, placeholder(module.id)])
-) as Record<ModuleId, ModuleComponent>
+export const MODULE_COMPONENTS: Record<ModuleId, ModuleComponent> = {
+  ...(Object.fromEntries(
+    MODULES.map((module) => [module.id, placeholder(module.id)])
+  ) as Record<ModuleId, ModuleComponent>),
+  manuscript: ManuscriptModule,
+  ideas: IdeasModule,
+  plot: ScenarioModule
+}

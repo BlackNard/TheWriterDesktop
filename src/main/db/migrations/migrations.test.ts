@@ -72,8 +72,15 @@ function columns(table: string): string[] {
 }
 
 describe('MIGRATIONS', () => {
-  it('starts with version 1 named core', () => {
-    expect(MIGRATIONS.map(({ version, name }) => ({ version, name }))).toEqual([{ version: 1, name: 'core' }])
+  it('lists the migrations in order', () => {
+    expect(MIGRATIONS.map(({ version, name }) => ({ version, name }))).toEqual([
+      { version: 1, name: 'core' },
+      { version: 2, name: 'items' },
+      { version: 3, name: 'chapters' },
+      { version: 4, name: 'scenario' },
+      { version: 5, name: 'library' },
+      { version: 6, name: 'ideas' }
+    ])
   })
 
   it.each<[string, string[]]>([
@@ -87,7 +94,12 @@ describe('MIGRATIONS', () => {
         "language TEXT NOT NULL DEFAULT 'en'",
         "settings TEXT NOT NULL DEFAULT '{}'",
         'created_at TEXT NOT NULL',
-        'updated_at TEXT NOT NULL'
+        'updated_at TEXT NOT NULL',
+        "genre TEXT NOT NULL DEFAULT ''",
+        "period TEXT NOT NULL DEFAULT ''",
+        'target_words INTEGER NOT NULL DEFAULT 0',
+        "deadline TEXT NOT NULL DEFAULT ''",
+        'last_chapter_id TEXT'
       ]
     ],
     [
@@ -106,7 +118,57 @@ describe('MIGRATIONS', () => {
       'layout_templates',
       ['id TEXT NOT NULL PK1', 'name TEXT NOT NULL', 'layout TEXT NOT NULL', 'created_at TEXT NOT NULL']
     ],
-    ['settings', ['key TEXT NOT NULL PK1', 'value TEXT NOT NULL']]
+    ['settings', ['key TEXT NOT NULL PK1', 'value TEXT NOT NULL']],
+    [
+      'ideas',
+      [
+        'id TEXT NOT NULL PK1',
+        'project_id TEXT',
+        'text TEXT NOT NULL',
+        'created_at TEXT NOT NULL',
+        'updated_at TEXT NOT NULL'
+      ]
+    ],
+    [
+      'items',
+      [
+        'seq INTEGER PK1',
+        'id TEXT NOT NULL',
+        'project_id TEXT NOT NULL',
+        'kind TEXT NOT NULL',
+        'type_key TEXT NOT NULL',
+        'parent_id TEXT',
+        'position INTEGER NOT NULL DEFAULT 0',
+        'title TEXT NOT NULL',
+        "attributes TEXT NOT NULL DEFAULT '{}'",
+        "direction TEXT NOT NULL DEFAULT 'ltr'",
+        'word_count INTEGER NOT NULL DEFAULT 0',
+        'created_at TEXT NOT NULL',
+        'updated_at TEXT NOT NULL',
+        "search_title TEXT NOT NULL DEFAULT ''",
+        'body_json TEXT',
+        "body_text TEXT NOT NULL DEFAULT ''",
+        "search_body TEXT NOT NULL DEFAULT ''"
+      ]
+    ],
+    [
+      'item_tags',
+      [
+        'item_id TEXT NOT NULL PK1',
+        'tag TEXT NOT NULL PK2',
+        'search_tag TEXT NOT NULL',
+        "source TEXT NOT NULL DEFAULT 'manual' PK3"
+      ]
+    ],
+    [
+      'item_links',
+      [
+        'source_id TEXT NOT NULL PK1',
+        'target_id TEXT NOT NULL PK2',
+        'kind TEXT NOT NULL PK3',
+        "label TEXT NOT NULL DEFAULT '' PK4"
+      ]
+    ]
   ])('creates the %s table', (table, expected) => {
     expect(columns(table)).toEqual(expected)
   })
@@ -142,7 +204,118 @@ describe('MIGRATIONS', () => {
 
   it('changes nothing when run again', async () => {
     addProject('kept')
-    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 1, to: 1 })
+    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 6, to: 6 })
     expect(db.all('SELECT id FROM projects')).toEqual([{ id: 'kept' }])
+  })
+})
+
+function addItem(id: string, projectId: string, parentId: string | null = null, extra: Record<string, string> = {}): void {
+  db.run(
+    'INSERT INTO items (id, project_id, kind, type_key, parent_id, title, direction, search_title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    id,
+    projectId,
+    extra.kind ?? 'manuscript',
+    'chapter',
+    parentId,
+    id,
+    extra.direction ?? 'ltr',
+    id,
+    NOW,
+    NOW
+  )
+}
+
+function addTag(itemId: string, tag: string): void {
+  db.run('INSERT INTO item_tags (item_id, tag, search_tag) VALUES (?, ?, ?)', itemId, tag, tag)
+}
+
+function addLink(source: string, target: string, kind = 'relation'): void {
+  db.run('INSERT INTO item_links (source_id, target_id, kind) VALUES (?, ?, ?)', source, target, kind)
+}
+
+function values(table: string, column: string): unknown[] {
+  return db
+    .all<{ value: unknown }>(`SELECT ${column} AS value FROM ${table} ORDER BY 1`)
+    .map((row) => row.value)
+}
+
+function matches(word: string): number {
+  return db.get<{ n: number }>('SELECT count(*) AS n FROM items_fts WHERE items_fts MATCH ?', word)!.n
+}
+
+describe('items schema', () => {
+  beforeEach(() => {
+    addProject('p')
+    addProject('q')
+    addItem('part', 'p')
+    addItem('chapter', 'p', 'part')
+    addItem('scene', 'p', 'chapter')
+    addItem('other', 'q')
+    addTag('scene', 'storm')
+    addTag('other', 'calm')
+    addLink('scene', 'part')
+    addLink('chapter', 'scene', 'mention')
+  })
+
+  it('deletes a whole subtree with its tags, links and search rows', () => {
+    db.run('DELETE FROM items WHERE id = ?', 'part')
+
+    expect(values('items', 'id')).toEqual(['other'])
+    expect(values('item_tags', 'item_id')).toEqual(['other'])
+    expect(values('item_links', 'source_id')).toEqual([])
+    expect(values('items_fts', 'title')).toEqual(['other'])
+    expect(matches('storm')).toBe(0)
+    expect(matches('calm')).toBe(1)
+  })
+
+  it('deletes everything of a deleted project only', () => {
+    db.run('DELETE FROM projects WHERE id = ?', 'p')
+
+    expect(values('items', 'id')).toEqual(['other'])
+    expect(values('item_tags', 'item_id')).toEqual(['other'])
+    expect(values('item_links', 'source_id')).toEqual([])
+    expect(values('items_fts', 'title')).toEqual(['other'])
+  })
+
+  it('removes a link when its target goes', () => {
+    db.run('DELETE FROM items WHERE id = ?', 'scene')
+    expect(values('item_links', 'source_id')).toEqual([])
+    expect(values('items', 'id')).toEqual(['chapter', 'other', 'part'])
+  })
+
+  it('refuses a parent from another project', () => {
+    expect(() => addItem('stray', 'q', 'part')).toThrow('FOREIGN KEY')
+  })
+
+  it('refuses unknown kinds and directions, and a link to itself', () => {
+    expect(() => addItem('a', 'p', null, { kind: 'poem' })).toThrow('CHECK')
+    expect(() => addItem('b', 'p', null, { direction: 'up' })).toThrow('CHECK')
+    expect(() => addLink('part', 'chapter', 'friend')).toThrow('CHECK')
+    expect(() => addLink('part', 'part')).toThrow('CHECK')
+  })
+
+  it('keeps the search index in step with titles, text and tags', () => {
+    db.run("UPDATE items SET search_title = 'harbour', search_body = 'lantern' WHERE id = 'scene'")
+    expect(matches('harbour')).toBe(1)
+    expect(matches('lantern')).toBe(1)
+    expect(matches('scene')).toBe(0)
+
+    db.run("UPDATE item_tags SET search_tag = 'thunder' WHERE item_id = 'scene'")
+    expect(matches('storm')).toBe(0)
+    expect(matches('thunder')).toBe(1)
+
+    db.run("DELETE FROM item_tags WHERE item_id = 'scene'")
+    expect(matches('thunder')).toBe(0)
+    expect(matches('harbour')).toBe(1)
+  })
+
+  it('keeps search rows attached to their items after the file is compacted', () => {
+    db.run('DELETE FROM items WHERE id = ?', 'part')
+    addItem('later', 'p')
+    db.exec('VACUUM')
+    const found = db.all<{ id: string }>(
+      "SELECT items.id AS id FROM items_fts JOIN items ON items.seq = items_fts.rowid WHERE items_fts MATCH 'later'"
+    )
+    expect(found.map((row) => row.id)).toEqual(['later'])
   })
 })

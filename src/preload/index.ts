@@ -22,6 +22,17 @@ const bridge: Bridge<WriterApi> = {
     rename: invoking(CHANNELS.projectsRename),
     delete: invoking(CHANNELS.projectsDelete)
   },
+  ideas: {
+    list: invoking(CHANNELS.ideasList),
+    keep: invoking(CHANNELS.ideasKeep)
+  },
+  library: {
+    overview: invoking(CHANNELS.libraryOverview),
+    update: invoking(CHANNELS.libraryUpdate),
+    setCover: invoking(CHANNELS.librarySetCover),
+    setWriter: invoking(CHANNELS.librarySetWriter),
+    writer: invoking(CHANNELS.libraryWriter)
+  },
   workspace: {
     get: invoking(CHANNELS.workspaceGet),
     save: invoking(CHANNELS.workspaceSave),
@@ -42,6 +53,26 @@ const bridge: Bridge<WriterApi> = {
   },
   startup: {
     warnings: invoking(CHANNELS.startupWarnings)
+  },
+  manuscript: {
+    list: invoking(CHANNELS.manuscriptList),
+    get: invoking(CHANNELS.manuscriptGet),
+    create: invoking(CHANNELS.manuscriptCreate),
+    update: invoking(CHANNELS.manuscriptUpdate),
+    move: invoking(CHANNELS.manuscriptMove),
+    delete: invoking(CHANNELS.manuscriptDelete),
+    saveBody: invoking(CHANNELS.manuscriptSaveBody),
+    freePage: invoking(CHANNELS.manuscriptFreePage),
+    makeChapter: invoking(CHANNELS.manuscriptMakeChapter),
+    groupScenes: invoking(CHANNELS.manuscriptGroupScenes),
+    ungroup: invoking(CHANNELS.manuscriptUngroup)
+  },
+  connections: {
+    tags: invoking(CHANNELS.connectionsTags),
+    setTags: invoking(CHANNELS.connectionsSetTags),
+    links: invoking(CHANNELS.connectionsLinks),
+    link: invoking(CHANNELS.connectionsLink),
+    unlink: invoking(CHANNELS.connectionsUnlink)
   }
 }
 

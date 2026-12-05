@@ -21,13 +21,18 @@ export function openWorkspace(api: ReturnType<typeof fakeApi>, path = '/project/
         <Link to="/project/p2">switch to p2</Link>
         <Routes>
           <Route path="/" element={<p>library page</p>} />
-          <Route path="/project/:projectId/:moduleId?" element={<WorkspaceScreen />} />
+          <Route path="/project/:projectId/:moduleId?/:itemId?" element={<WorkspaceScreen />} />
         </Routes>
         <Location />
       </MemoryRouter>
     </I18nextProvider>
   )
   return user
+}
+
+export async function openMenu(user: ReturnType<typeof userEvent.setup>, strings = en.frame) {
+  await user.click(await screen.findByRole('button', { name: strings.menu }))
+  await screen.findByRole('dialog', { name: strings.menuTitle })
 }
 
 export const currentPath = () => screen.getByTestId('path').textContent

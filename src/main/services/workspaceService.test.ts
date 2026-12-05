@@ -30,10 +30,10 @@ const custom: WorkspaceLayout = {
     { id: 'g-writing', label: 'Writing' }
   ],
   modules: [
-    { moduleId: 'glossary', groupId: 'g-world', hidden: false, label: 'مسرد' },
+    { moduleId: 'bible', groupId: 'g-world', hidden: false, label: 'مسرد' },
     { moduleId: 'manuscript', groupId: 'g-writing', hidden: false, label: null },
-    { moduleId: 'timeline', groupId: null, hidden: true, label: null },
-    { moduleId: 'locations', groupId: 'g-world', hidden: true, label: 'Places' }
+    { moduleId: 'plot', groupId: null, hidden: true, label: null },
+    { moduleId: 'ideas', groupId: 'g-world', hidden: true, label: 'Places' }
   ]
 }
 
@@ -83,8 +83,8 @@ function moduleIds(layout: WorkspaceLayout): string[] {
 describe('WorkspaceService unknown project', () => {
   it.each<[string, () => unknown]>([
     ['get', () => workspace.get('missing')],
-    ['save', () => workspace.save('missing', createLayout(['notes']))],
-    ['enableModule', () => workspace.enableModule('missing', 'notes')],
+    ['save', () => workspace.save('missing', createLayout(['ideas']))],
+    ['enableModule', () => workspace.enableModule('missing', 'ideas')],
     ['saveTemplate', () => workspace.saveTemplate('missing', 'Mine')],
     ['applyTemplate', () => workspace.applyTemplate('missing', 'builtin-blank')]
   ])('makes %s throw NotFoundError and writes nothing', (_method, call) => {
@@ -98,8 +98,8 @@ describe('WorkspaceService unknown project', () => {
 describe('WorkspaceService ids that are not text', () => {
   const calls: [string, 'project' | 'template', (id: string, projectId: string) => unknown][] = [
     ['get', 'project', (id) => workspace.get(id)],
-    ['save', 'project', (id) => workspace.save(id, createLayout(['notes']))],
-    ['enableModule', 'project', (id) => workspace.enableModule(id, 'characters')],
+    ['save', 'project', (id) => workspace.save(id, createLayout(['ideas']))],
+    ['enableModule', 'project', (id) => workspace.enableModule(id, 'bible')],
     ['saveTemplate', 'project', (id) => workspace.saveTemplate(id, 'Another')],
     ['applyTemplate for the project', 'project', (id) => workspace.applyTemplate(id, 'builtin-blank')],
     [
@@ -170,10 +170,10 @@ describe('WorkspaceService get', () => {
     const id = newProject()
     writeRawLayout(
       id,
-      JSON.stringify({ version: 1, groups: [], modules: [{ moduleId: 'retired' }, { moduleId: 'notes' }] })
+      JSON.stringify({ version: 1, groups: [], modules: [{ moduleId: 'retired' }, { moduleId: 'ideas' }] })
     )
 
-    expect(workspace.get(id)).toEqual(createLayout(['notes']))
+    expect(workspace.get(id)).toEqual(createLayout(['ideas']))
   })
 })
 
@@ -181,40 +181,40 @@ describe('WorkspaceService enableModule', () => {
   it('adds the module and installs its entity type', () => {
     const id = newProject()
 
-    const layout = workspace.enableModule(id, 'characters')
+    const layout = workspace.enableModule(id, 'bible')
 
     expect(layout).toEqual(
-      createLayout(['manuscript', 'notes', 'search', 'dashboard', 'characters'])
+      createLayout(['manuscript', 'ideas', 'bible'])
     )
     expect(workspace.get(id)).toEqual(layout)
-    expect(entityTypeKeys(id)).toEqual(['character'])
+    expect(entityTypeKeys(id)).toEqual(['character', 'location', 'term', 'world'])
   })
 
   it('installs every entity type the module requires', () => {
     const id = newProject()
 
-    workspace.enableModule(id, 'locations')
+    workspace.enableModule(id, 'plot')
 
-    expect(entityTypeKeys(id)).toEqual(['location', 'world'])
+    expect(entityTypeKeys(id)).toEqual(['event'])
   })
 
   it('changes nothing the second time', () => {
     const id = newProject()
     const timed = new WorkspaceService(db, { now: () => new Date('2026-11-01T00:00:00.000Z') })
-    const first = timed.enableModule(id, 'characters')
+    const first = timed.enableModule(id, 'bible')
     const row = workspaceRow(id)
     const later = new WorkspaceService(db, { now: () => new Date('2026-11-09T00:00:00.000Z') })
 
-    expect(later.enableModule(id, 'characters')).toEqual(first)
+    expect(later.enableModule(id, 'bible')).toEqual(first)
     expect(workspaceRow(id)).toEqual(row)
-    expect(entityTypeKeys(id)).toEqual(['character'])
+    expect(entityTypeKeys(id)).toEqual(['character', 'location', 'term', 'world'])
   })
 
   it('installs a missing entity type for a module that is already present', () => {
     const id = newProject('novel')
     db.run('DELETE FROM entity_types WHERE project_id = ? AND key = ?', id, 'term')
 
-    workspace.enableModule(id, 'glossary')
+    workspace.enableModule(id, 'bible')
 
     expect(entityTypeKeys(id)).toEqual(['character', 'event', 'location', 'term', 'world'])
   })
@@ -222,9 +222,9 @@ describe('WorkspaceService enableModule', () => {
   it('keeps an entity type the project already has', () => {
     const id = newProject('novel')
     db.run('UPDATE entity_types SET icon = ? WHERE project_id = ? AND key = ?', 'star', id, 'character')
-    workspace.save(id, createLayout(['notes']))
+    workspace.save(id, createLayout(['ideas']))
 
-    workspace.enableModule(id, 'characters')
+    workspace.enableModule(id, 'bible')
 
     expect(
       db.get('SELECT icon FROM entity_types WHERE project_id = ? AND key = ?', id, 'character')
@@ -242,6 +242,48 @@ describe('WorkspaceService enableModule', () => {
     expect(() => workspace.enableModule(id, moduleId)).toThrow(ValidationError)
     expect(workspaceRow(id)).toEqual(row)
     expect(entityTypeKeys(id)).toEqual([])
+  })
+})
+
+describe('WorkspaceService stored layouts from the first design', () => {
+  const legacy = JSON.stringify({
+    version: 1,
+    groups: [{ id: 'g1', label: 'Writing' }],
+    modules: [
+      { moduleId: 'search', groupId: null, hidden: false, label: null },
+      { moduleId: 'notes', groupId: 'g1', hidden: true, label: 'Scraps' },
+      { moduleId: 'manuscript', groupId: 'g1', hidden: false, label: 'Book' },
+      { moduleId: 'dashboard', groupId: null, hidden: false, label: null }
+    ]
+  })
+
+  it('converts the layout when it is read, keeping names, groups and hidden state', () => {
+    const id = newProject()
+    writeRawLayout(id, legacy)
+
+    const layout = workspace.get(id)
+
+    expect(moduleIds(layout)).toEqual(['ideas', 'manuscript', 'bible', 'plot'])
+    expect(layout.modules[0]).toEqual({ moduleId: 'ideas', groupId: 'g1', hidden: true, label: 'Scraps' })
+    expect(layout.modules[1]).toMatchObject({ groupId: 'g1', label: 'Book' })
+    expect(layout.groups).toEqual([{ id: 'g1', label: 'Writing' }])
+  })
+
+  it('converts a saved template the same way', () => {
+    insertRawTemplate('old', legacy)
+
+    const template = workspace.listTemplates().find((entry) => entry.id === 'old')
+
+    expect(moduleIds(template!.layout)).toEqual(['ideas', 'manuscript', 'bible', 'plot'])
+  })
+
+  it('stores the converted layout once the owner changes anything', () => {
+    const id = newProject()
+    writeRawLayout(id, legacy)
+
+    workspace.save(id, workspace.get(id))
+
+    expect(moduleIds(JSON.parse(workspaceRow(id)!.layout))).toEqual(['ideas', 'manuscript', 'bible', 'plot'])
   })
 })
 
@@ -263,15 +305,15 @@ describe('WorkspaceService save', () => {
       version: 1,
       groups: [],
       modules: [
-        { moduleId: 'notes', groupId: null, hidden: false, label: 'Kept' },
+        { moduleId: 'ideas', groupId: null, hidden: false, label: 'Kept' },
         { moduleId: 'poetry', groupId: null, hidden: false, label: null },
-        { moduleId: 'notes', groupId: null, hidden: true, label: 'Duplicate' }
+        { moduleId: 'ideas', groupId: null, hidden: true, label: 'Duplicate' }
       ]
     }
     const cleaned = {
       version: 1,
       groups: [],
-      modules: [{ moduleId: 'notes', groupId: null, hidden: false, label: 'Kept' }]
+      modules: [{ moduleId: 'ideas', groupId: null, hidden: false, label: 'Kept' }]
     }
 
     expect(workspace.save(id, dirty)).toEqual(cleaned)
@@ -283,7 +325,7 @@ describe('WorkspaceService save', () => {
 
     workspace.save(id, custom)
 
-    expect(entityTypeKeys(id)).toEqual(['event', 'location', 'term', 'world'])
+    expect(entityTypeKeys(id)).toEqual(['character', 'event', 'location', 'term', 'world'])
   })
 
   it('restores a missing workspace row', () => {
@@ -314,13 +356,13 @@ describe('WorkspaceService save', () => {
     ['missing groups', { version: 1, modules: [] }],
     ['groups that are not a list', { ...custom, groups: {} }],
     ['missing modules', { version: 1, groups: [] }],
-    ['modules that are not a list', { ...custom, modules: 'notes' }],
+    ['modules that are not a list', { ...custom, modules: 'ideas' }],
     ['a list carrying the layout fields', Object.assign([], custom)],
-    ['modules given as bare ids', { version: 1, groups: [], modules: ['manuscript', 'notes'] }],
-    ['modules keyed by the wrong name', { version: 1, groups: [], modules: [{ id: 'notes' }] }],
+    ['modules given as bare ids', { version: 1, groups: [], modules: ['manuscript', 'ideas'] }],
+    ['modules keyed by the wrong name', { version: 1, groups: [], modules: [{ id: 'ideas' }] }],
     ['a module id that is not text', { version: 1, groups: [], modules: [{ moduleId: 3 }] }],
     ['one bad module among good ones', { ...custom, modules: [...custom.modules, null] }],
-    ['a module that is a list', { ...custom, modules: [Object.assign([], { moduleId: 'notes' })] }],
+    ['a module that is a list', { ...custom, modules: [Object.assign([], { moduleId: 'ideas' })] }],
     ['modules with holes', { ...custom, modules: new Array(2) }],
     ['groups given as bare labels', { ...custom, groups: ['Writing'] }],
     ['one bad group among good ones', { ...custom, groups: [...custom.groups, null] }],
@@ -344,8 +386,8 @@ describe('WorkspaceService save', () => {
 
 describe('WorkspaceService atomic writes', () => {
   it.each<[string, (id: string) => unknown]>([
-    ['enableModule', (id) => workspace.enableModule(id, 'characters')],
-    ['save', (id) => workspace.save(id, createLayout(['characters']))],
+    ['enableModule', (id) => workspace.enableModule(id, 'bible')],
+    ['save', (id) => workspace.save(id, createLayout(['bible']))],
     ['applyTemplate', (id) => workspace.applyTemplate(id, 'builtin-full-novel')]
   ])('keeps the old workspace when %s cannot install an entity type', (_method, call) => {
     const id = newProject()
@@ -374,7 +416,7 @@ describe('WorkspaceService templates', () => {
   it('returns built-in templates that can be changed without affecting the originals', () => {
     workspace.listTemplates()[0].layout.modules.length = 0
 
-    expect(workspace.listTemplates()[0].layout.modules).toHaveLength(15)
+    expect(workspace.listTemplates()[0].layout.modules).toHaveLength(4)
   })
 
   it('saves the current layout under a trimmed name', () => {
@@ -409,7 +451,7 @@ describe('WorkspaceService templates', () => {
 
     expect(applied).toStrictEqual(custom)
     expect(workspace.get(target)).toStrictEqual(custom)
-    expect(entityTypeKeys(target)).toEqual(['event', 'location', 'term', 'world'])
+    expect(entityTypeKeys(target)).toEqual(['character', 'event', 'location', 'term', 'world'])
   })
 
   it('applies a built-in template', () => {
@@ -427,7 +469,7 @@ describe('WorkspaceService templates', () => {
 
     workspace.applyTemplate(id, 'builtin-minimal-writing')
 
-    expect(moduleIds(workspace.get(id))).toEqual(['manuscript', 'notes'])
+    expect(moduleIds(workspace.get(id))).toEqual(['manuscript'])
     expect(entityTypeKeys(id)).toHaveLength(5)
   })
 
@@ -445,8 +487,8 @@ describe('WorkspaceService templates', () => {
     ['another version', JSON.stringify({ ...custom, version: 2 })],
     ['groups that are not a list', JSON.stringify({ ...custom, groups: null })],
     ['modules that are not a list', JSON.stringify({ ...custom, modules: {} })],
-    ['modules given as bare ids', JSON.stringify({ ...custom, modules: ['manuscript', 'notes'] })],
-    ['modules keyed by the wrong name', JSON.stringify({ ...custom, modules: [{ id: 'notes' }] })],
+    ['modules given as bare ids', JSON.stringify({ ...custom, modules: ['manuscript', 'ideas'] })],
+    ['modules keyed by the wrong name', JSON.stringify({ ...custom, modules: [{ id: 'ideas' }] })],
     ['a group without a label', JSON.stringify({ ...custom, groups: [{ id: 'g' }] })]
   ])('skips a stored template with %s and refuses to apply it', (_label, raw) => {
     const id = newProject()
@@ -463,11 +505,11 @@ describe('WorkspaceService templates', () => {
     const id = newProject()
     insertRawTemplate(
       'old',
-      JSON.stringify({ version: 1, groups: [], modules: [{ moduleId: 'retired' }, { moduleId: 'notes' }] })
+      JSON.stringify({ version: 1, groups: [], modules: [{ moduleId: 'retired' }, { moduleId: 'ideas' }] })
     )
 
-    expect(workspace.listTemplates().at(-1)!.layout).toEqual(createLayout(['notes']))
-    expect(workspace.applyTemplate(id, 'old')).toEqual(createLayout(['notes']))
+    expect(workspace.listTemplates().at(-1)!.layout).toEqual(createLayout(['ideas']))
+    expect(workspace.applyTemplate(id, 'old')).toEqual(createLayout(['ideas']))
   })
 
   it.each(BUILT_IN_TEMPLATES.map((template) => template.id))('refuses to delete %s', (templateId) => {

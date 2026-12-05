@@ -25,9 +25,16 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'projects:create': [{ title: 'Title', blueprintId: 'novel' }],
   'projects:rename': ['p1', 'New title'],
   'projects:delete': ['p1'],
+  'library:overview': [],
+  'ideas:list': [],
+  'ideas:keep': ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null, 'An idea'],
+  'library:update': ['p1', { genre: 'Fantasy' }],
+  'library:setCover': ['p1', null],
+  'library:setWriter': [{ dailyGoal: 500 }],
+  'library:writer': [],
   'workspace:get': ['p1'],
   'workspace:save': ['p1', { version: 1, groups: [], modules: [] }],
-  'workspace:enableModule': ['p1', 'timeline'],
+  'workspace:enableModule': ['p1', 'plot'],
   'workspace:listTemplates': [],
   'workspace:saveTemplate': ['p1', 'Mine'],
   'workspace:deleteTemplate': ['t1'],
@@ -37,7 +44,23 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'backups:runNow': [],
   'backups:list': [],
   'backups:openFolder': [],
-  'startup:warnings': []
+  'startup:warnings': [],
+  'manuscript:list': ['p1'],
+  'manuscript:get': ['i1'],
+  'manuscript:create': ['p1', { typeKey: 'chapter', parentId: null, title: 'One' }],
+  'manuscript:update': ['i1', { status: 'final' }],
+  'manuscript:move': ['i1', null, 2],
+  'manuscript:delete': ['i1'],
+  'manuscript:saveBody': ['i1', { type: 'doc' }],
+  'manuscript:freePage': ['p1'],
+  'manuscript:makeChapter': ['p1', 'Two'],
+  'manuscript:groupScenes': ['p1', ['i1'], 'Act'],
+  'manuscript:ungroup': ['i1'],
+  'connections:tags': ['i1'],
+  'connections:setTags': ['i1', ['storm']],
+  'connections:links': ['i1'],
+  'connections:link': ['i1', 'i2', 'Mentor'],
+  'connections:unlink': ['i1', 'i2', 'Mentor']
 }
 
 function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
@@ -49,6 +72,17 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       create: method('projects:create'),
       rename: method('projects:rename'),
       delete: method('projects:delete')
+    },
+    ideas: {
+      list: method('ideas:list'),
+      keep: method('ideas:keep')
+    },
+    library: {
+      overview: method('library:overview'),
+      update: method('library:update'),
+      setCover: method('library:setCover'),
+      setWriter: method('library:setWriter'),
+      writer: method('library:writer')
     },
     workspace: {
       get: method('workspace:get'),
@@ -65,7 +99,27 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       list: method('backups:list'),
       openFolder: method('backups:openFolder')
     },
-    startup: { warnings: method('startup:warnings') }
+    startup: { warnings: method('startup:warnings') },
+    manuscript: {
+      list: method('manuscript:list'),
+      get: method('manuscript:get'),
+      create: method('manuscript:create'),
+      update: method('manuscript:update'),
+      move: method('manuscript:move'),
+      delete: method('manuscript:delete'),
+      saveBody: method('manuscript:saveBody'),
+      freePage: method('manuscript:freePage'),
+      makeChapter: method('manuscript:makeChapter'),
+      groupScenes: method('manuscript:groupScenes'),
+      ungroup: method('manuscript:ungroup')
+    },
+    connections: {
+      tags: method('connections:tags'),
+      setTags: method('connections:setTags'),
+      links: method('connections:links'),
+      link: method('connections:link'),
+      unlink: method('connections:unlink')
+    }
   } satisfies Bridge<WriterApi>
 }
 

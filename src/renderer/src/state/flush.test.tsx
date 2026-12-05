@@ -30,7 +30,7 @@ async function watch(promise: Promise<void>) {
 const layout: WorkspaceLayout = {
   version: 1,
   groups: [],
-  modules: [{ moduleId: 'notes', groupId: null, hidden: false, label: null }]
+  modules: [{ moduleId: 'ideas', groupId: null, hidden: false, label: null }]
 }
 
 describe('flushPendingEdits', () => {
