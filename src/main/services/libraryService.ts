@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { isDay, localDay, NOVEL_LIMITS, streaks } from '@shared/novel'
-import type { LibraryOverview, Novel, Writer } from '@shared/types'
+import type { LibraryOverview, Novel, Writer, WritingToday } from '@shared/types'
 import { isRecord, normalizeTitle, rejectNull, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
 import { LibraryRepo, type ChapterRow, type NovelRow } from '../repos/libraryRepo'
@@ -69,6 +69,13 @@ export class LibraryService {
       ...streaks(this.repo.writingDays(), today),
       writer: this.writer(),
       novels: this.repo.novels().map((row) => this.describe(row, chapters))
+    }
+  }
+
+  today(): WritingToday {
+    return {
+      wordsToday: this.repo.wordsOn(localDay(this.now())),
+      dailyGoal: this.writer().dailyGoal
     }
   }
 

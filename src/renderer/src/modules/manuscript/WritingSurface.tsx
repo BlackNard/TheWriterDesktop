@@ -15,6 +15,7 @@ import { FormatToolbar } from './FormatToolbar'
 import { SaveIndicator } from './SaveIndicator'
 import { useTextEditor } from './useTextEditor'
 import { useTypewriter } from './useTypewriter'
+import { WritingNumbers } from './WritingNumbers'
 
 const ignore = () => undefined
 
@@ -24,10 +25,10 @@ export function WritingSurface(props: {
   header: ReactNode
   onDirection?(direction: Direction): Promise<void>
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { id, title, direction } = props.item
   const update = useManuscriptStore((state) => state.update)
-  const { editor, key, count, tooLarge } = useTextEditor(id, title, props.body)
+  const { editor, key, words, characters, tooLarge } = useTextEditor(id, title, props.body)
   const setDirection = props.onDirection ?? ((next: Direction) => update(id, { direction: next }))
   const { typewriter, focus, toggleTypewriter, setFocus } = useWritingModes()
   const [findRequest, setFindRequest] = useState(0)
@@ -132,9 +133,7 @@ export function WritingSurface(props: {
         <EditorContent editor={editor} />
       </div>
       <footer className="writing-footer">
-        <span className="muted">
-          {t('manuscript.words', { number: count.toLocaleString(i18n.language) })}
-        </span>
+        <WritingNumbers text={{ words, characters }} />
         <SaveIndicator saveKey={key} />
       </footer>
     </section>

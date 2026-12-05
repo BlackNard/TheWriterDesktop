@@ -117,8 +117,10 @@ export const useManuscriptStore = create<ManuscriptState>()((set, get) => {
       )
       discardSaves(gone)
     },
-    bodySaved(id, saved) {
-      const items = get().items?.map((item) => (item.id === id ? { ...item, ...saved } : item))
+    bodySaved(id, { wordCount, updatedAt }) {
+      const items = get().items?.map((item) =>
+        item.id === id ? { ...item, wordCount, updatedAt } : item
+      )
       if (items) set({ items })
     },
     reset() {

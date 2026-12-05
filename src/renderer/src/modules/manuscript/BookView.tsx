@@ -17,6 +17,7 @@ import { FormatToolbar } from './FormatToolbar'
 import { readable } from './readable'
 import { SaveIndicator } from './SaveIndicator'
 import { useTextEditor } from './useTextEditor'
+import { WritingNumbers } from './WritingNumbers'
 
 type Loaded = { body: DocNode | null } | { failure: string } | null
 
@@ -159,6 +160,7 @@ export function BookView({ projectId, chapters }: { projectId: string; chapters:
           <span className="muted">
             {t('manuscript.words', { number: words.toLocaleString(i18n.language) })}
           </span>
+          <WritingNumbers />
           <button type="button" onClick={() => setFocus(true)}>
             <Icon name="focus" size={16} />
             {t('editor.focusMode')}

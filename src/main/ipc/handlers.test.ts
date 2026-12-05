@@ -99,6 +99,14 @@ describe('buildHandlers', () => {
     for (const channel of Object.values(CHANNELS)) expect(handlers[channel]).toBeTypeOf('function')
   })
 
+  it('reports the words of today and the daily goal', async () => {
+    library.setWriter({ dailyGoal: 300 })
+    await expect(handlers[CHANNELS.writingToday]()).resolves.toEqual({
+      ok: true,
+      value: { wordsToday: 0, dailyGoal: 300 }
+    })
+  })
+
   it('rejects an empty project title as a validation error', async () => {
     await expect(
       handlers[CHANNELS.projectsCreate]({ title: '', blueprintId: 'novel' })

@@ -751,6 +751,117 @@ test('reads the whole book and turns free writing into a chapter', async () => {
   await verifyAndClose(again)
 })
 
+function writingNumbers(page: Page) {
+  return page.locator('.writing-numbers > span')
+}
+
+test('counts what is written today and never takes it back', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('a daily goal is set and a chapter is counted while typing', async () => {
+    await expect(page.getByRole('heading', { name: 'No novels yet' })).toBeVisible()
+    await page.keyboard.press('Control+Comma')
+    await page.getByRole('textbox', { name: 'Daily word goal' }).fill('500')
+    await page.getByRole('textbox', { name: 'Your name' }).focus()
+    await page.keyboard.press('Control+Digit0')
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The sea was quiet')
+    await expect(writingNumbers(page)).toHaveText([
+      'Words: 4',
+      'Characters: 17',
+      'This session: 4',
+      'Today: 4 of 500'
+    ])
+  })
+
+  await test.step('deleting everything leaves the session and today', async () => {
+    await page.keyboard.press('Control+A')
+    await page.keyboard.press('Backspace')
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 1')).not.toContain('quiet')
+    await expect(writingNumbers(page)).toHaveText([
+      'Words: 0',
+      'Characters: 0',
+      'This session: 4',
+      'Today: 4 of 500'
+    ])
+  })
+
+  await test.step('vowel marks are not counted as characters', async () => {
+    await page.keyboard.type('كَانَ')
+    await expect(writingNumbers(page)).toHaveText([
+      'Words: 1',
+      'Characters: 3',
+      'This session: 5',
+      'Today: 5 of 500'
+    ])
+  })
+
+  await test.step('free writing made into a chapter is counted once', async () => {
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await page.getByRole('link', { name: 'Free writing' }).click()
+    await textBox(page, 'Free writing').click()
+    await page.keyboard.type('A loose thought')
+    await expect(writingNumbers(page)).toHaveText([
+      'Words: 3',
+      'Characters: 15',
+      'This session: 8',
+      'Today: 8 of 500'
+    ])
+    await page.getByRole('button', { name: 'Make it a chapter' }).click()
+    await expect(textBox(page, 'Chapter 2')).toContainText('A loose thought')
+    await expect(writingNumbers(page)).toHaveText([
+      'Words: 3',
+      'Characters: 15',
+      'This session: 8',
+      'Today: 8 of 500'
+    ])
+  })
+
+  await test.step('the whole book shows the session and today', async () => {
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await page.getByRole('link', { name: 'Whole book' }).click()
+    await expect(writingNumbers(page)).toHaveText(['This session: 8', 'Today: 8 of 500'])
+    await textBox(page, 'Chapter 2').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' again')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('today survives a restart and a new session starts, also in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.getByRole('link', { name: 'Write Chapter 2' }).click()
+    await expect(writingNumbers(again)).toHaveText([
+      'Words: 4',
+      'Characters: 21',
+      'This session: 0',
+      'Today: 9 of 500'
+    ])
+    await shot(again, 'writing-numbers')
+    await again.keyboard.press('Control+Comma')
+    await again.getByRole('combobox', { name: 'Language' }).selectOption('ar')
+    await again.keyboard.press('Control+Digit0')
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.locator('a[href$="/manuscript/book"]').click()
+    const [zero, nine, goal] = await again.evaluate(() =>
+      [0, 9, 500].map((value) => value.toLocaleString('ar'))
+    )
+    await expect(writingNumbers(again)).toHaveText([
+      `هذه الجلسة: ${zero}`,
+      `اليوم: ${nine} من ${goal}`
+    ])
+    await shot(again, 'writing-numbers-arabic')
+  })
+
+  await verifyAndClose(second)
+})
+
 function savedPlan(page: Page, title: string): Promise<string[]> {
   return page.evaluate(async (wanted) => {
     interface Entry {

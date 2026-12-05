@@ -4,6 +4,7 @@ const WORD_BREAK = /[\s\u2013\u2014]+/u
 const HAS_LETTER_OR_NUMBER = /[\p{L}\p{N}]/u
 const IGNORED = /[\p{Mn}\u0640\u00ad\u061c\u200b-\u200f\u2060\ufeff]/gu
 const ARABIC_DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/g
+const UNCOUNTED_CHARACTERS = /[\p{M}\p{Cf}\n\r\u2028\u2029]/gu
 
 export function plainText(doc: DocNode | null): string {
   if (!doc) return ''
@@ -35,6 +36,10 @@ export function plainText(doc: DocNode | null): string {
 
 export function countWords(text: string): number {
   return text.split(WORD_BREAK).filter((word) => HAS_LETTER_OR_NUMBER.test(word)).length
+}
+
+export function countCharacters(text: string): number {
+  return Array.from(text.replace(UNCOUNTED_CHARACTERS, '')).length
 }
 
 export function foldForSearch(text: string): string {

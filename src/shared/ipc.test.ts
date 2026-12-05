@@ -32,6 +32,7 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'library:setCover': ['p1', null],
   'library:setWriter': [{ dailyGoal: 500 }],
   'library:writer': [],
+  'writing:today': [],
   'workspace:get': ['p1'],
   'workspace:save': ['p1', { version: 1, groups: [], modules: [] }],
   'workspace:enableModule': ['p1', 'plot'],
@@ -84,6 +85,7 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       setWriter: method('library:setWriter'),
       writer: method('library:writer')
     },
+    writing: { today: method('writing:today') },
     workspace: {
       get: method('workspace:get'),
       save: method('workspace:save'),

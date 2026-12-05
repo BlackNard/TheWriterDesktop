@@ -184,9 +184,16 @@ export interface NewManuscriptItem {
   title: string
 }
 
+export interface WritingToday {
+  wordsToday: number
+  dailyGoal: number
+}
+
 export interface SavedBody {
   wordCount: number
   updatedAt: string
+  gained: number
+  wordsToday: number
 }
 
 export type LinkKind = 'mention' | 'relation'

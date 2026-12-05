@@ -6,7 +6,7 @@ import { vi } from 'vitest'
 
 type Api = WriterApi['manuscript']
 
-export function fakeManuscript() {
+export function fakeManuscript(day: { wordsToday: number } = { wordsToday: 0 }) {
   let items: ManuscriptItem[] = []
   const bodies = new Map<string, DocNode>()
   let created = 0
@@ -78,12 +78,16 @@ export function fakeManuscript() {
     })
     return { id, items: ordered(projectId) }
   })
-  const saveBody = vi.fn<Api['saveBody']>(async (id, body) => {
+  const write = (id: string, body: DocNode, typed: boolean) => {
     const item = require(id)
     bodies.set(id, structuredClone(body))
-    item.wordCount = countWords(plainText(body))
-    return { wordCount: item.wordCount, updatedAt: '2026-11-29T11:00:00.000Z' }
-  })
+    const wordCount = countWords(plainText(body))
+    const gained = typed ? Math.max(0, wordCount - item.wordCount) : 0
+    item.wordCount = wordCount
+    day.wordsToday += gained
+    return { wordCount, updatedAt: '2026-11-29T11:00:00.000Z', gained, wordsToday: day.wordsToday }
+  }
+  const saveBody = vi.fn<Api['saveBody']>(async (id, body) => write(id, body, true))
   return {
     create,
     saveBody,
@@ -144,8 +148,8 @@ export function fakeManuscript() {
         throw new WriterError('validation', 'The free writing page is empty')
       }
       const { id } = await create(projectId, { typeKey: 'chapter', parentId: null, title })
-      await saveBody(id, body)
-      await saveBody(page.id, { type: 'doc', content: [{ type: 'paragraph' }] })
+      write(id, body, false)
+      write(page.id, { type: 'doc', content: [{ type: 'paragraph' }] }, false)
       return { id, items: ordered(projectId) }
     })
   }

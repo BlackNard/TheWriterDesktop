@@ -201,7 +201,12 @@ describe('never losing text', () => {
     await editorFor('Second')
     await user.click(screen.getByRole('link', { name: e.previous }))
     expect((await editorFor('First')).getText()).toBe('Once upon a time unsaved')
-    api.manuscript.saveBody.mockResolvedValue({ wordCount: 5, updatedAt: 'later' })
+    api.manuscript.saveBody.mockResolvedValue({
+      wordCount: 5,
+      updatedAt: 'later',
+      gained: 0,
+      wordsToday: 0
+    })
     await user.keyboard('{Control>}s{/Control}')
     await waitFor(() => expect(screen.getByText(e.saved)).toBeVisible())
   })

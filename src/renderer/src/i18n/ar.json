@@ -313,7 +313,11 @@
     "replaceAll": "استبدال الكل",
     "typewriter": "وضع الآلة الكاتبة",
     "focusMode": "وضع التركيز",
-    "leaveFocusMode": "الخروج من وضع التركيز"
+    "leaveFocusMode": "الخروج من وضع التركيز",
+    "characters": "الأحرف: {{number}}",
+    "session": "هذه الجلسة: {{number}}",
+    "today": "اليوم: {{number}}",
+    "todayOfGoal": "اليوم: {{number}} من {{goal}}"
   },
   "frame": {
     "menu": "القائمة",

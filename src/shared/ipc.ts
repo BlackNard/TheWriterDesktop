@@ -18,7 +18,8 @@ import type {
   SavedBody,
   DocNode,
   WorkspaceLayout,
-  Writer
+  Writer,
+  WritingToday
 } from './types'
 
 export type IpcErrorCode = 'validation' | 'not_found' | 'internal'
@@ -55,6 +56,7 @@ export const CHANNELS = {
   librarySetCover: 'library:setCover',
   librarySetWriter: 'library:setWriter',
   libraryWriter: 'library:writer',
+  writingToday: 'writing:today',
   ideasList: 'ideas:list',
   ideasKeep: 'ideas:keep',
   workspaceGet: 'workspace:get',
@@ -116,6 +118,9 @@ export interface WriterApi {
     setCover(id: string, bytes: Uint8Array | null): Promise<Novel>
     setWriter(patch: Partial<Writer>): Promise<Writer>
     writer(): Promise<Writer>
+  }
+  writing: {
+    today(): Promise<WritingToday>
   }
   workspace: {
     get(projectId: string): Promise<WorkspaceLayout>
@@ -187,8 +192,8 @@ function unwrapping<A extends unknown[], R>(
 }
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
-  const { projects, ideas, library, workspace, settings, backups, startup, manuscript, connections } =
-    bridge
+  const { projects, ideas, library, writing, workspace } = bridge
+  const { settings, backups, startup, manuscript, connections } = bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -207,6 +212,9 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       setCover: unwrapping(library.setCover),
       setWriter: unwrapping(library.setWriter),
       writer: unwrapping(library.writer)
+    },
+    writing: {
+      today: unwrapping(writing.today)
     },
     workspace: {
       get: unwrapping(workspace.get),
