@@ -584,6 +584,7 @@
     "title": "Search",
     "input": "Search the manuscript",
     "searching": "Searching…",
+    "behind": "Recent changes are not saved yet and may be missing.",
     "none": "Nothing found.",
     "failed": "The manuscript could not be searched.",
     "results": "Results",

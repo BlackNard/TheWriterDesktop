@@ -10,7 +10,7 @@ import { useWorkspaceStore } from '../../state/workspaceStore'
 import { useWritingModes } from '../../state/writingModes'
 import { useWritingStore } from '../../state/writingStore'
 import { fakeApi, fakeProject } from '../../testApi'
-import { currentPath, held, named, openWorkspace } from '../../workspace/testWorkspace'
+import { currentPath, held, HISTORY_BACK, named, openWorkspace } from '../../workspace/testWorkspace'
 
 const s = en.search
 let api: ReturnType<typeof fakeApi>
@@ -157,6 +157,37 @@ describe('the search panel', () => {
     expect(selected(editor)).toBe('harbour')
     expect(editor.state.selection.$from.parent.textContent).toBe('No harbour lights.')
     await waitFor(() => expect(scrolled).toHaveBeenCalled())
+  })
+
+  it('applies an opened match once, not again on the way back', async () => {
+    const { user, panel, box } = await open()
+    await user.type(box, 'harbour')
+    await waitFor(() => expect(snippets(panel)).toHaveLength(2))
+    await user.click(snippets(panel)[1])
+    const editor = await editorFor('Arrival')
+    await waitFor(() => expect(selected(editor)).toBe('harbour'))
+    await waitFor(() => expect(scrolled).toHaveBeenCalled())
+    await user.click(screen.getByRole('link', { name: en.editor.next }))
+    await editorFor('Harbour')
+    await user.click(screen.getByRole('button', { name: HISTORY_BACK }))
+    const again = await editorFor('Arrival')
+    expect(currentPath()).toBe(`/project/p1/manuscript/${first}`)
+    expect(again.state.selection.empty).toBe(true)
+  })
+
+  it('says when recent changes are not saved and may be missing', async () => {
+    const { user, panel, box } = await open()
+    queueSave('stuck', 'words', async () => {
+      throw new WriterError('internal', 'disk full')
+    })
+    await user.type(box, 'water')
+    await waitFor(() => expect(snippets(panel)).toHaveLength(1))
+    expect(within(panel).getByRole('alert')).toHaveTextContent(s.behind)
+    resetSaves()
+    await user.clear(box)
+    await user.type(box, 'harbour')
+    await waitFor(() => expect(snippets(panel)).toHaveLength(2))
+    expect(within(panel).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('opens a chapter found only by its title', async () => {

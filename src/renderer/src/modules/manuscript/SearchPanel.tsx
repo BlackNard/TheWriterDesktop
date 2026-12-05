@@ -13,7 +13,9 @@ import { ChapterNumber } from './ChapterNumber'
 
 const PAUSE_MS = 400
 
-type Answer = { query: string; hits: ChapterMatches[] } | { query: string; failure: string }
+type Answer =
+  | { query: string; hits: ChapterMatches[]; behind: boolean }
+  | { query: string; failure: string }
 
 function Marked({ text, query }: { text: string; query: string }) {
   const ranges = findFolded(text, query)
@@ -92,11 +94,11 @@ export function SearchPanel({ projectId, items }: { projectId: string; items: Ma
     }
     let current = true
     const look = async () => {
-      await retrySaves()
+      const saved = await retrySaves()
       if (!current) return
       try {
         const hits = await getApi().manuscript.search(projectId, query)
-        if (current) setAnswer({ query, hits })
+        if (current) setAnswer({ query, hits, behind: !saved })
       } catch (error) {
         if (current) setAnswer({ query, failure: errorKey(error) })
       }
@@ -129,6 +131,11 @@ export function SearchPanel({ projectId, items }: { projectId: string; items: Ma
           ? t('search.searching')
           : answer && 'hits' in answer && answer.hits.length === 0 && t('search.none')}
       </p>
+      {answer && 'behind' in answer && answer.behind && !waiting && (
+        <p className="banner warning" role="alert">
+          {t('search.behind')}
+        </p>
+      )}
       {answer && 'failure' in answer && !waiting && (
         <ErrorBanner
           titleKey="search.failed"

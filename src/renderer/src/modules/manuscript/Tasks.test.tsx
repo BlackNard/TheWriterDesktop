@@ -183,6 +183,16 @@ describe('the to-do panel', () => {
     await waitFor(() => expect(box).toHaveValue(''))
   })
 
+  it('stops saying a to-do could not be added once it is added', async () => {
+    api.tasks.add.mockRejectedValueOnce(failure())
+    const { user, box, panel } = await open()
+    await user.type(box, 'later{Enter}')
+    expect(await within(panel).findByText(s.notAdded)).toBeVisible()
+    await close()
+    expect(await stored()).toEqual([['later', false]])
+    await waitFor(() => expect(within(panel).queryByText(s.notAdded)).not.toBeInTheDocument())
+  })
+
   it('does not hold the window open for a to-do of a novel that is gone', async () => {
     api.tasks.add.mockRejectedValue(new WriterError('not_found', 'Unknown project'))
     const { user, box } = await open()
