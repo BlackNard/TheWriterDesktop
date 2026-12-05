@@ -3,7 +3,6 @@ import type { Writer } from '@shared/types'
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorBanner } from '../components/ErrorBanner'
-import { useSingleFlight } from '../components/useSingleFlight'
 import { errorKey } from '../errors'
 import { wholeNumber } from '../screens/library/format'
 import { flushSave, pendingValue, queueSave, useSaveStatus } from '../state/autosave'
@@ -15,7 +14,7 @@ function Field(props: {
   maxLength?: number
   inputMode?: 'numeric'
   whenFinished?: boolean
-  parse(text: string): Partial<Omit<Writer, 'photo'>> | null
+  parse(text: string): Partial<Writer> | null
 }) {
   const { t } = useTranslation()
   const key = `writer:${props.name}`
@@ -92,66 +91,6 @@ function Field(props: {
   )
 }
 
-function Photo({ photo }: { photo: string | null }) {
-  const { t } = useTranslation()
-  const setPhoto = useWriterStore((state) => state.setPhoto)
-  const [problem, setProblem] = useState<string | null>(null)
-  const request = useSingleFlight()
-  const input = useRef<HTMLInputElement>(null)
-  const id = useId()
-
-  function send(file: File | null) {
-    setProblem(null)
-    if (file && file.size > NOVEL_LIMITS.coverBytes) {
-      setProblem('settings.photoProblem')
-      return
-    }
-    void request.run(async () => {
-      try {
-        await setPhoto(file && new Uint8Array(await file.arrayBuffer()))
-      } catch (error) {
-        const key = errorKey(error)
-        setProblem(key === 'error.validation' ? 'settings.photoProblem' : key)
-      }
-    })
-  }
-
-  return (
-    <div className="field photo-field">
-      <label htmlFor={id}>{t('settings.photo')}</label>
-      {photo && <img className="writer-photo" src={photo} alt={t('settings.photoShown')} />}
-      <input
-        id={id}
-        ref={input}
-        type="file"
-        accept="image/png,image/jpeg"
-        aria-disabled={request.busy}
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ''
-          if (file) send(file)
-        }}
-      />
-      {photo && (
-        <button
-          type="button"
-          onClick={() => {
-            input.current?.focus()
-            send(null)
-          }}
-        >
-          {t('settings.removePhoto')}
-        </button>
-      )}
-      {problem && (
-        <p className="error" role="alert">
-          {t(problem)}
-        </p>
-      )}
-    </div>
-  )
-}
-
 const asName = (text: string) => ({ name: text })
 
 function asGoal(text: string) {
@@ -192,7 +131,6 @@ export function WriterSettings() {
 
   return (
     <>
-      <Photo photo={writer.photo} />
       <Field name="name" stored={writer.name} maxLength={NOVEL_LIMITS.name} parse={asName} />
       <Field
         name="dailyGoal"

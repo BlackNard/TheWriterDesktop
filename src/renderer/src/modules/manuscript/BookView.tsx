@@ -11,6 +11,7 @@ import { retrySaves } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { useWritingModes } from '../../state/writingModes'
 import { loadBody } from './ChapterEditor'
+import { ChapterNumber } from './ChapterNumber'
 import { DirectionSwitch } from './DirectionSwitch'
 import { FormatToolbar } from './FormatToolbar'
 import { readable } from './readable'
@@ -61,6 +62,7 @@ function Text(props: {
 
 function BookChapter(props: {
   item: ManuscriptItem
+  number: number
   onActive(active: Active): void
   onReady(active: Active): void
 }) {
@@ -88,6 +90,7 @@ function BookChapter(props: {
 
   return (
     <article className="book-chapter">
+      <ChapterNumber number={props.number} />
       <h2 dir="auto">
         <Link to={`/project/${projectId}/manuscript/${id}`}>{title}</Link>
       </h2>
@@ -181,8 +184,14 @@ export function BookView({ projectId, chapters }: { projectId: string; chapters:
         </div>
       )}
       {chapters.length === 0 && <p className="muted">{t('manuscript.empty')}</p>}
-      {chapters.map((chapter) => (
-        <BookChapter key={chapter.id} item={chapter} onActive={setActive} onReady={offer} />
+      {chapters.map((chapter, index) => (
+        <BookChapter
+          key={chapter.id}
+          item={chapter}
+          number={index + 1}
+          onActive={setActive}
+          onReady={offer}
+        />
       ))}
     </section>
   )

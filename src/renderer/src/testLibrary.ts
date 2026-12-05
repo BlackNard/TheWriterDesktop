@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 
 export function fakeLibrary(projects: Project[], list: () => Promise<Project[]>) {
   const changes = new Map<string, Partial<Novel>>()
-  let writer: Writer = { name: '', dailyGoal: 0, photo: null }
+  let writer: Writer = { name: '', dailyGoal: 0 }
   const state = {
     today: '2026-11-20',
     wordsToday: 0,
@@ -34,10 +34,6 @@ export function fakeLibrary(projects: Project[], list: () => Promise<Project[]>)
     describe: (id: string, patch: Partial<Novel>) => void changes.set(id, patch),
     greet: (next: Partial<Writer>) => void (writer = { ...writer, ...next }),
     writer: vi.fn<WriterApi['library']['writer']>(async () => writer),
-    setPhoto: vi.fn<WriterApi['library']['setPhoto']>(
-      async (bytes) =>
-        (writer = { ...writer, photo: bytes ? 'data:image/png;base64,AA==' : null })
-    ),
     overview: vi.fn<WriterApi['library']['overview']>(
       async (): Promise<LibraryOverview> => ({
         ...state,

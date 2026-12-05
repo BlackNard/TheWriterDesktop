@@ -367,6 +367,8 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     await expect
       .poll(() => savedManuscript(page, STORY_TITLE))
       .toEqual(['Chapter 2|draft|', 'Chapter 1|draft|'])
+    await expect(page.locator('.node .chapter-number')).toHaveText(['1', '2'])
+    await expect(row(page, 'Chapter 2')).toHaveAccessibleDescription('1')
   })
 
   await test.step('a chapter is moved with the keyboard', async () => {
@@ -375,6 +377,7 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     await expect
       .poll(() => savedManuscript(page, STORY_TITLE))
       .toEqual(['Chapter 1|draft|', 'Chapter 2|draft|'])
+    await expect(row(page, 'Chapter 2')).toHaveAccessibleDescription('2')
     await row(page, 'Chapter 2').focus()
     await page.keyboard.press('Alt+ArrowUp')
     await expect
@@ -390,6 +393,18 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     await expect(page.getByRole('list', { name: 'Manuscript outline' })).toContainText(
       'The storm arrives'
     )
+    await expect(page.locator('.node .chapter-number')).toHaveText(['1', '2'])
+    const grip = (await page.locator('.node .drag-handle').first().boundingBox())!
+    const number = (await page.locator('.node .chapter-number').first().boundingBox())!
+    expect(Math.abs(grip.y + grip.height / 2 - (number.y + number.height / 2))).toBeLessThan(6)
+    await shot(page, 'numbered-cards')
+    await page.getByRole('radio', { name: 'List' }).check({ force: true })
+    await shot(page, 'numbered-list')
+    await page.getByRole('link', { name: 'Write Chapter 1', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveAccessibleDescription('2')
+    await shot(page, 'numbered-writing')
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await page.getByRole('radio', { name: 'Corkboard' }).check({ force: true })
   })
 
   await test.step('only the outline scrolls, never the whole window', async () => {
@@ -1238,26 +1253,11 @@ test('keeps the writer, the look and the backups across a restart', async () => 
   const first = await launch()
   const { page } = first
 
-  await test.step('name, goal, photo, language and theme are set', async () => {
+  await test.step('name, goal, language and theme are set', async () => {
     await expect(page.getByRole('heading', { name: 'No novels yet' })).toBeVisible()
     await page.keyboard.press('Control+Comma')
-    const picture = await page.evaluate(() => {
-      const canvas = document.createElement('canvas')
-      canvas.width = 300
-      canvas.height = 300
-      const brush = canvas.getContext('2d')!
-      brush.fillStyle = '#33506b'
-      brush.fillRect(0, 0, 300, 300)
-      brush.fillStyle = '#e8dcc2'
-      brush.fillRect(90, 60, 120, 120)
-      return canvas.toDataURL('image/png').split(',')[1]
-    })
-    await page.getByLabel('Your photo', { exact: true }).setInputFiles({
-      name: 'me.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from(picture, 'base64')
-    })
-    await expect(page.getByRole('img', { name: 'Your current photo' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
+    await expect(page.locator('input[type="file"]')).toHaveCount(0)
     await page.getByRole('textbox', { name: 'Daily word goal' }).fill('1000')
     await page.getByRole('textbox', { name: 'Your name' }).fill('Sara')
     await page.getByRole('combobox', { name: 'Theme' }).selectOption('dark')
@@ -1284,7 +1284,7 @@ test('keeps the writer, the look and the backups across a restart', async () => 
     await expect(again.getByRole('heading', { name: 'No novels yet' })).toBeVisible()
     await expect(again.getByText(/, Sara N$/)).toBeVisible()
     await expect(again.getByText('0 of 1,000 words today')).toBeVisible()
-    await expect(again.locator('.library-head img')).toHaveCount(1)
+    await expect(again.locator('.library-head img')).toHaveCount(0)
     await expect(again.locator('html')).toHaveAttribute('data-theme', 'dark')
     await shot(again, 'library-writer-dark')
     await again.keyboard.press('Control+Comma')

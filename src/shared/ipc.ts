@@ -55,7 +55,6 @@ export const CHANNELS = {
   librarySetCover: 'library:setCover',
   librarySetWriter: 'library:setWriter',
   libraryWriter: 'library:writer',
-  librarySetPhoto: 'library:setPhoto',
   ideasList: 'ideas:list',
   ideasKeep: 'ideas:keep',
   workspaceGet: 'workspace:get',
@@ -117,7 +116,6 @@ export interface WriterApi {
     setCover(id: string, bytes: Uint8Array | null): Promise<Novel>
     setWriter(patch: Partial<Writer>): Promise<Writer>
     writer(): Promise<Writer>
-    setPhoto(bytes: Uint8Array | null): Promise<Writer>
   }
   workspace: {
     get(projectId: string): Promise<WorkspaceLayout>
@@ -208,8 +206,7 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       update: unwrapping(library.update),
       setCover: unwrapping(library.setCover),
       setWriter: unwrapping(library.setWriter),
-      writer: unwrapping(library.writer),
-      setPhoto: unwrapping(library.setPhoto)
+      writer: unwrapping(library.writer)
     },
     workspace: {
       get: unwrapping(workspace.get),

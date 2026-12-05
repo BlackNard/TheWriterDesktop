@@ -129,6 +129,15 @@ describe('command palette', () => {
     expect(palette()).toBeInTheDocument()
   })
 
+  it('lists chapters with their numbers', async () => {
+    await seed('chapter', 'The first tide')
+    await seed('chapter', 'The second tide')
+    const user = await start()
+    await openNovel(user)
+    await ask(user, 'tide', '1. The first tide')
+    expect(options()[1]).toHaveTextContent('2. The second tide')
+  })
+
   it('opens a novel and jumps to one of its chapters', async () => {
     await seed('chapter', 'The first tide')
     const user = await start()

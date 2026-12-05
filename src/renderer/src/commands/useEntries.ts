@@ -40,7 +40,7 @@ function useLists(projectId: string | undefined): Lists {
 }
 
 export function useEntries(): { entries: Entry[]; failed: boolean } {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const show = useCommands((state) => state.show)
   const { projectId, base, pages, has, go, add } = useActions()
   const { projects, items, failed } = useLists(projectId)
@@ -85,9 +85,12 @@ export function useEntries(): { entries: Entry[]; failed: boolean } {
 
   if (has('manuscript')) {
     entries.push(
-      ...chaptersOf(items).map((chapter) =>
-        entry(chapter.id, 'chapter', chapter.title, () =>
-          go(`${base}/manuscript/${chapter.id}`, { write: true })
+      ...chaptersOf(items).map((chapter, index) =>
+        entry(
+          chapter.id,
+          'chapter',
+          `${(index + 1).toLocaleString(i18n.language)}. ${chapter.title}`,
+          () => go(`${base}/manuscript/${chapter.id}`, { write: true })
         )
       )
     )

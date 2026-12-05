@@ -119,22 +119,11 @@ export class LibraryService {
     return this.writer()
   }
 
-  setPhoto(bytes: unknown): Writer {
-    const picture = bytes === null ? null : toPicture(bytes, this.prepareImage)
-    this.db.transaction(() => {
-      this.repo.removePhoto()
-      if (picture) this.repo.addPhoto(this.newId(), picture, this.now().toISOString())
-    })
-    return this.writer()
-  }
-
   writer(): Writer {
-    const photo = this.repo.photo()
     const goal = Number(this.repo.setting('dailyGoal') ?? 0)
     return {
       name: this.repo.setting('name') ?? '',
-      dailyGoal: Number.isInteger(goal) && goal > 0 && goal <= NOVEL_LIMITS.dailyGoal ? goal : 0,
-      photo: photo ? dataUrl(photo) : null
+      dailyGoal: Number.isInteger(goal) && goal > 0 && goal <= NOVEL_LIMITS.dailyGoal ? goal : 0
     }
   }
 
