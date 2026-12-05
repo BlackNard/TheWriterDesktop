@@ -1,9 +1,60 @@
 import { TEXT_LIMITS } from '@shared/manuscript'
 import type { ManuscriptItem } from '@shared/types'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { useSavedField } from './useSavedField'
+
+const RELEASES = ['pointerup', 'pointercancel', 'dragend']
+
+function useAfterPress(watching: boolean, leave: () => void) {
+  const pressed = useRef(false)
+  const [waiting, setWaiting] = useState(false)
+  const latest = useRef(leave)
+  latest.current = leave
+
+  useEffect(() => {
+    if (!watching) return
+    const press = () => {
+      pressed.current = true
+    }
+    const lift = () => {
+      pressed.current = false
+    }
+    const lifts = [...RELEASES, 'keydown']
+    document.addEventListener('pointerdown', press, true)
+    for (const type of lifts) document.addEventListener(type, lift, true)
+    return () => {
+      lift()
+      document.removeEventListener('pointerdown', press, true)
+      for (const type of lifts) document.removeEventListener(type, lift, true)
+    }
+  }, [watching])
+
+  useEffect(() => {
+    if (!waiting) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const released = () => {
+      timer = setTimeout(() => {
+        setWaiting(false)
+        latest.current()
+      })
+    }
+    for (const type of RELEASES) document.addEventListener(type, released, true)
+    return () => {
+      clearTimeout(timer)
+      for (const type of RELEASES) document.removeEventListener(type, released, true)
+    }
+  }, [waiting])
+
+  return {
+    leaveWhenReleased() {
+      if (pressed.current) setWaiting(true)
+      else leave()
+    },
+    stay: () => setWaiting(false)
+  }
+}
 
 export function RowSynopsis(props: {
   item: ManuscriptItem
@@ -18,6 +69,7 @@ export function RowSynopsis(props: {
   const returning = useRef(false)
   const name = { name: item.title }
   const written = field.value.trim() !== ''
+  const press = useAfterPress(editing, () => props.onEditing(false))
 
   useEffect(() => {
     if (editing) {
@@ -30,9 +82,14 @@ export function RowSynopsis(props: {
     }
   }, [editing])
 
-  function close() {
+  function onFocus() {
+    press.stay()
+    field.onFocus()
+  }
+
+  function onBlur(event: FocusEvent<HTMLTextAreaElement>) {
     field.onBlur()
-    props.onEditing(false)
+    if (document.activeElement !== event.currentTarget) press.leaveWhenReleased()
   }
 
   if (editing) {
@@ -45,15 +102,16 @@ export function RowSynopsis(props: {
         rows={3}
         maxLength={TEXT_LIMITS.synopsis}
         value={field.value}
-        onFocus={field.onFocus}
+        onFocus={onFocus}
         onChange={field.onChange}
-        onBlur={close}
+        onBlur={onBlur}
         onKeyDown={(event) => {
           if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
           event.preventDefault()
           event.stopPropagation()
           returning.current = true
-          close()
+          field.onBlur()
+          props.onEditing(false)
         }}
       />
     )

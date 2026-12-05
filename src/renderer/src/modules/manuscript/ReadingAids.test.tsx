@@ -8,6 +8,7 @@ import en from '../../i18n/en.json'
 import { resetSaves } from '../../state/autosave'
 import { flushPendingEdits } from '../../state/flush'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useSprintStore } from '../../state/sprintStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { useWritingModes } from '../../state/writingModes'
 import { useWritingStore } from '../../state/writingStore'
@@ -71,6 +72,52 @@ const listed = () =>
     .queryAllByRole('listitem')
     .map((item) => [...item.children].map((child) => child.textContent))
 const used = (number: string) => o.used.replace('{{number}}', number)
+
+describe('the reading aid behind the sprint panel', () => {
+  const sprint = () => toggle(en.sprint.title)
+
+  afterEach(() => useSprintStore.getState().reset())
+
+  it.each([r.title, o.title])('brings %s back when the sprint panel closes', async (aid) => {
+    const { user } = await open()
+    await user.click(toggle(aid))
+    await user.click(sprint())
+    expect(panel(aid)).not.toBeInTheDocument()
+    await user.click(sprint())
+    expect(panel(aid)).toBeVisible()
+    expect(toggle(aid)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('brings it back when a sprint starts', async () => {
+    const { user, editor } = await open()
+    await user.click(toggle(r.title))
+    await user.click(sprint())
+    await user.click(
+      within(panel(en.sprint.title)!).getByRole('button', { name: en.sprint.start })
+    )
+    await waitFor(() => expect(panel(en.sprint.title)).not.toBeInTheDocument())
+    expect(panel(r.title)).toBeVisible()
+    await waitFor(() => expect(editor.view.dom).toHaveFocus())
+  })
+
+  it('remembers it for the next page while the sprint panel is open', async () => {
+    const { user } = await open()
+    await user.click(toggle(r.title))
+    await user.click(sprint())
+    cleanup()
+    await open()
+    expect(panel(r.title)).toBeVisible()
+  })
+
+  it('brings nothing back after snapshots forgot it', async () => {
+    const { user } = await open()
+    await user.click(toggle(r.title))
+    await user.click(toggle(en.snapshots.title))
+    await user.click(sprint())
+    await user.click(sprint())
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+})
 
 describe('the readability panel', () => {
   it('stays away until asked for and closes again', async () => {

@@ -412,6 +412,44 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveAccessibleDescription('2')
     await shot(page, 'numbered-writing')
     await page.getByRole('link', { name: 'Back to outline' }).click()
+  })
+
+  await test.step('the first click after typing a synopsis does what was clicked', async () => {
+    const field = (name: string) => page.getByRole('textbox', { name: `Synopsis of ${name}` })
+    const edit = (name: string) => page.getByRole('button', { name: `Edit synopsis of ${name}` })
+    const details = page.getByRole('complementary', { name: 'Details' })
+    await edit('Chapter 2').click()
+    await field('Chapter 2').fill('The storm breaks')
+    await edit('Chapter 1').click()
+    await expect(field('Chapter 1')).toBeFocused()
+    await expect(edit('Chapter 2')).toHaveText('The storm breaks')
+    await page.keyboard.press('Escape')
+    await edit('Chapter 2').click()
+    await row(page, 'Chapter 1').click()
+    await expect(details).toBeVisible()
+    await page.getByRole('button', { name: 'Close details' }).click()
+    await edit('Chapter 2').click()
+    await field('Chapter 2').fill('The storm arrives')
+    await page.getByRole('link', { name: 'Write Chapter 1', exact: true }).click()
+    await expect(textBox(page, 'Chapter 1')).toBeVisible()
+    await page.getByRole('link', { name: 'Back to outline' }).click()
+    await expect(edit('Chapter 2')).toHaveText('The storm arrives')
+  })
+
+  await test.step('a synopsis stays open while another window has the focus', async () => {
+    const field = page.getByRole('textbox', { name: 'Synopsis of Chapter 2' })
+    await page.getByRole('button', { name: 'Edit synopsis of Chapter 2' }).click()
+    await field.fill('The storm waits')
+    await field.dispatchEvent('focusout', { bubbles: true })
+    await expect
+      .poll(() => savedManuscript(page, STORY_TITLE))
+      .toContain('Chapter 2|revision|The storm waits')
+    await expect(field).toBeFocused()
+    await field.fill('The storm arrives')
+    await page.keyboard.press('Escape')
+    await expect
+      .poll(() => savedManuscript(page, STORY_TITLE))
+      .toContain('Chapter 2|revision|The storm arrives')
     await page.getByRole('radio', { name: 'Corkboard' }).check({ force: true })
   })
 
@@ -442,6 +480,7 @@ test('plans a manuscript, reorders it and keeps it, also right to left', async (
     for (const name of ['Chapter 4', 'Chapter 3']) {
       await row(page, name).click()
       await page.getByRole('button', { name: 'Delete', exact: true }).click()
+      await expect(page.getByRole('dialog')).toContainText('snapshots')
       await page.getByRole('button', { name: 'Delete permanently' }).click()
       await expect(row(page, name)).toHaveCount(0)
     }
@@ -1789,14 +1828,20 @@ test('searches the manuscript in both languages and keeps a to-do list', async (
     await expect(page.getByText('A second quay at dusk')).toBeVisible()
   })
 
-  await test.step('Arabic is found without its marks, and Arabic digits as Western ones', async () => {
+  await test.step('going back shows the same search with fresh results', async () => {
     await page.getByRole('link', { name: 'Back to outline' }).click()
+    await expect(
+      search(page).getByRole('searchbox', { name: 'Search the manuscript' })
+    ).toHaveValue('harbour')
+    await expect(snippets(page)).toHaveText(['The quiet Harbour'])
+  })
+
+  await test.step('Arabic is found without its marks, and Arabic digits as Western ones', async () => {
     await page.getByRole('link', { name: 'Write Chapter 2' }).click()
     await page.getByRole('button', { name: 'Right to left' }).click()
     await textBox(page, 'Chapter 2').click()
     await page.keyboard.type(`في ${arabicHouse} الكبير عام ٢٠٢٦`)
     await page.getByRole('link', { name: 'Back to outline' }).click()
-    await toggle(page, 'Search').click()
     await find(page, '2026')
     await expect(snippets(page).locator('mark')).toHaveText('٢٠٢٦')
     await find(page, 'بيت')
@@ -1857,7 +1902,6 @@ test('searches the manuscript in both languages and keeps a to-do list', async (
     await again.getByRole('combobox', { name: 'Language' }).selectOption('ar')
     await again.keyboard.press('Control+Digit0')
     await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
-    await again.getByRole('button', { name: 'المهام', exact: true }).click()
     await expect(again.getByRole('complementary', { name: 'المهام' })).toBeVisible()
     await expect.poll(() => values(again)).toEqual(['Name the lamp room', 'Check the tides'])
     await shot(again, 'todo-arabic')
@@ -1879,6 +1923,12 @@ function storedSprints() {
     .map((row) => `${row.words} ${row.ended ? 'ended' : 'open'}`)
   database.close()
   return rows
+}
+
+function renameTable(from: string, to: string) {
+  const database = new DatabaseSync(join(userData, 'library.db'))
+  database.exec(`ALTER TABLE ${from} RENAME TO ${to}`)
+  database.close()
 }
 
 function ageOpenSprint(minutes: number) {
@@ -1904,11 +1954,18 @@ test('times a writing sprint and records it, also when the window closes during 
     await page.getByRole('link', { name: 'Write Chapter 1' }).click()
     await textBox(page, 'Chapter 1').click()
     await page.keyboard.type('Before the sprint')
+    const aid = page.getByRole('complementary', { name: 'Readability' })
+    await page.getByRole('button', { name: 'Readability', exact: true }).click()
+    await toggle(page).click()
+    await expect(aid).toBeHidden()
+    await toggle(page).click()
+    await expect(aid).toBeVisible()
     await toggle(page).click()
     await expect(panel(page).getByRole('textbox', { name: 'Minutes' })).toHaveValue('15')
     await panel(page).getByRole('textbox', { name: 'Word target' }).fill('50')
     await start(page)
     await expect(panel(page)).toBeHidden()
+    await expect(aid).toBeVisible()
     await expect(textBox(page, 'Chapter 1')).toBeFocused()
     await expect(status(page)).toContainText(/Time left: 1[45]:\d\d/)
     await page.keyboard.type(' came four new words')
@@ -1930,8 +1987,16 @@ test('times a writing sprint and records it, also when the window closes during 
     await start(page)
     await expect(status(page)).toBeVisible()
     ageOpenSprint(16)
+    renameTable('sprints', 'sprints_away')
+    const unreadable = (problem: string) => problem.includes('no such table: sprints')
     await page.reload()
-    await expect(page.getByText('Sprint finished. Words: 0')).toBeVisible()
+    await expect.poll(() => first.problems.some(unreadable)).toBe(true)
+    const finished = page.getByText('Sprint finished. Words: 0')
+    await expect(finished).toBeHidden()
+    renameTable('sprints_away', 'sprints')
+    await expect(finished).toBeVisible()
+    const others = first.problems.filter((problem) => !unreadable(problem))
+    first.problems.splice(0, first.problems.length, ...others)
     expect(storedSprints()).toEqual(['5 ended', '0 ended'])
   })
 

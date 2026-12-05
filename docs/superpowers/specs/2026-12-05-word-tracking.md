@@ -11,6 +11,6 @@ The footer of a writing page shows words, characters, the words of this session 
 - Today and the goal are read when a writing page opens. Every save refreshes today, and an older answer never replaces the total of a newer save. A new day starts from zero.
 - Session and today follow saves, so they trail typing by the autosave pause.
 
-As before, words typed again after being deleted count again.
+Words typed again after being deleted count again, and so does undoing a deletion that was already saved. "Today" refreshes at the next save or when a writing page opens, not at midnight by itself.
 
 Not verified by automation: how the footer and header look and wrap in a narrow window, Arabic by eye, and a day changing while the app is open.

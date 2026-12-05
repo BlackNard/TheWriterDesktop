@@ -261,7 +261,7 @@
     "moved": "انتقل {{name}} إلى الموضع {{position}} من {{total}}.",
     "delete": "حذف",
     "deleteHeading": "حذف «{{title}}»؟",
-    "deleteWarning": "سيُحذف نصه وملاحظات تخطيطه نهائيًا.",
+    "deleteWarning": "سيُحذف نصه وملاحظات تخطيطه ولقطاته نهائيًا.",
     "deleteConfirm": "حذف نهائي",
     "write": "الكتابة في {{name}}"
   },

@@ -1,11 +1,12 @@
 import { WriterError } from '@shared/ipc'
 import type { ChapterMatches, DocNode } from '@shared/types'
 import type { Editor } from '@tiptap/core'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import en from '../../i18n/en.json'
 import { queueSave, resetSaves } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useOutlineStore } from '../../state/outlineStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { useWritingModes } from '../../state/writingModes'
 import { useWritingStore } from '../../state/writingStore'
@@ -43,6 +44,7 @@ afterEach(() => {
   useWorkspaceStore.getState().reset()
   useWritingModes.getState().reset()
   useWritingStore.getState().reset()
+  useOutlineStore.getState().reset()
 })
 
 async function open() {
@@ -197,6 +199,45 @@ describe('the search panel', () => {
     const editor = await editorFor('Harbour')
     expect(currentPath()).toBe(`/project/p1/manuscript/${second}`)
     expect(editor.state.selection.empty).toBe(true)
+  })
+
+  it('shows the same search with fresh results on the way back', async () => {
+    const { user, panel, box } = await open()
+    await user.type(box, 'harbour')
+    await waitFor(() => expect(snippets(panel)).toHaveLength(2))
+    await user.click(snippets(panel)[1])
+    await editorFor('Arrival')
+    await api.manuscript.saveBody(first, doc('No harbour lights.', 'A harbour bell.'))
+    api.manuscript.search.mockClear()
+    await user.click(screen.getByRole('link', { name: en.editor.back }))
+    const again = await screen.findByRole('complementary', { name: s.title })
+    expect(within(again).getByRole('searchbox', { name: s.input })).toHaveValue('harbour')
+    await waitFor(() =>
+      expect(snippets(again).map((link) => link.textContent)).toEqual([
+        'No harbour lights.',
+        'A harbour bell.'
+      ])
+    )
+    expect(api.manuscript.search.mock.calls).toEqual([['p1', 'harbour']])
+  })
+
+  it('keeps the open panel and the query of each novel apart', async () => {
+    api = fakeApi([fakeProject('p1', 'One'), fakeProject('p2', 'Two')])
+    const { user, box, toggle } = await open()
+    await user.type(box, 'water')
+    await user.click(toggle)
+    cleanup()
+    openWorkspace(api, '/project/p2/manuscript')
+    const other = await screen.findByRole('button', { name: s.title })
+    expect(other).toHaveAttribute('aria-pressed', 'false')
+    await user.click(other)
+    expect(screen.getByRole('searchbox', { name: s.input })).toHaveValue('')
+    cleanup()
+    openWorkspace(api, '/project/p1/manuscript')
+    const mine = await screen.findByRole('button', { name: s.title })
+    expect(mine).toHaveAttribute('aria-pressed', 'false')
+    await user.click(mine)
+    expect(screen.getByRole('searchbox', { name: s.input })).toHaveValue('water')
   })
 
   it('gives way to the details of a chapter and back', async () => {

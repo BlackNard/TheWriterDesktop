@@ -10,16 +10,17 @@ import { TasksPanel } from './TasksPanel'
 import { useDrag } from './useDrag'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useOutlineStore, type OutlinePanel } from '../../state/outlineStore'
 
 const VIEW_KEY = 'manuscript.view'
 const VIEWS: { id: View; icon: string }[] = [
   { id: 'list', icon: 'list' },
   { id: 'cards', icon: 'layout-grid' }
 ]
-const PANELS = [
+const PANELS: { id: OutlinePanel; icon: string; label: string }[] = [
   { id: 'search', icon: 'search', label: 'search.title' },
   { id: 'tasks', icon: 'list-todo', label: 'tasks.title' }
-] as const
+]
 const ignore = () => undefined
 
 function storedView(): View {
@@ -45,7 +46,8 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
   const [view, setView] = useState<View>(storedView)
   const [selection, setSelection] = useState<{ id: string; fresh: boolean } | null>(null)
   const [announcement, setAnnouncement] = useState('')
-  const [panel, setPanel] = useState<(typeof PANELS)[number]['id'] | null>(null)
+  const panel = useOutlineStore((state) => state.panels[projectId] ?? null)
+  const showPanel = useOutlineStore((state) => state.showPanel)
   const [refocus, setRefocus] = useState<{ id: string } | null>(null)
   const tree = useRef<HTMLUListElement>(null)
   const newChapter = useRef<HTMLButtonElement>(null)
@@ -59,7 +61,7 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
   }, [refocus])
 
   function select(id: string, fresh: boolean) {
-    setPanel(null)
+    showPanel(projectId, null)
     setSelection({ id, fresh })
   }
 
@@ -121,7 +123,7 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
                 aria-pressed={panel === id}
                 onClick={() => {
                   setSelection(null)
-                  setPanel(panel === id ? null : id)
+                  showPanel(projectId, panel === id ? null : id)
                 }}
               >
                 <Icon name={icon} size={16} />

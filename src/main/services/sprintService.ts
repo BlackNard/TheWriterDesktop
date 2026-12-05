@@ -99,11 +99,15 @@ export class SprintService {
 
   recover(): void {
     const open = this.sprints.open()
-    if (open) this.sprints.end(open.id, open.seenAt)
+    if (open) this.endBy(open, Date.parse(open.seenAt))
   }
 
   private endNow(sprint: SprintRow): void {
-    const ended = Math.min(this.now().getTime(), sprintDeadline(sprint))
+    this.endBy(sprint, this.now().getTime())
+  }
+
+  private endBy(sprint: SprintRow, time: number): void {
+    const ended = Math.min(time, sprintDeadline(sprint))
     this.sprints.end(sprint.id, new Date(ended).toISOString())
   }
 

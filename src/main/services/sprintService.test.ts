@@ -274,4 +274,13 @@ describe('after a crash', () => {
     sprints.recover()
     expect(stored()).toEqual([{ words: 2, seenAt: at(30), endedAt: at(30) }])
   })
+
+  it('never ends it after its time, also when it was seen in the grace seconds', () => {
+    start(1)
+    pass(68)
+    write('just after')
+    pass(86_400)
+    sprints.recover()
+    expect(stored()).toEqual([{ words: 2, seenAt: at(68), endedAt: at(60) }])
+  })
 })
