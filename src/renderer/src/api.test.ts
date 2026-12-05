@@ -16,6 +16,7 @@ describe('getApi', () => {
       manuscript: {},
       connections: {},
       library: {},
+      writing: {},
       ideas: {}
     })
     const { getApi } = await import('./api')

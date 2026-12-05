@@ -212,7 +212,12 @@ describe('saving text', () => {
     const id = add('chapter', 'C')
     const text = body('The lantern swung.', 'قَالَ الكَاتِبُ')
     const saved = manuscript.saveBody(id, text)
-    expect(saved).toEqual({ wordCount: 5, updatedAt: manuscript.get(id).updatedAt })
+    expect(saved).toEqual({
+      wordCount: 5,
+      updatedAt: manuscript.get(id).updatedAt,
+      gained: 5,
+      wordsToday: 5
+    })
     expect(manuscript.get(id).body).toEqual(text)
     expect(db.get<{ body_text: string }>('SELECT body_text FROM items WHERE id = ?', id)!.body_text).toBe(
       'The lantern swung.\nقَالَ الكَاتِبُ'
@@ -293,6 +298,36 @@ describe('saving text', () => {
   it('refuses text for a scene card', () => {
     const scene = add('scene', 'S', add('scenegroup', 'G'))
     expect(() => manuscript.saveBody(scene, body('x'))).toThrow(failing('validation'))
+  })
+})
+
+describe('words gained by a save', () => {
+  it('reports what the save added and the total of the day', () => {
+    const id = add('chapter', 'C')
+    expect(manuscript.saveBody(id, body('one two three'))).toMatchObject({ gained: 3, wordsToday: 3 })
+    expect(manuscript.saveBody(id, body('one two three four'))).toMatchObject({ gained: 1, wordsToday: 4 })
+    expect(manuscript.saveBody(id, body('one two three four'))).toMatchObject({ gained: 0, wordsToday: 4 })
+  })
+
+  it('never lowers today when words are deleted', () => {
+    const id = add('chapter', 'C')
+    manuscript.saveBody(id, body('one two three'))
+    expect(manuscript.saveBody(id, { type: 'doc' })).toMatchObject({ wordCount: 0, gained: 0, wordsToday: 3 })
+    expect(manuscript.saveBody(id, body('again'))).toMatchObject({ gained: 1, wordsToday: 4 })
+  })
+
+  it('totals today across every novel and free writing', () => {
+    manuscript.saveBody(add('chapter', 'C'), body('one two'))
+    const other = projects.create({ title: 'Other', blueprintId: 'blank' }).id
+    const page = manuscript.freePage(other)
+    expect(manuscript.saveBody(page.id, body('three'))).toMatchObject({ gained: 1, wordsToday: 3 })
+  })
+
+  it('counts nothing twice when free writing becomes a chapter', () => {
+    const page = manuscript.freePage(project)
+    manuscript.saveBody(page.id, body('loose thoughts'))
+    const { id } = manuscript.makeChapter(project, 'C')
+    expect(manuscript.saveBody(id, body('loose thoughts'))).toMatchObject({ gained: 0, wordsToday: 2 })
   })
 })
 

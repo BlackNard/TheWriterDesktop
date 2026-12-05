@@ -71,8 +71,15 @@ function fakeWorkspace(projects: Project[]) {
 export function fakeApi(projects: Project[] = []) {
   let settings: AppSettings = { language: 'en', theme: 'system' }
   const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
+  const library = fakeLibrary(projects, () => list())
   return {
-    library: fakeLibrary(projects, () => list()),
+    library,
+    writing: {
+      today: vi.fn<WriterApi['writing']['today']>(async () => ({
+        wordsToday: library.state.wordsToday,
+        dailyGoal: (await library.writer()).dailyGoal
+      }))
+    },
     ideas: fakeIdeas(),
     projects: {
       list,
@@ -104,7 +111,7 @@ export function fakeApi(projects: Project[] = []) {
       openFolder: vi.fn<WriterApi['backups']['openFolder']>(async () => {})
     },
     startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
-    manuscript: fakeManuscript(),
+    manuscript: fakeManuscript(library.state),
     connections: {
       tags: unused(),
       setTags: unused(),

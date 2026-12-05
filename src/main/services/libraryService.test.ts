@@ -127,6 +127,17 @@ describe('words written each day', () => {
   })
 })
 
+describe('today for the writing page', () => {
+  it('gives the words of today and the daily goal', () => {
+    expect(library.today()).toEqual({ wordsToday: 0, dailyGoal: 0 })
+    library.setWriter({ dailyGoal: 500 })
+    manuscript.saveBody(chapter('One'), text('a b'))
+    expect(library.today()).toEqual({ wordsToday: 2, dailyGoal: 500 })
+    later(1)
+    expect(library.today()).toEqual({ wordsToday: 0, dailyGoal: 500 })
+  })
+})
+
 describe('editing a novel', () => {
   it('stores its details and moves it to the front', () => {
     later(1)

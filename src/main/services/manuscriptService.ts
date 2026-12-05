@@ -221,12 +221,11 @@ export class ManuscriptService {
       const updatedAt = this.timestamp()
       this.items.saveBody(row.id, { json, text, wordCount, updatedAt })
       if (row.typeKey === 'chapter') this.library.wrote(row.projectId, row.id)
-      const gained = wordCount - row.wordCount
-      if (typed && gained > 0) {
-        this.library.addWords(row.projectId, localDay(this.now()), gained)
-      }
+      const gained = typed ? Math.max(0, wordCount - row.wordCount) : 0
+      const day = localDay(this.now())
+      if (gained > 0) this.library.addWords(row.projectId, day, gained)
       this.projects.touch(row.projectId, updatedAt)
-      return { wordCount, updatedAt }
+      return { wordCount, updatedAt, gained, wordsToday: this.library.wordsOn(day) }
     })
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countWords, foldForSearch, plainText, searchTerms } from './text'
+import { countCharacters, countWords, foldForSearch, plainText, searchTerms } from './text'
 import type { DocMark, DocNode } from './types'
 
 const paragraph = (...content: DocNode[]): DocNode => ({ type: 'paragraph', content })
@@ -52,6 +52,24 @@ describe('countWords', () => {
     ['hello 😀', 1]
   ])('counts %j as %i', (value, expected) => {
     expect(countWords(value)).toBe(expected)
+  })
+})
+
+describe('countCharacters', () => {
+  it.each<[string, number]>([
+    ['', 0],
+    ['one two', 7],
+    [' a\tb ', 5],
+    ['ab\ncd\r\nef\u2028g\u2029h', 8],
+    ['caf\u00e9', 4],
+    ['cafe\u0301', 4],
+    ['\u0642\u064e\u0627\u0644\u064e', 3],
+    ['\u0643\u062a\u0640\u0627\u0628', 5],
+    ['a\u200fb\u200dc\ufeff\u00ad', 3],
+    ['hi \u{1f600}', 4],
+    ['\u00a0', 1]
+  ])('counts %j as %i', (value, expected) => {
+    expect(countCharacters(value)).toBe(expected)
   })
 })
 

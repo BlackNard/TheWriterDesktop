@@ -33,6 +33,9 @@ const bridge: Bridge<WriterApi> = {
     setWriter: invoking(CHANNELS.librarySetWriter),
     writer: invoking(CHANNELS.libraryWriter)
   },
+  writing: {
+    today: invoking(CHANNELS.writingToday)
+  },
   workspace: {
     get: invoking(CHANNELS.workspaceGet),
     save: invoking(CHANNELS.workspaceSave),

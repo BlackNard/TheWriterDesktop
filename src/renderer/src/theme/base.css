@@ -769,6 +769,13 @@ button[aria-pressed='true'] {
   flex-direction: column;
 }
 
+.writing-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
 .writing-footer {
   position: sticky;
   inset-block-end: calc(-1 * var(--space-6));

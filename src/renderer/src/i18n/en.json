@@ -313,7 +313,11 @@
     "replaceAll": "Replace all",
     "typewriter": "Typewriter mode",
     "focusMode": "Focus mode",
-    "leaveFocusMode": "Leave focus mode"
+    "leaveFocusMode": "Leave focus mode",
+    "characters": "Characters: {{number}}",
+    "session": "This session: {{number}}",
+    "today": "Today: {{number}}",
+    "todayOfGoal": "Today: {{number}} of {{goal}}"
   },
   "frame": {
     "menu": "Menu",
