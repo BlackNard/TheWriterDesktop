@@ -35,7 +35,6 @@ export type NovelPatch = Partial<NovelDetails & { title: string; summary: string
 export interface Writer {
   name: string
   dailyGoal: number
-  photo: string | null
 }
 
 export interface LibraryOverview {

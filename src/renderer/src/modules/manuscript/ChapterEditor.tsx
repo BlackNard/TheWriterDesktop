@@ -1,7 +1,7 @@
 import { STATUSES } from '@shared/manuscript'
 import type { DocNode, ManuscriptItem, ManuscriptStatus } from '@shared/types'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getApi } from '../../api'
@@ -13,6 +13,7 @@ import { useManuscriptStore } from '../../state/manuscriptStore'
 import { readable } from './readable'
 import { useSavedField } from './useSavedField'
 import { bodyKey } from './useTextEditor'
+import { ChapterNumber } from './ChapterNumber'
 import { WritingSurface } from './WritingSurface'
 
 type Loaded = { body: DocNode | null } | { failure: string } | null
@@ -27,6 +28,7 @@ export async function loadBody(id: string): Promise<DocNode | null> {
 
 function Header(props: {
   item: ManuscriptItem
+  number: number
   previous: ManuscriptItem | undefined
   next: ManuscriptItem | undefined
 }) {
@@ -34,6 +36,7 @@ function Header(props: {
   const { item, previous, next } = props
   const update = useManuscriptStore((state) => state.update)
   const title = useSavedField(item.id, 'title', item.title)
+  const numberId = useId()
   const base = `/project/${item.projectId}/manuscript`
   const neighbour = (target: ManuscriptItem | undefined, label: string, icon: string) =>
     target && (
@@ -56,9 +59,11 @@ function Header(props: {
         {neighbour(previous, t('editor.previous'), 'chevron-up')}
         {neighbour(next, t('editor.next'), 'chevron-down')}
       </span>
+      <ChapterNumber id={numberId} number={props.number} />
       <input
         type="text"
         className="writing-title"
+        aria-describedby={numberId}
         aria-label={t('manuscript.title')}
         dir="auto"
         maxLength={200}
@@ -85,6 +90,7 @@ function Header(props: {
 
 export function ChapterEditor(props: {
   item: ManuscriptItem
+  number: number
   previous: ManuscriptItem | undefined
   next: ManuscriptItem | undefined
 }) {
@@ -110,7 +116,14 @@ export function ChapterEditor(props: {
     [loaded]
   )
 
-  const header = <Header item={props.item} previous={props.previous} next={props.next} />
+  const header = (
+    <Header
+      item={props.item}
+      number={props.number}
+      previous={props.previous}
+      next={props.next}
+    />
+  )
 
   if (opens && loaded && 'body' in loaded) {
     return <WritingSurface item={props.item} body={loaded.body} header={header} />

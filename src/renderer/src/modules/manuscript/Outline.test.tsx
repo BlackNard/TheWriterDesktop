@@ -73,6 +73,22 @@ describe('the outline', () => {
     ])
   })
 
+  it('numbers chapters in their current order, in both views', async () => {
+    await seed('chapter', 'A')
+    await seed('chapter', 'B')
+    await seed('chapter', 'C')
+    const user = await open()
+    const numbered = () =>
+      rows().map((title) => `${node(title!).querySelector('.chapter-number')?.textContent} ${title}`)
+    expect(numbered()).toEqual(['1 A', '2 B', '3 C'])
+    expect(row('B')).toHaveAccessibleDescription('2')
+    row('A').focus()
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await waitFor(() => expect(numbered()).toEqual(['1 B', '2 A', '3 C']))
+    await user.click(screen.getByRole('radio', { name: m.cards }))
+    expect(numbered()).toEqual(['1 B', '2 A', '3 C'])
+  })
+
   it('changes the status from the row', async () => {
     const id = await seed('chapter', 'A')
     const user = await open()

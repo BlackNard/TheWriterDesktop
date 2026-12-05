@@ -45,6 +45,7 @@ export function ManuscriptModule({ projectId, itemId }: { projectId: string; ite
         <ChapterEditor
           key={itemId}
           item={writable[index]}
+          number={index + 1}
           previous={writable[index - 1]}
           next={writable[index + 1]}
         />

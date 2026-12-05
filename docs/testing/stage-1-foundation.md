@@ -1,11 +1,18 @@
 # Test stage 1: foundation
 
-About 25 minutes. New since your last stage test: the writing desk design (steps A to F). If you had not finished steps 1 to 16, they still apply.
+New since your last test: chapter numbers and no profile photo (steps G and H, about 5 minutes). Steps A to F and 1 to 16 are the earlier checks.
 
 ## Before you start
 - Close every other copy of TheWriter.
 - Run `TheWriter.exe` from this folder. Do not install anything.
 - Test builds share one library in `%APPDATA%\TheWriter`. If you ran the last stage build, nothing is upgraded this time. Coming from an older build, **the library is upgraded**: a copy is saved first, and older builds will no longer open it.
+
+## New in this build
+
+| # | Do this | Expected | Pass? |
+|---|---------|----------|-------|
+| G | Open **Manuscript** with a few chapters. Drag one to another place, move one with **Alt** and an arrow key, and switch to **Corkboard**. Then write in a chapter and open **Whole book**. | Every chapter shows its number, and the numbers follow the new order everywhere. | |
+| H | Open **Settings**, then the Library. | There is no photo setting and no photo beside the greeting. Your name, daily goal and novel covers are as before. | |
 
 ## The writing desk
 
@@ -23,7 +30,7 @@ About 25 minutes. New since your last stage test: the writing desk design (steps
 | # | Do this | Expected | Pass? |
 |---|---------|----------|-------|
 | 1 | Open the app. Then open **Settings**. | Your novels are all in the Library. Settings lists a backup of type **Before upgrade**. | |
-| 2 | In **Settings** choose **Your photo**, type **Your name** and set **Daily word goal** to 300. Go back to the Library. | The greeting uses your name and photo, and shows today's words against 300 with a bar. | |
+| 2 | In **Settings** type **Your name** and set **Daily word goal** to 300. Go back to the Library. | The greeting uses your name, and shows today's words against 300 with a bar. | |
 | 3 | On a novel choose the pencil. Set **Genre**, **Time period**, **Target words**, **Deadline** and **Cover picture** (a real photo from your computer), then **Save**. | The card shows them, the cover looks good, and the deadline line gives words a day. | |
 | 4 | Choose the pencil again, **Remove picture**, then **Cancel**. | The cover is still there. | |
 | 5 | Choose **Continue** on the card, write a few sentences, and return to the Library. | You land where you can type at once. Words today, the streak and the card's progress went up. | |

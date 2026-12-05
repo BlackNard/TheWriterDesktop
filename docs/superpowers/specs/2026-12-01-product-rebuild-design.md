@@ -24,7 +24,7 @@ The first design followed a "modular workspace" vision that did not match the we
 | Story bible | Characters, character, world, locations, location, glossary, relationship map | Characters, places (optional regions) and terms listed beside one profile. A profile is one scrolling page: overview fields, questionnaire, notes (#tags, [[links]]), connections (appears in, relationships, backlinks), images. Relationship map and notes graph are views here |
 | Scenario | Timeline, scenes | A planning sheet used before writing, linked to nothing else. Events: cards with title, bullet points and colour, as a numbered sequence or on a free board. Scenes: one sequence of scene cards, optionally grouped under chapter labels. Stage 4 adds the structure planner (three acts, hero's journey, Save the Cat, custom) and plot threads to this page |
 | Ideas | new | Free canvas of idea cards: drag, group, connect; turn a card into a chapter, scene card, character, place or note; prompt deck and what-if questions |
-| Writing and settings | Profile | Daily goal, per-novel deadline, sprint history, streak, heatmap, chapters per day; name, photo, language, theme, backups, music library |
+| Writing and settings | Profile | Daily goal, per-novel deadline, sprint history, streak, heatmap, chapters per day; name, language, theme, backups, music library |
 
 Frame on every page: compact header (menu, title, save state, command palette, shortcuts, language, theme, music, search), slide-out menu per novel arranged by Customize and Templates, breadcrumb, toasts, confirm dialogs, shortcuts dialog. Quick capture (`Ctrl+Shift+I`) works from any page.
 

@@ -247,24 +247,10 @@ describe('the writer', () => {
     expect(name()).toHaveValue('S')
   })
 
-  it('chooses and removes a photo', async () => {
-    const user = await open()
-    const file = new File([new Uint8Array([1, 2, 3])], 'me.png', { type: 'image/png' })
-    await user.upload(screen.getByLabelText(s.photo), file)
-    expect(await screen.findByRole('img', { name: s.photoShown })).toBeVisible()
-    expect(api.library.setPhoto).toHaveBeenCalledWith(new Uint8Array([1, 2, 3]))
-    await user.click(screen.getByRole('button', { name: s.removePhoto }))
-    await waitFor(() => expect(screen.queryByRole('img', { name: s.photoShown })).not.toBeInTheDocument())
-    expect(screen.getByLabelText(s.photo)).toHaveFocus()
-  })
-
-  it('explains a photo that cannot be used', async () => {
-    const user = await open(() => {
-      api.library.setPhoto.mockRejectedValue(new WriterError('validation', 'bad'))
-    })
-    const file = new File(['x'], 'me.png', { type: 'image/png' })
-    await user.upload(screen.getByLabelText(s.photo), file)
-    expect(await screen.findByRole('alert')).toHaveTextContent(s.photoProblem)
+  it('asks for no profile photo', async () => {
+    await open()
+    expect(screen.queryByLabelText(/photo/i)).not.toBeInTheDocument()
+    expect(document.querySelector('input[type="file"]')).toBeNull()
   })
 
   it('shows a failure to load and can retry', async () => {

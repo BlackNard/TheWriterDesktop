@@ -261,15 +261,6 @@ describe('the dashboard', () => {
     expect(await screen.findByText(lib[key])).toBeVisible()
   })
 
-  it('shows the writer photo beside the greeting', async () => {
-    open([novel], (fake) => fake.library.greet({ photo: 'data:image/png;base64,AA==' }))
-    await screen.findByText('The Long Road')
-    expect(document.querySelector('.library-head img')).toHaveAttribute(
-      'src',
-      'data:image/png;base64,AA=='
-    )
-  })
-
   it('shows words today and the streak', async () => {
     open([novel], (fake) => Object.assign(fake.library.state, { wordsToday: 1620, streak: 5, best: 12 }))
     expect(await screen.findByText(fill(lib.wordsToday, { number: '1,620' }))).toBeVisible()

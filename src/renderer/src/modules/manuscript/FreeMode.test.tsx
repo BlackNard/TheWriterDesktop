@@ -55,6 +55,16 @@ async function type(box: HTMLElement, text: string) {
 const stored = async (id: string) => JSON.stringify((await api.manuscript.get(id)).body)
 
 describe('whole book view', () => {
+  it('numbers every chapter', async () => {
+    await chapter('First')
+    await chapter('Second')
+    openWorkspace(api, '/project/p1/manuscript/book')
+    await textBox('Second')
+    expect(
+      screen.getAllByRole('article').map((article) => article.querySelector('.chapter-number')?.textContent)
+    ).toEqual(['1', '2'])
+  })
+
   it('is reached from the outline and shows every chapter in order on one page', async () => {
     await chapter('First', 'one two')
     await chapter('Second', 'three')

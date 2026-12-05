@@ -66,6 +66,15 @@ describe('opening a chapter', () => {
     expect(screen.getByText(en.manuscript.words.replace('{{number}}', '7'))).toBeVisible()
   })
 
+  it('shows where the chapter stands in the book', async () => {
+    const { user } = await open(second, 'Second')
+    const title = () => screen.getByRole('textbox', { name: en.manuscript.title })
+    expect(title()).toHaveAccessibleDescription('2')
+    await user.click(screen.getByRole('link', { name: e.previous }))
+    await editorFor('First')
+    expect(title()).toHaveAccessibleDescription('1')
+  })
+
   it('is reached from the outline and leads back to it', async () => {
     const user = openWorkspace(api, '/project/p1/manuscript')
     await user.click(
