@@ -612,13 +612,50 @@ textarea {
 }
 
 .node-synopsis {
+  flex-basis: 100%;
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  text-align: start;
+}
+
+.node-synopsis span {
   display: -webkit-box;
   overflow: hidden;
-  margin: 0;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  font-size: var(--font-size-small);
+  -webkit-line-clamp: 2;
+  inline-size: 100%;
+  white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+.outline-cards .node-synopsis span {
+  -webkit-line-clamp: 4;
+}
+
+.node-synopsis-add {
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.node-synopsis-input {
+  flex-basis: 100%;
+  inline-size: 100%;
+  resize: vertical;
+  font-size: var(--font-size-small);
+}
+
+.outline-cards .node-synopsis,
+.outline-cards .node-synopsis-input {
+  flex-basis: auto;
+}
+
+.outline-cards .node-synopsis-add {
+  align-self: flex-start;
 }
 
 @media (max-width: 60rem) {

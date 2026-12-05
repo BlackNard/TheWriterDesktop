@@ -120,11 +120,68 @@ describe('the outline', () => {
     await api.manuscript.update(await seed('chapter', 'A'), { synopsis: 'The storm' })
     const user = await open()
     expect(outline()).toHaveClass('outline-list')
-    expect(screen.queryByText('The storm')).not.toBeInTheDocument()
+    expect(within(outline()).getByText('The storm')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: m.cards }))
     expect(outline()).toHaveClass('outline-cards')
     expect(within(outline()).getByText('The storm')).toBeInTheDocument()
     expect(localStorage.getItem('manuscript.view')).toBe('cards')
+  })
+})
+
+describe('the inline synopsis', () => {
+  const add = (title: string) =>
+    within(node(title)).getByRole('button', { name: named(m.addSynopsis, title) })
+  const edit = (title: string) =>
+    within(node(title)).getByRole('button', { name: named(m.editSynopsis, title) })
+  const box = (title: string) =>
+    within(node(title)).getByRole('textbox', { name: named(m.synopsisOf, title) })
+  const stored = async () => (await api.manuscript.list('p1'))[0].synopsis
+
+  it.each(['list', 'cards'] as const)('is written in place in the %s view', async (view) => {
+    localStorage.setItem('manuscript.view', view)
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(add('A'))
+    expect(box('A')).toHaveFocus()
+    expect(box('A')).toHaveAttribute('dir', 'auto')
+    await user.type(box('A'), 'The storm')
+    await user.keyboard('{Escape}')
+    expect(edit('A')).toHaveFocus()
+    expect(edit('A')).toHaveTextContent('The storm')
+    await waitFor(async () => expect(await stored()).toBe('The storm'))
+  })
+
+  it('saves when the field is left and keeps the focus where the writer went', async () => {
+    await api.manuscript.update(await seed('chapter', 'A'), { synopsis: 'Old' })
+    const user = await open()
+    await user.click(edit('A'))
+    await user.type(box('A'), ' and new')
+    await user.click(row('A'))
+    expect(row('A')).toHaveFocus()
+    expect(edit('A')).toHaveTextContent('Old and new')
+    await waitFor(async () => expect(await stored()).toBe('Old and new'))
+    expect(field(m.synopsis)).toHaveValue('Old and new')
+  })
+
+  it('is saved when the window closes while it is being typed', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(add('A'))
+    await user.type(box('A'), 'Half a thought')
+    await act(() => flushPendingEdits())
+    expect(await stored()).toBe('Half a thought')
+  })
+
+  it('stops the row from being dragged while text is being selected', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    const dragged = () => node('A').querySelector('.node-row')!.getAttribute('draggable')
+    expect(dragged()).toBe('true')
+    await user.click(add('A'))
+    expect(dragged()).toBe('false')
+    await user.keyboard('{Escape}')
+    expect(dragged()).toBe('true')
+    expect(add('A')).toHaveFocus()
   })
 })
 
