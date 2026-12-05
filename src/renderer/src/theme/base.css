@@ -698,7 +698,7 @@ textarea {
   min-inline-size: 0;
 }
 
-.snapshots-panel {
+.side-panel {
   position: sticky;
   display: flex;
   flex: 0 0 17rem;
@@ -715,12 +715,12 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-.snapshots-panel > * {
+.side-panel > * {
   flex-shrink: 0;
   margin: 0;
 }
 
-.snapshots-panel h2 {
+.side-panel h2 {
   font-size: var(--font-size-heading);
 }
 
@@ -764,6 +764,42 @@ textarea {
   min-block-size: 0;
 }
 
+.measures,
+.overused-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.overused-list {
+  padding: 0;
+  list-style: none;
+}
+
+.measures > div,
+.overused-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.measures dd {
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.overused-threshold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.overused-threshold button {
+  min-inline-size: 2.25rem;
+}
+
 @media (max-width: 60rem) {
   .writing-desk.with-side {
     flex-direction: column;
@@ -774,7 +810,7 @@ textarea {
     inline-size: 100%;
   }
 
-  .snapshots-panel {
+  .side-panel {
     position: static;
     order: -1;
     flex: 0 0 auto;
@@ -1002,6 +1038,12 @@ button[aria-pressed='true'] {
 
 .find-match-current {
   background: var(--color-match-current);
+}
+
+.overused-word {
+  background: var(--accent-soft);
+  text-decoration: underline var(--ochre);
+  text-underline-offset: 0.2em;
 }
 
 .writing.focused {

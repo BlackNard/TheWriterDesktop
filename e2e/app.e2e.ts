@@ -1004,6 +1004,113 @@ test('keeps snapshots of a chapter and restores them without losing anything', a
   await verifyAndClose(second)
 })
 
+test('measures readability and marks overused words without touching the text', async () => {
+  const first = await launch()
+  const { page } = first
+  const readability = page.getByRole('complementary', { name: 'Readability' })
+  const overused = page.getByRole('complementary', { name: 'Overused words' })
+  const measure = (label: string) =>
+    readability.locator('.measures > div', { has: page.getByText(label, { exact: true }) }).locator('dd')
+  const marks = (target: Page) => target.locator('.overused-word')
+  const stamp = () =>
+    page.evaluate(async (title) => {
+      const { writer } = window as unknown as {
+        writer: {
+          projects: { list(): Promise<{ value: { id: string; title: string }[] }> }
+          manuscript: { list(id: string): Promise<{ value: { title: string; updatedAt: string }[] }> }
+        }
+      }
+      const project = (await writer.projects.list()).value.find((entry) => entry.title === title)!
+      const items = (await writer.manuscript.list(project.id)).value
+      return items.map((item) => item.updatedAt).join()
+    }, STORY_TITLE)
+
+  await test.step('a chapter in each language is written', async () => {
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 2' }).click()
+    await page.getByRole('button', { name: 'Right to left' }).click()
+    await textBox(page, 'Chapter 2').click()
+    await page.keyboard.type('البَحْرُ هادئ. البحر البحر البحر البحر البحـر')
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 2')).toContain('البحـر')
+    await page.getByRole('link', { name: 'Previous' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The harbour slept. The harbour woke. harbour harbour harbour harbour')
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 1')).toContain('harbour harbour harbour harbour')
+  })
+
+  await test.step('readability is measured and follows the typing', async () => {
+    await page.getByRole('button', { name: 'Readability', exact: true }).click()
+    await expect(measure('Sentences')).toHaveText('3')
+    await expect(measure('Words in longest sentence')).toHaveText('4')
+    await expect(measure('Reading ease')).toHaveText('68.1 · standard')
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type('. Then it rained.')
+    await expect(measure('Sentences')).toHaveText('4')
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 1')).toContain('rained')
+    await shot(page, 'readability-panel')
+  })
+
+  await test.step('overused words are highlighted and nothing is saved for it', async () => {
+    const before = await stamp()
+    const body = await savedText(page, STORY_TITLE, 'Chapter 1')
+    await page.getByRole('button', { name: 'Overused words', exact: true }).click()
+    await expect(readability).toHaveCount(0)
+    await expect(overused.getByRole('listitem')).toHaveText([/^harbour6$/])
+    await expect(marks(page)).toHaveCount(6)
+    await expect(marks(page).first()).toHaveAttribute('title', 'Used 6 times')
+    await expect(marks(page).first()).toHaveCSS('text-decoration-line', 'underline')
+    await shot(page, 'overused-words')
+    await overused.getByRole('button', { name: 'Raise the limit' }).click()
+    await expect(overused).toContainText('No overused words.')
+    await expect(marks(page)).toHaveCount(0)
+    await overused.getByRole('button', { name: 'Lower the limit' }).click()
+    await overused.getByRole('button', { name: 'Lower the limit' }).click()
+    await expect(overused.getByRole('status')).toHaveText('4')
+    await expect(marks(page)).toHaveCount(6)
+    await expect(page.locator('.ProseMirror [style]')).toHaveCount(0)
+    await expect(page.locator('style')).toHaveCount(0)
+    await page.waitForTimeout(2000)
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    expect(await stamp()).toBe(before)
+    expect(await savedText(page, STORY_TITLE, 'Chapter 1')).toBe(body)
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('the panel and limit are remembered, also in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.getByRole('link', { name: 'Write Chapter 1' }).click()
+    const panel = again.getByRole('complementary', { name: 'Overused words' })
+    await expect(panel.getByRole('status')).toHaveText('4')
+    await expect(marks(again)).toHaveCount(6)
+    await again.keyboard.press('Control+Comma')
+    await again.getByRole('combobox', { name: 'Language' }).selectOption('ar')
+    await again.keyboard.press('Control+Digit0')
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await again.locator('a[href*="/manuscript/"]:not([href$="/book"]):not([href$="/free"])').nth(1).click()
+    const [four, six] = await again.evaluate(() => [4, 6].map((value) => value.toLocaleString('ar')))
+    const list = again.getByRole('complementary', { name: 'الكلمات المكررة' })
+    await expect(list.getByRole('status')).toHaveText(four)
+    await expect(list.getByRole('listitem')).toHaveText([`البحر${six}`])
+    await expect(marks(again)).toHaveCount(6)
+    await expect(marks(again).first()).toHaveText('البَحْرُ')
+    await shot(again, 'overused-words-arabic')
+    await again.getByRole('button', { name: 'سهولة القراءة', exact: true }).click()
+    const measures = again.getByRole('complementary', { name: 'سهولة القراءة' })
+    await expect(measures).toContainText('مؤشر LIX')
+    await expect(measures).toContainText('الحركات في كل 100 كلمة')
+    await expect(marks(again)).toHaveCount(0)
+    await shot(again, 'readability-arabic')
+  })
+
+  await verifyAndClose(second)
+})
+
 function savedPlan(page: Page, title: string): Promise<string[]> {
   return page.evaluate(async (wanted) => {
     interface Entry {

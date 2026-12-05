@@ -144,7 +144,7 @@ export function SnapshotsPanel(props: {
 
   return (
     <>
-      <aside className="snapshots-panel" aria-label={t('snapshots.title')}>
+      <aside className="side-panel" aria-label={t('snapshots.title')}>
         <h2>{t('snapshots.title')}</h2>
         <form className="snapshot-form" onSubmit={submit}>
           <input

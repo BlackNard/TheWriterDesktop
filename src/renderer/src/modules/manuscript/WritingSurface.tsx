@@ -13,6 +13,9 @@ import { DirectionSwitch } from './DirectionSwitch'
 import { FindPanel } from './FindPanel'
 import { matchState } from './findReplace'
 import { FormatToolbar } from './FormatToolbar'
+import { OverusedPanel } from './OverusedPanel'
+import { ReadabilityPanel } from './ReadabilityPanel'
+import { rememberedPanel, rememberPanel, type SidePanel } from './readingChoices'
 import { restoreSnapshot } from './restore'
 import { SaveIndicator } from './SaveIndicator'
 import { SnapshotsPanel } from './SnapshotsPanel'
@@ -32,14 +35,20 @@ interface Props {
 export function WritingSurface(props: Props) {
   const { id, direction } = props.item
   const [version, setVersion] = useState({ revision: 0, body: props.body })
-  const [open, setOpen] = useState(false)
+  const [panel, setPanel] = useState<SidePanel | null>(rememberedPanel)
   const [undo, setUndo] = useState<string | null>(null)
   const focus = useWritingModes((modes) => modes.focus)
   const current = useRef<Editor | null>(null)
   const hold = useCallback((editor: Editor) => {
     current.current = editor
   }, [])
-  const beside = open && !focus
+  const beside = focus ? null : panel
+
+  function choose(chosen: SidePanel) {
+    const next = chosen === panel ? null : chosen
+    setPanel(next)
+    rememberPanel(next)
+  }
 
   async function restore(snapshotId: string) {
     const editor = current.current!
@@ -62,10 +71,10 @@ export function WritingSurface(props: Props) {
         body={version.body}
         restored={version.revision > 0}
         onEditor={hold}
-        snapshotsOpen={open}
-        onSnapshots={() => setOpen(!open)}
+        panel={panel}
+        onPanel={choose}
       />
-      {beside && (
+      {beside === 'snapshots' && (
         <SnapshotsPanel
           itemId={id}
           direction={direction}
@@ -82,8 +91,8 @@ function Surface(
   props: Props & {
     restored: boolean
     onEditor(editor: Editor): void
-    snapshotsOpen: boolean
-    onSnapshots(): void
+    panel: SidePanel | null
+    onPanel(panel: SidePanel): void
   }
 ) {
   const { t } = useTranslation()
@@ -161,46 +170,58 @@ function Surface(
       <Icon name={icon} size={16} />
     </button>
   )
+  const aside = (name: SidePanel, label: string, icon: string) =>
+    toggle(t(label), icon, props.panel === name, () => props.onPanel(name))
   const classes = ['writing', typewriter && 'typewriter', focus && 'focused']
 
   return (
-    <section className={classes.filter(Boolean).join(' ')}>
-      {!focus && props.header}
-      <div className="writing-tools">
-        <div className="writing-bar" hidden={focus}>
-          <FormatToolbar editor={editor} direction={direction} />
-          <span className="format-group">
-            {toggle(t('editor.findAndReplace'), 'search', finding, () =>
-              finding ? closeFind() : setFindRequest(1)
-            )}
-            {toggle(t('editor.typewriter'), 'typewriter', typewriter, toggleTypewriter)}
-            {toggle(t('editor.focusMode'), 'focus', undefined, enterFocus)}
-            {toggle(t('snapshots.title'), 'history', props.snapshotsOpen, props.onSnapshots)}
-          </span>
-          <DirectionSwitch
-            value={direction}
-            onChange={(next) => void setDirection(next).catch(ignore)}
-          />
+    <>
+      <section className={classes.filter(Boolean).join(' ')}>
+        {!focus && props.header}
+        <div className="writing-tools">
+          <div className="writing-bar" hidden={focus}>
+            <FormatToolbar editor={editor} direction={direction} />
+            <span className="format-group">
+              {toggle(t('editor.findAndReplace'), 'search', finding, () =>
+                finding ? closeFind() : setFindRequest(1)
+              )}
+              {toggle(t('editor.typewriter'), 'typewriter', typewriter, toggleTypewriter)}
+              {toggle(t('editor.focusMode'), 'focus', undefined, enterFocus)}
+            </span>
+            <span className="format-group">
+              {aside('readability', 'readability.title', 'chart-column')}
+              {aside('overused', 'overused.title', 'highlighter')}
+              {aside('snapshots', 'snapshots.title', 'history')}
+            </span>
+            <DirectionSwitch
+              value={direction}
+              onChange={(next) => void setDirection(next).catch(ignore)}
+            />
+          </div>
+          {focus && (
+            <button type="button" className="leave-focus" onClick={leaveFocus}>
+              {t('editor.leaveFocusMode')}
+            </button>
+          )}
+          {finding && <FindPanel editor={editor} request={findRequest} onClose={closeFind} />}
+          {tooLarge && (
+            <p className="banner error" role="alert">
+              {t('editor.tooLarge')}
+            </p>
+          )}
         </div>
-        {focus && (
-          <button type="button" className="leave-focus" onClick={leaveFocus}>
-            {t('editor.leaveFocusMode')}
-          </button>
-        )}
-        {finding && <FindPanel editor={editor} request={findRequest} onClose={closeFind} />}
-        {tooLarge && (
-          <p className="banner error" role="alert">
-            {t('editor.tooLarge')}
-          </p>
-        )}
-      </div>
-      <div className="writing-page" dir={direction}>
-        <EditorContent editor={editor} />
-      </div>
-      <footer className="writing-footer">
-        <WritingNumbers text={{ words, characters }} />
-        <SaveIndicator saveKey={key} />
-      </footer>
-    </section>
+        <div className="writing-page" dir={direction}>
+          <EditorContent editor={editor} />
+        </div>
+        <footer className="writing-footer">
+          <WritingNumbers text={{ words, characters }} />
+          <SaveIndicator saveKey={key} />
+        </footer>
+      </section>
+      {!focus && props.panel === 'readability' && (
+        <ReadabilityPanel editor={editor} direction={direction} />
+      )}
+      {!focus && props.panel === 'overused' && <OverusedPanel editor={editor} />}
+    </>
   )
 }
