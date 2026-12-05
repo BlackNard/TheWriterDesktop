@@ -20,7 +20,8 @@ export default defineConfig({
             'src/main/**/*.test.{ts,tsx}',
             'src/preload/**/*.test.{ts,tsx}',
             'src/shared/**/*.test.{ts,tsx}',
-            'src/renderer/src/**/*.node.test.ts'
+            'src/renderer/src/**/*.node.test.ts',
+            'e2e/**/*.test.ts'
           ]
         }
       },

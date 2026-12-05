@@ -19,6 +19,7 @@ try {
     $evidence = Join-Path $artifacts 'verification.json'
     if (Test-Path -LiteralPath $evidence) { Remove-Item -LiteralPath $evidence }
     $env:THEWRITER_HEADLESS = '1'
+    $env:PW_RUNNER_DEBUG = '1'
     $env:THEWRITER_USER_DATA = Join-Path ([IO.Path]::GetTempPath()) ('thewriter-verify-' + [Guid]::NewGuid().ToString('N'))
 
     Invoke-Step 'Locked install' { npm ci --no-audit --no-fund }
