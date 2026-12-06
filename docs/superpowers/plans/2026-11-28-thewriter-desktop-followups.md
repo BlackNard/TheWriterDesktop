@@ -20,8 +20,8 @@
 - `THEWRITER_HEADLESS` is honoured by packaged builds; a headless second launch can focus a visible first instance.
 - Electron fuses are at defaults; there is no app icon; the installer is unsigned.
 - Workspace changes do not update a project's "last updated" order.
-- Find in the editor matches Arabic vowel marks and the elongation stroke exactly; ignoring them needs an offset map.
-- Search folding does not join a word written with the Arabic article to the word without it; decide with the search screen.
+- Find in the editor matches Arabic vowel marks and the elongation stroke exactly; `findFolded` in `shared/find.ts` can now ignore them there too.
+- The Arabic article is decided for manuscript search by matching parts of words; the item search index (`items_fts`) still matches from the start of a word.
 - Windows logoff or shutdown is not handled, so the last moments of typing may be lost.
 - Focus can drop after dialog failures and after Add, Remove or move; dialogs lack `aria-describedby`; no Settings link inside a workspace; narrow windows squeeze the main area; stale or silent save-failure notices.
 - Label trimming differs between module and group names; Arabic digits are inconsistent; Arabic wording needs a native review.
@@ -32,6 +32,13 @@
 - Unsaved changes in the novel card editor are discarded without asking when a shortcut, navigation or closing the window leaves the Library.
 - Free writing stays editable while "Make it a chapter" runs; make it read-only while busy.
 - A one-character idea can remain if the Library capture line is erased and the page is left by keyboard without the line losing focus.
+- The Playwright worker crashed with code 3221226505, seen twice in full end-to-end runs on 2026-12-05; the cause is unknown and it did not recur in 150 repeated short tests.
+- Undoing a deletion that was already saved counts those words again.
+- A row synopsis can show a stale draft after a failed save and overwrite a later edit from Details.
+- A failed sprint recovery shows the generic backup warning.
+- Search time on a very large novel is unmeasured.
+- The writing bar wraps to two rows.
+- A to-do edited between Enter and the reply can be added twice.
 
 ## Not yet verified
 

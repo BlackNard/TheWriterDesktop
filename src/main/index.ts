@@ -13,6 +13,7 @@ import {
 } from './closeGuard'
 import { closeQuestion } from './closeMessages'
 import type { Db } from './db/db'
+import type { SprintService } from './services/sprintService'
 import { buildHandlers, type HandlerDeps } from './ipc/handlers'
 import { registerIpc } from './ipc/register'
 import { getUserDataFolder, isHeadless } from './launchOptions'
@@ -23,6 +24,7 @@ import { createMainWindow, getAppUrl } from './window'
 
 let mainWindow: BrowserWindow | null = null
 let database: Db | null = null
+let sprints: SprintService | null = null
 let quitting = false
 
 const FLUSH_TIMEOUT_MS = 5000
@@ -97,6 +99,16 @@ function closeDatabase(): void {
   }
 }
 
+function endSprint(): void {
+  const running = sprints
+  sprints = null
+  try {
+    running?.close()
+  } catch (error) {
+    logError('could not end the writing sprint', error)
+  }
+}
+
 function currentLocale(): string {
   return app.getLocale() || (app.getPreferredSystemLanguages()[0] ?? '')
 }
@@ -139,7 +151,8 @@ async function start(): Promise<void> {
     const result = await bootstrap({
       userDataDir: app.getPath('userData'),
       locale: app.getLocale(),
-      prepareImage: shrinkPicture
+      prepareImage: shrinkPicture,
+      report: logError
     })
     if (!result.ok) {
       abortStartup(result.kind, result.detail, result.backupsDir)
@@ -158,6 +171,7 @@ async function start(): Promise<void> {
       onInternalError: (error) => logError('internal error', error)
     })
     registerIpc(ipcMain, handlers, getAppUrl())
+    sprints = result.services.sprints
     openMainWindow(() => result.services.settings.get().language)
   } catch (error) {
     abortStartup('unexpected', inspect(error), backupsDir)
@@ -181,6 +195,7 @@ function launch(): void {
   app.on('window-all-closed', () => app.quit())
   app.on('will-quit', () => {
     quitting = true
+    endSprint()
     closeDatabase()
   })
   app.on('ready', () => void start())

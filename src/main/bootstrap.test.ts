@@ -420,3 +420,49 @@ describe('bootstrap', () => {
     })
   })
 })
+
+describe('a writing sprint left open', () => {
+  const SEEN = new Date(2026, 10, 28, 11, 0, 0).toISOString()
+
+  async function leaveOpen(): Promise<void> {
+    await createLibrary()
+    withDatabase(dbFile(), (db) => {
+      db.exec(`
+        INSERT INTO projects (id, title, blueprint_id, created_at, updated_at)
+        VALUES ('p1', 'Story', 'blank', '${SEEN}', '${SEEN}');
+        INSERT INTO sprints (id, project_id, started_at, seconds, target_words, words, seen_at)
+        VALUES ('s1', 'p1', '${SEEN}', 900, 0, 12, '${SEEN}');
+      `)
+    })
+  }
+
+  const ended = () =>
+    withDatabase(dbFile(), (db) => db.prepare('SELECT words, ended_at AS endedAt FROM sprints').get())
+
+  it('is ended at startup when it was last seen', async () => {
+    await leaveOpen()
+    const { services, warnings } = await succeed()
+    expect(services.sprints.current()).toBeNull()
+    expect(services.sprints.list('p1')).toMatchObject([{ words: 12, endedAt: SEEN }])
+    expect(warnings).toEqual([])
+  })
+
+  it('is left alone when startup fails', async () => {
+    await leaveOpen()
+    const failure = await fail({ migrations: [...MIGRATIONS, breaking] })
+    expect(failure.kind).toBe('migration-failed')
+    expect(ended()).toEqual({ words: 12, endedAt: null })
+  })
+
+  it('only warns when it cannot be ended', async () => {
+    await leaveOpen()
+    withDatabase(dbFile(), (db) =>
+      db.exec(
+        "CREATE TRIGGER stuck BEFORE UPDATE ON sprints BEGIN SELECT RAISE(ABORT, 'forced failure'); END"
+      )
+    )
+    const { services, warnings } = await succeed()
+    expect(warnings).toEqual([expect.stringContaining('forced failure')])
+    expect(services.sprints.current()).toMatchObject({ id: 's1' })
+  })
+})

@@ -1,3 +1,4 @@
+import { findFolded, snippet } from '@shared/find'
 import { WriterError, type WriterApi } from '@shared/ipc'
 import { branchIds, childrenOf, sequenceOf } from '@shared/outline'
 import { countWords, plainText } from '@shared/text'
@@ -6,7 +7,10 @@ import { vi } from 'vitest'
 
 type Api = WriterApi['manuscript']
 
-export function fakeManuscript() {
+export function fakeManuscript(
+  day: { wordsToday: number } = { wordsToday: 0 },
+  sprint: (projectId: string, gained: number) => number | null = () => null
+) {
   let items: ManuscriptItem[] = []
   const bodies = new Map<string, DocNode>()
   let created = 0
@@ -78,15 +82,27 @@ export function fakeManuscript() {
     })
     return { id, items: ordered(projectId) }
   })
-  const saveBody = vi.fn<Api['saveBody']>(async (id, body) => {
+  const write = (id: string, body: DocNode, typed: boolean) => {
     const item = require(id)
     bodies.set(id, structuredClone(body))
-    item.wordCount = countWords(plainText(body))
-    return { wordCount: item.wordCount, updatedAt: '2026-11-29T11:00:00.000Z' }
-  })
+    const wordCount = countWords(plainText(body))
+    const gained = typed ? Math.max(0, wordCount - item.wordCount) : 0
+    item.wordCount = wordCount
+    day.wordsToday += gained
+    const sprintWords = typed ? sprint(item.projectId, gained) : null
+    return {
+      wordCount,
+      updatedAt: '2026-11-29T11:00:00.000Z',
+      gained,
+      wordsToday: day.wordsToday,
+      sprintWords
+    }
+  }
+  const saveBody = vi.fn<Api['saveBody']>(async (id, body) => write(id, body, true))
   return {
     create,
     saveBody,
+    place: (id: string, body: DocNode) => write(id, body, false),
     list: vi.fn<Api['list']>(async (projectId) => ordered(projectId)),
     get: vi.fn<Api['get']>(async (id): Promise<ManuscriptDocument> => ({
       ...require(id),
@@ -129,6 +145,28 @@ export function fakeManuscript() {
       arrange(null, rest)
       return { id, items: ordered(projectId) }
     }),
+    search: vi.fn<Api['search']>(async (projectId, query) =>
+      ordered(projectId)
+        .filter((item) => item.typeKey === 'chapter')
+        .flatMap((item, index) => {
+          const matches = plainText(bodies.get(item.id) ?? null)
+            .split('\n')
+            .flatMap((line) => findFolded(line, query).map((range) => snippet(line, range)))
+            .map((found, occurrence) => ({ occurrence, ...found }))
+          const inTitle = findFolded(item.title, query).length > 0
+          if (!inTitle && matches.length === 0) return []
+          return [
+            {
+              chapterId: item.id,
+              number: index + 1,
+              title: item.title,
+              inTitle,
+              matches,
+              count: matches.length
+            }
+          ]
+        })
+    ),
     ungroup: vi.fn<Api['ungroup']>(async (id) => {
       const group = require(id)
       const top = siblings(group.projectId, null)
@@ -144,8 +182,8 @@ export function fakeManuscript() {
         throw new WriterError('validation', 'The free writing page is empty')
       }
       const { id } = await create(projectId, { typeKey: 'chapter', parentId: null, title })
-      await saveBody(id, body)
-      await saveBody(page.id, { type: 'doc', content: [{ type: 'paragraph' }] })
+      write(id, body, false)
+      write(page.id, { type: 'doc', content: [{ type: 'paragraph' }] }, false)
       return { id, items: ordered(projectId) }
     })
   }

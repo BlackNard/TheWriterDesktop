@@ -32,6 +32,7 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'library:setCover': ['p1', null],
   'library:setWriter': [{ dailyGoal: 500 }],
   'library:writer': [],
+  'writing:today': [],
   'workspace:get': ['p1'],
   'workspace:save': ['p1', { version: 1, groups: [], modules: [] }],
   'workspace:enableModule': ['p1', 'plot'],
@@ -56,6 +57,20 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'manuscript:makeChapter': ['p1', 'Two'],
   'manuscript:groupScenes': ['p1', ['i1'], 'Act'],
   'manuscript:ungroup': ['i1'],
+  'manuscript:search': ['p1', 'harbour'],
+  'tasks:list': ['p1'],
+  'tasks:add': ['p1', 'Check the tides'],
+  'tasks:update': ['t1', { done: true }],
+  'tasks:remove': ['t1'],
+  'sprints:start': ['p1', { minutes: 15, targetWords: 0 }],
+  'sprints:current': [],
+  'sprints:finish': ['s1'],
+  'sprints:list': ['p1'],
+  'snapshots:list': ['i1'],
+  'snapshots:get': ['s1'],
+  'snapshots:create': ['i1', 'Calm'],
+  'snapshots:remove': ['s1'],
+  'snapshots:restore': ['s1'],
   'connections:tags': ['i1'],
   'connections:setTags': ['i1', ['storm']],
   'connections:links': ['i1'],
@@ -84,6 +99,7 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       setWriter: method('library:setWriter'),
       writer: method('library:writer')
     },
+    writing: { today: method('writing:today') },
     workspace: {
       get: method('workspace:get'),
       save: method('workspace:save'),
@@ -111,7 +127,27 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       freePage: method('manuscript:freePage'),
       makeChapter: method('manuscript:makeChapter'),
       groupScenes: method('manuscript:groupScenes'),
-      ungroup: method('manuscript:ungroup')
+      ungroup: method('manuscript:ungroup'),
+      search: method('manuscript:search')
+    },
+    sprints: {
+      start: method('sprints:start'),
+      current: method('sprints:current'),
+      finish: method('sprints:finish'),
+      list: method('sprints:list')
+    },
+    tasks: {
+      list: method('tasks:list'),
+      add: method('tasks:add'),
+      update: method('tasks:update'),
+      remove: method('tasks:remove')
+    },
+    snapshots: {
+      list: method('snapshots:list'),
+      get: method('snapshots:get'),
+      create: method('snapshots:create'),
+      remove: method('snapshots:remove'),
+      restore: method('snapshots:restore')
     },
     connections: {
       tags: method('connections:tags'),

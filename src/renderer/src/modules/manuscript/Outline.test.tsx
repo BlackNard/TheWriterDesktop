@@ -8,6 +8,7 @@ import en from '../../i18n/en.json'
 import { resetSaves } from '../../state/autosave'
 import { flushPendingEdits } from '../../state/flush'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useOutlineStore } from '../../state/outlineStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { fakeApi, fakeProject } from '../../testApi'
 import { held, named, openWorkspace } from '../../workspace/testWorkspace'
@@ -25,6 +26,7 @@ afterEach(() => {
   useManuscriptStore.getState().reset()
   useWorkspaceStore.getState().reset()
   applyLanguage('en')
+  useOutlineStore.getState().reset()
 })
 
 async function seed(typeKey: ManuscriptType, title: string, parentId: string | null = null) {
@@ -120,11 +122,118 @@ describe('the outline', () => {
     await api.manuscript.update(await seed('chapter', 'A'), { synopsis: 'The storm' })
     const user = await open()
     expect(outline()).toHaveClass('outline-list')
-    expect(screen.queryByText('The storm')).not.toBeInTheDocument()
+    expect(within(outline()).getByText('The storm')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: m.cards }))
     expect(outline()).toHaveClass('outline-cards')
     expect(within(outline()).getByText('The storm')).toBeInTheDocument()
     expect(localStorage.getItem('manuscript.view')).toBe('cards')
+  })
+})
+
+describe('the inline synopsis', () => {
+  const add = (title: string) =>
+    within(node(title)).getByRole('button', { name: named(m.addSynopsis, title) })
+  const edit = (title: string) =>
+    within(node(title)).getByRole('button', { name: named(m.editSynopsis, title) })
+  const box = (title: string) =>
+    within(node(title)).getByRole('textbox', { name: named(m.synopsisOf, title) })
+  const stored = async () => (await api.manuscript.list('p1'))[0].synopsis
+
+  it.each(['list', 'cards'] as const)('is written in place in the %s view', async (view) => {
+    localStorage.setItem('manuscript.view', view)
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(add('A'))
+    expect(box('A')).toHaveFocus()
+    expect(box('A')).toHaveAttribute('dir', 'auto')
+    await user.type(box('A'), 'The storm')
+    await user.keyboard('{Escape}')
+    expect(edit('A')).toHaveFocus()
+    expect(edit('A')).toHaveTextContent('The storm')
+    await waitFor(async () => expect(await stored()).toBe('The storm'))
+  })
+
+  it('saves when the field is left and keeps the focus where the writer went', async () => {
+    await api.manuscript.update(await seed('chapter', 'A'), { synopsis: 'Old' })
+    const user = await open()
+    await user.click(edit('A'))
+    await user.type(box('A'), ' and new')
+    await user.click(row('A'))
+    expect(row('A')).toHaveFocus()
+    expect(edit('A')).toHaveTextContent('Old and new')
+    await waitFor(async () => expect(await stored()).toBe('Old and new'))
+    expect(field(m.synopsis)).toHaveValue('Old and new')
+  })
+
+  it('stays in place until the click that left it is over', async () => {
+    await seed('chapter', 'A')
+    await seed('chapter', 'B')
+    const user = await open()
+    await user.click(add('A'))
+    await user.type(box('A'), 'Kept')
+    const target = add('B')
+    await user.pointer({ keys: '[MouseLeft>]', target })
+    expect(box('A')).toBeInTheDocument()
+    await waitFor(async () => expect(await stored()).toBe('Kept'))
+    await user.pointer({ keys: '[/MouseLeft]', target })
+    expect(box('B')).toHaveFocus()
+    await waitFor(() => expect(edit('A')).toHaveTextContent('Kept'))
+    expect(box('B')).toHaveFocus()
+  })
+
+  it('closes when a drag takes over the press that left it', async () => {
+    await seed('chapter', 'A')
+    await seed('chapter', 'B')
+    const user = await open()
+    await user.click(add('A'))
+    await user.pointer({ keys: '[MouseLeft>]', target: row('B') })
+    fireEvent.pointerCancel(row('B'))
+    await waitFor(() => expect(add('A')).toBeInTheDocument())
+  })
+
+  it('closes at once when left with the keyboard, also after a click inside it', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(add('A'))
+    await user.click(box('A'))
+    await user.tab()
+    expect(add('A')).toBeInTheDocument()
+  })
+
+  it('saves and stays open while another window has the focus', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(add('A'))
+    await user.type(box('A'), 'Half')
+    fireEvent.focusOut(box('A'))
+    await waitFor(async () => expect(await stored()).toBe('Half'))
+    expect(box('A')).toHaveFocus()
+    fireEvent.focusIn(box('A'))
+    await user.type(box('A'), ' done')
+    await user.keyboard('{Escape}')
+    expect(edit('A')).toHaveTextContent('Half done')
+    await waitFor(async () => expect(await stored()).toBe('Half done'))
+  })
+
+  it('is saved when the window closes while it is being typed', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    await user.click(add('A'))
+    await user.type(box('A'), 'Half a thought')
+    await act(() => flushPendingEdits())
+    expect(await stored()).toBe('Half a thought')
+  })
+
+  it('stops the row from being dragged while text is being selected', async () => {
+    await seed('chapter', 'A')
+    const user = await open()
+    const dragged = () => node('A').querySelector('.node-row')!.getAttribute('draggable')
+    expect(dragged()).toBe('true')
+    await user.click(add('A'))
+    expect(dragged()).toBe('false')
+    await user.keyboard('{Escape}')
+    expect(dragged()).toBe('true')
+    expect(add('A')).toHaveFocus()
   })
 })
 
@@ -202,6 +311,20 @@ describe('details', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: m.newChapter })).toHaveFocus()
     )
+  })
+
+  it.each([
+    ['en', en, /snapshots/],
+    ['ar', ar, /لقطات/]
+  ] as const)('warns in %s that snapshots go with a chapter', async (language, words, snapshots) => {
+    applyLanguage(language)
+    await seed('chapter', 'A')
+    const user = openWorkspace(api, '/project/p1/manuscript')
+    await user.click(
+      await screen.findByRole('button', { name: named(words.manuscript.select, 'A') })
+    )
+    await user.click(screen.getByRole('button', { name: words.manuscript.delete }))
+    expect(screen.getByRole('dialog')).toHaveTextContent(snapshots)
   })
 
   it('deletes after confirming', async () => {

@@ -8,6 +8,9 @@ import { ConnectionsService } from '../services/connectionsService'
 import { IdeasService } from '../services/ideasService'
 import { LibraryService } from '../services/libraryService'
 import { ManuscriptService } from '../services/manuscriptService'
+import { SnapshotService } from '../services/snapshotService'
+import { SprintService } from '../services/sprintService'
+import { TaskService } from '../services/taskService'
 import { ProjectService } from '../services/projectService'
 import { WorkspaceService } from '../services/workspaceService'
 import { buildHandlers } from './handlers'
@@ -26,6 +29,9 @@ let projects: ProjectService
 let workspace: WorkspaceService
 let settings: SettingsRepo
 let manuscript: ManuscriptService
+let snapshots: SnapshotService
+let tasks: TaskService
+let sprints: SprintService
 let connections: ConnectionsService
 let library: LibraryService
 let ideas: IdeasService
@@ -44,6 +50,9 @@ beforeEach(async () => {
   workspace = new WorkspaceService(database.db)
   settings = new SettingsRepo(database.db)
   manuscript = new ManuscriptService(database.db)
+  snapshots = new SnapshotService(database.db, manuscript)
+  tasks = new TaskService(database.db)
+  sprints = new SprintService(database.db)
   connections = new ConnectionsService(database.db)
   library = new LibraryService(database.db)
   ideas = new IdeasService(database.db)
@@ -60,6 +69,9 @@ beforeEach(async () => {
     workspace,
     settings,
     manuscript,
+    snapshots,
+    tasks,
+    sprints,
     connections,
     backups,
     warnings: () => ['Backup failed'],
@@ -97,6 +109,14 @@ describe('buildHandlers', () => {
   it('has a handler for every channel and no other', () => {
     expect(Object.keys(handlers).sort()).toEqual(Object.values(CHANNELS).sort())
     for (const channel of Object.values(CHANNELS)) expect(handlers[channel]).toBeTypeOf('function')
+  })
+
+  it('reports the words of today and the daily goal', async () => {
+    library.setWriter({ dailyGoal: 300 })
+    await expect(handlers[CHANNELS.writingToday]()).resolves.toEqual({
+      ok: true,
+      value: { wordsToday: 0, dailyGoal: 300 }
+    })
   })
 
   it('rejects an empty project title as a validation error', async () => {
@@ -244,6 +264,9 @@ describe('buildHandlers', () => {
       workspace,
       settings,
       manuscript,
+      snapshots,
+      tasks,
+      sprints,
       connections,
       library,
       ideas,
@@ -421,5 +444,106 @@ describe('registerIpc', () => {
     expect(backups.runNow).not.toHaveBeenCalled()
     expect(backups.openFolder).not.toHaveBeenCalled()
     expect(projects.list()).toEqual([])
+  })
+})
+
+describe('snapshot handlers', () => {
+  const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Old' }] }] }
+
+  it('takes, reads, restores and removes a snapshot', async () => {
+    const project = (await newProject()).id
+    const made = await valueOf<{ id: string }>(CHANNELS.manuscriptCreate, project, {
+      typeKey: 'chapter',
+      parentId: null,
+      title: 'One'
+    })
+    await valueOf(CHANNELS.manuscriptSaveBody, made.id, body)
+    const taken = await valueOf<{ id: string }>(CHANNELS.snapshotsCreate, made.id, 'Calm')
+    await expect(valueOf(CHANNELS.snapshotsGet, taken.id)).resolves.toMatchObject({ body })
+    await expect(valueOf(CHANNELS.snapshotsRestore, taken.id)).resolves.toMatchObject({
+      body,
+      saved: { gained: 0 },
+      backup: { kind: 'restore' }
+    })
+    await expect(valueOf(CHANNELS.snapshotsRemove, taken.id)).resolves.toBeUndefined()
+    await expect(valueOf(CHANNELS.snapshotsList, made.id)).resolves.toMatchObject([{ kind: 'restore' }])
+  })
+
+  it.each<[Channel, unknown[]]>([
+    [CHANNELS.snapshotsList, [7]],
+    [CHANNELS.snapshotsGet, [undefined]],
+    [CHANNELS.snapshotsCreate, [['x'], 'name']],
+    [CHANNELS.snapshotsRemove, [{}]],
+    [CHANNELS.snapshotsRestore, [null]]
+  ])('rejects junk on %s', async (channel, args) => {
+    await expect(codeOf(channel, ...args)).resolves.toBe('validation')
+  })
+})
+
+describe('to-do and search handlers', () => {
+  it('adds, changes, lists and removes a to-do', async () => {
+    const project = (await newProject()).id
+    const added = await valueOf<{ id: string }>(CHANNELS.tasksAdd, project, 'Check the tides')
+    await expect(valueOf(CHANNELS.tasksUpdate, added.id, { done: true })).resolves.toMatchObject({
+      done: true
+    })
+    await expect(valueOf(CHANNELS.tasksList, project)).resolves.toMatchObject([{ id: added.id }])
+    await expect(valueOf(CHANNELS.tasksRemove, added.id)).resolves.toBeUndefined()
+    await expect(valueOf(CHANNELS.tasksList, project)).resolves.toEqual([])
+  })
+
+  it('searches the manuscript', async () => {
+    const project = (await newProject()).id
+    await valueOf(CHANNELS.manuscriptCreate, project, {
+      typeKey: 'chapter',
+      parentId: null,
+      title: 'Harbour'
+    })
+    await expect(valueOf(CHANNELS.manuscriptSearch, project, 'harb')).resolves.toMatchObject([
+      { title: 'Harbour', inTitle: true, count: 0 }
+    ])
+  })
+
+  it.each<[Channel, unknown[]]>([
+    [CHANNELS.manuscriptSearch, [7, 'a']],
+    [CHANNELS.manuscriptSearch, ['p1', undefined]],
+    [CHANNELS.tasksList, [undefined]],
+    [CHANNELS.tasksAdd, [['p1'], 'text']],
+    [CHANNELS.tasksUpdate, [{}, { done: true }]],
+    [CHANNELS.tasksRemove, [null]]
+  ])('rejects junk on %s', async (channel, args) => {
+    const project = (await newProject()).id
+    await expect(
+      codeOf(channel, ...args.map((value) => (value === 'p1' ? project : value)))
+    ).resolves.toBe('validation')
+  })
+})
+
+describe('writing sprint handlers', () => {
+  it('starts, reads, finishes and lists a sprint', async () => {
+    const project = (await newProject()).id
+    await expect(valueOf(CHANNELS.sprintsCurrent)).resolves.toBeNull()
+    const started = await valueOf<{ id: string }>(CHANNELS.sprintsStart, project, {
+      minutes: 5,
+      targetWords: 0
+    })
+    await expect(valueOf(CHANNELS.sprintsCurrent)).resolves.toEqual(started)
+    await expect(valueOf(CHANNELS.sprintsFinish, started.id)).resolves.toMatchObject({
+      id: started.id,
+      endedAt: expect.any(String)
+    })
+    await expect(valueOf(CHANNELS.sprintsList, project)).resolves.toMatchObject([{ id: started.id }])
+  })
+
+  it.each<[Channel, unknown[]]>([
+    [CHANNELS.sprintsStart, [7, { minutes: 5, targetWords: 0 }]],
+    [CHANNELS.sprintsStart, ['p1', 'long']],
+    [CHANNELS.sprintsFinish, [undefined]],
+    [CHANNELS.sprintsList, [{}]]
+  ])('rejects junk on %s', async (channel, args) => {
+    const project = (await newProject()).id
+    await expect(
+      codeOf(channel, ...args.map((value) => (value === 'p1' ? project : value)))
+    ).resolves.toBe('validation')
   })
 })

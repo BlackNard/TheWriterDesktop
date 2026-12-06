@@ -3,6 +3,7 @@ import type {
   BackupInfo,
   BackupResult,
   BlueprintId,
+  ChapterMatches,
   ItemLink,
   LayoutTemplate,
   Idea,
@@ -17,8 +18,16 @@ import type {
   Project,
   SavedBody,
   DocNode,
+  Restored,
+  Snapshot,
+  SnapshotDocument,
+  Sprint,
+  SprintPlan,
+  Task,
+  TaskPatch,
   WorkspaceLayout,
-  Writer
+  Writer,
+  WritingToday
 } from './types'
 
 export type IpcErrorCode = 'validation' | 'not_found' | 'internal'
@@ -55,6 +64,7 @@ export const CHANNELS = {
   librarySetCover: 'library:setCover',
   librarySetWriter: 'library:setWriter',
   libraryWriter: 'library:writer',
+  writingToday: 'writing:today',
   ideasList: 'ideas:list',
   ideasKeep: 'ideas:keep',
   workspaceGet: 'workspace:get',
@@ -81,6 +91,20 @@ export const CHANNELS = {
   manuscriptMakeChapter: 'manuscript:makeChapter',
   manuscriptGroupScenes: 'manuscript:groupScenes',
   manuscriptUngroup: 'manuscript:ungroup',
+  manuscriptSearch: 'manuscript:search',
+  tasksList: 'tasks:list',
+  tasksAdd: 'tasks:add',
+  tasksUpdate: 'tasks:update',
+  tasksRemove: 'tasks:remove',
+  sprintsStart: 'sprints:start',
+  sprintsCurrent: 'sprints:current',
+  sprintsFinish: 'sprints:finish',
+  sprintsList: 'sprints:list',
+  snapshotsList: 'snapshots:list',
+  snapshotsGet: 'snapshots:get',
+  snapshotsCreate: 'snapshots:create',
+  snapshotsRemove: 'snapshots:remove',
+  snapshotsRestore: 'snapshots:restore',
   connectionsTags: 'connections:tags',
   connectionsSetTags: 'connections:setTags',
   connectionsLinks: 'connections:links',
@@ -116,6 +140,9 @@ export interface WriterApi {
     setCover(id: string, bytes: Uint8Array | null): Promise<Novel>
     setWriter(patch: Partial<Writer>): Promise<Writer>
     writer(): Promise<Writer>
+  }
+  writing: {
+    today(): Promise<WritingToday>
   }
   workspace: {
     get(projectId: string): Promise<WorkspaceLayout>
@@ -157,6 +184,26 @@ export interface WriterApi {
       title: string
     ): Promise<{ id: string; items: ManuscriptItem[] }>
     ungroup(id: string): Promise<ManuscriptItem[]>
+    search(projectId: string, query: string): Promise<ChapterMatches[]>
+  }
+  tasks: {
+    list(projectId: string): Promise<Task[]>
+    add(projectId: string, text: string): Promise<Task>
+    update(id: string, patch: TaskPatch): Promise<Task>
+    remove(id: string): Promise<void>
+  }
+  sprints: {
+    start(projectId: string, plan: SprintPlan): Promise<Sprint>
+    current(): Promise<Sprint | null>
+    finish(id: string): Promise<Sprint>
+    list(projectId: string): Promise<Sprint[]>
+  }
+  snapshots: {
+    list(itemId: string): Promise<Snapshot[]>
+    get(id: string): Promise<SnapshotDocument>
+    create(itemId: string, name: string): Promise<Snapshot>
+    remove(id: string): Promise<void>
+    restore(id: string): Promise<Restored>
   }
   connections: {
     tags(itemId: string): Promise<string[]>
@@ -187,8 +234,8 @@ function unwrapping<A extends unknown[], R>(
 }
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
-  const { projects, ideas, library, workspace, settings, backups, startup, manuscript, connections } =
-    bridge
+  const { projects, ideas, library, writing, workspace } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints } = bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -207,6 +254,9 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       setCover: unwrapping(library.setCover),
       setWriter: unwrapping(library.setWriter),
       writer: unwrapping(library.writer)
+    },
+    writing: {
+      today: unwrapping(writing.today)
     },
     workspace: {
       get: unwrapping(workspace.get),
@@ -240,7 +290,27 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       freePage: unwrapping(manuscript.freePage),
       makeChapter: unwrapping(manuscript.makeChapter),
       groupScenes: unwrapping(manuscript.groupScenes),
-      ungroup: unwrapping(manuscript.ungroup)
+      ungroup: unwrapping(manuscript.ungroup),
+      search: unwrapping(manuscript.search)
+    },
+    tasks: {
+      list: unwrapping(tasks.list),
+      add: unwrapping(tasks.add),
+      update: unwrapping(tasks.update),
+      remove: unwrapping(tasks.remove)
+    },
+    sprints: {
+      start: unwrapping(sprints.start),
+      current: unwrapping(sprints.current),
+      finish: unwrapping(sprints.finish),
+      list: unwrapping(sprints.list)
+    },
+    snapshots: {
+      list: unwrapping(snapshots.list),
+      get: unwrapping(snapshots.get),
+      create: unwrapping(snapshots.create),
+      remove: unwrapping(snapshots.remove),
+      restore: unwrapping(snapshots.restore)
     },
     connections: {
       tags: unwrapping(connections.tags),

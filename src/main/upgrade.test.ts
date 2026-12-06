@@ -14,6 +14,9 @@ const SCHEMA_2 = readFileSync(join(__dirname, 'db/fixtures/schema-2.sql'), 'utf8
 const SCHEMA_3 = readFileSync(join(__dirname, 'db/fixtures/schema-3.sql'), 'utf8')
 const SCHEMA_4 = readFileSync(join(__dirname, 'db/fixtures/schema-4.sql'), 'utf8')
 const SCHEMA_5 = readFileSync(join(__dirname, 'db/fixtures/schema-5.sql'), 'utf8')
+const SCHEMA_6 = readFileSync(join(__dirname, 'db/fixtures/schema-6.sql'), 'utf8')
+const SCHEMA_7 = readFileSync(join(__dirname, 'db/fixtures/schema-7.sql'), 'utf8')
+const SCHEMA_8 = readFileSync(join(__dirname, 'db/fixtures/schema-8.sql'), 'utf8')
 const NEXT = MIGRATIONS.length + 1
 const CHILD_TABLES = ['entity_types', 'workspaces']
 
@@ -369,6 +372,102 @@ describe('the frozen schema 5 library', () => {
     const fresh = openDatabase(join(folder, 'fresh.db'))
     opened.push(fresh)
     await runMigrations(fresh, MIGRATIONS.slice(0, 5))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 6 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_6)
+    db.close()
+  })
+
+  it('can keep and restore snapshots with nothing lost', async () => {
+    const { db, services } = await upgraded()
+    const chapter = services.manuscript.list(PROJECT)[0]
+    expect(chapter).toMatchObject({ title: 'Arrival', wordCount: 3 })
+    expect(services.ideas.list()).toMatchObject([{ text: 'A lighthouse' }])
+    expect(services.snapshots.list(chapter.id)).toEqual([])
+    const taken = services.snapshots.create(chapter.id, 'Before the storm')
+    expect(services.snapshots.restore(taken.id).saved).toMatchObject({ wordCount: 3, gained: 0 })
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 6 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_6)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 6))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 7 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_7)
+    db.close()
+  })
+
+  it('can keep to-dos and search the manuscript with nothing lost', async () => {
+    const { db, services } = await upgraded()
+    const chapter = services.manuscript.list(PROJECT)[0]
+    expect(services.snapshots.list(chapter.id)).toMatchObject([{ name: 'Calm', wordCount: 3 }])
+    expect(services.ideas.list()).toMatchObject([{ text: 'A lighthouse' }])
+    expect(services.tasks.list(PROJECT)).toEqual([])
+    services.tasks.add(PROJECT, 'Check the tides')
+    expect(services.tasks.list(PROJECT)).toMatchObject([{ text: 'Check the tides', done: false }])
+    expect(services.manuscript.search(PROJECT, 'harbour')).toMatchObject([
+      { title: 'Arrival', number: 1, count: 1 }
+    ])
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 7 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_7)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 7))
+    expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
+    frozen.close()
+  })
+})
+
+describe('the frozen schema 8 library', () => {
+  beforeEach(() => {
+    rmSync(join(folder, 'library.db'))
+    const db = new DatabaseSync(join(folder, 'library.db'))
+    db.exec(SCHEMA_8)
+    db.close()
+  })
+
+  it('can run writing sprints with nothing lost', async () => {
+    const { db, services } = await upgraded()
+    const chapter = services.manuscript.list(PROJECT)[0]
+    expect(services.tasks.list(PROJECT)).toMatchObject([{ text: 'Check the tides' }])
+    expect(services.snapshots.list(chapter.id)).toMatchObject([{ name: 'Calm', wordCount: 3 }])
+    expect(services.sprints.list(PROJECT)).toEqual([])
+    const sprint = services.sprints.start(PROJECT, { minutes: 5, targetWords: 100 })
+    expect(services.sprints.finish(sprint.id)).toMatchObject({ words: 0 })
+    expect(db.all('PRAGMA foreign_key_check')).toEqual([])
+    expect(premigrate()).toHaveLength(1)
+  })
+
+  it('matches the schema that migrations 1 to 8 create', async () => {
+    const frozen = new DatabaseSync(':memory:')
+    frozen.exec(SCHEMA_8)
+    const fresh = openDatabase(join(folder, 'fresh.db'))
+    opened.push(fresh)
+    await runMigrations(fresh, MIGRATIONS.slice(0, 8))
     expect(shape((sql) => fresh.all(sql))).toEqual(shape((sql) => frozen.prepare(sql).all()))
     frozen.close()
   })

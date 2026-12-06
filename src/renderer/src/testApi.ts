@@ -7,6 +7,9 @@ import { vi } from 'vitest'
 import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
 import { fakeManuscript } from './testManuscript'
+import { fakeSnapshots } from './testSnapshots'
+import { fakeSprints } from './testSprints'
+import { fakeTasks } from './testTasks'
 
 export function fakeProject(id: string, title: string, patch: Partial<Project> = {}): Project {
   return {
@@ -71,8 +74,17 @@ function fakeWorkspace(projects: Project[]) {
 export function fakeApi(projects: Project[] = []) {
   let settings: AppSettings = { language: 'en', theme: 'system' }
   const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
+  const library = fakeLibrary(projects, () => list())
+  const sprints = fakeSprints()
+  const manuscript = fakeManuscript(library.state, sprints.wrote)
   return {
-    library: fakeLibrary(projects, () => list()),
+    library,
+    writing: {
+      today: vi.fn<WriterApi['writing']['today']>(async () => ({
+        wordsToday: library.state.wordsToday,
+        dailyGoal: (await library.writer()).dailyGoal
+      }))
+    },
     ideas: fakeIdeas(),
     projects: {
       list,
@@ -104,7 +116,10 @@ export function fakeApi(projects: Project[] = []) {
       openFolder: vi.fn<WriterApi['backups']['openFolder']>(async () => {})
     },
     startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
-    manuscript: fakeManuscript(),
+    manuscript,
+    snapshots: fakeSnapshots(manuscript),
+    tasks: fakeTasks(),
+    sprints,
     connections: {
       tags: unused(),
       setTags: unused(),

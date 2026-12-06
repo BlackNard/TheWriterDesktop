@@ -33,6 +33,9 @@ const bridge: Bridge<WriterApi> = {
     setWriter: invoking(CHANNELS.librarySetWriter),
     writer: invoking(CHANNELS.libraryWriter)
   },
+  writing: {
+    today: invoking(CHANNELS.writingToday)
+  },
   workspace: {
     get: invoking(CHANNELS.workspaceGet),
     save: invoking(CHANNELS.workspaceSave),
@@ -65,7 +68,27 @@ const bridge: Bridge<WriterApi> = {
     freePage: invoking(CHANNELS.manuscriptFreePage),
     makeChapter: invoking(CHANNELS.manuscriptMakeChapter),
     groupScenes: invoking(CHANNELS.manuscriptGroupScenes),
-    ungroup: invoking(CHANNELS.manuscriptUngroup)
+    ungroup: invoking(CHANNELS.manuscriptUngroup),
+    search: invoking(CHANNELS.manuscriptSearch)
+  },
+  tasks: {
+    list: invoking(CHANNELS.tasksList),
+    add: invoking(CHANNELS.tasksAdd),
+    update: invoking(CHANNELS.tasksUpdate),
+    remove: invoking(CHANNELS.tasksRemove)
+  },
+  sprints: {
+    start: invoking(CHANNELS.sprintsStart),
+    current: invoking(CHANNELS.sprintsCurrent),
+    finish: invoking(CHANNELS.sprintsFinish),
+    list: invoking(CHANNELS.sprintsList)
+  },
+  snapshots: {
+    list: invoking(CHANNELS.snapshotsList),
+    get: invoking(CHANNELS.snapshotsGet),
+    create: invoking(CHANNELS.snapshotsCreate),
+    remove: invoking(CHANNELS.snapshotsRemove),
+    restore: invoking(CHANNELS.snapshotsRestore)
   },
   connections: {
     tags: invoking(CHANNELS.connectionsTags),

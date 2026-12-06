@@ -14,8 +14,12 @@ describe('getApi', () => {
       backups: {},
       startup: {},
       manuscript: {},
+      snapshots: {},
+      tasks: {},
+      sprints: {},
       connections: {},
       library: {},
+      writing: {},
       ideas: {}
     })
     const { getApi } = await import('./api')

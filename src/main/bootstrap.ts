@@ -13,6 +13,9 @@ import { LibraryService } from './services/libraryService'
 import type { PrepareImage } from './services/pictures'
 import { ManuscriptService } from './services/manuscriptService'
 import { ProjectService } from './services/projectService'
+import { SnapshotService } from './services/snapshotService'
+import { SprintService } from './services/sprintService'
+import { TaskService } from './services/taskService'
 import { WorkspaceService } from './services/workspaceService'
 
 export type StartupFailureKind =
@@ -29,6 +32,9 @@ export interface AppServices {
   workspace: WorkspaceService
   settings: SettingsRepo
   manuscript: ManuscriptService
+  snapshots: SnapshotService
+  tasks: TaskService
+  sprints: SprintService
   connections: ConnectionsService
 }
 
@@ -42,6 +48,7 @@ export interface BootstrapOptions {
   locale?: string
   migrations?: Migration[]
   prepareImage?: PrepareImage
+  report?(context: string, error: unknown): void
 }
 
 const MISSING_FILE_CODES = ['ENOENT', 'ENOTDIR']
@@ -76,7 +83,9 @@ export async function bootstrap(options: BootstrapOptions): Promise<BootstrapRes
     if (!daily.ok) warnings.push(`The daily backup failed: ${daily.error}`)
     pruneBackups(backupsDir, now())
 
-    return { ok: true, db, services: buildServices(db, options), warnings, paths }
+    const services = buildServices(db, options)
+    endAbandonedSprint(services.sprints, warnings)
+    return { ok: true, db, services, warnings, paths }
   } catch (error) {
     closeQuietly(db)
     return { ok: false, kind: failureKind(error), detail: describe(error), backupsDir }
@@ -168,15 +177,29 @@ async function migrate(
   }
 }
 
-function buildServices(db: Db, { locale = '', prepareImage }: BootstrapOptions): AppServices {
+function endAbandonedSprint(sprints: SprintService, warnings: string[]): void {
+  try {
+    sprints.recover()
+  } catch (error) {
+    warnings.push(`The unfinished writing sprint could not be ended: ${describe(error)}`)
+  }
+}
+
+function buildServices(db: Db, { locale = '', prepareImage, report }: BootstrapOptions): AppServices {
   const settings = new SettingsRepo(db, { ...DEFAULT_SETTINGS, language: detectLanguage(locale) })
+  const manuscript = new ManuscriptService(db, {
+    onSprintFailure: (error) => report?.('could not count words for the sprint', error)
+  })
   return {
     projects: new ProjectService(db, { settings }),
     library: new LibraryService(db, { prepareImage }),
     ideas: new IdeasService(db),
     workspace: new WorkspaceService(db),
     settings,
-    manuscript: new ManuscriptService(db),
+    manuscript,
+    snapshots: new SnapshotService(db, manuscript),
+    tasks: new TaskService(db),
+    sprints: new SprintService(db),
     connections: new ConnectionsService(db)
   }
 }

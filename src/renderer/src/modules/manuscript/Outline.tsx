@@ -5,14 +5,21 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { DetailsPanel } from './DetailsPanel'
 import { Nodes, type View } from './Node'
+import { SearchPanel } from './SearchPanel'
+import { TasksPanel } from './TasksPanel'
 import { useDrag } from './useDrag'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useOutlineStore, type OutlinePanel } from '../../state/outlineStore'
 
 const VIEW_KEY = 'manuscript.view'
 const VIEWS: { id: View; icon: string }[] = [
   { id: 'list', icon: 'list' },
   { id: 'cards', icon: 'layout-grid' }
+]
+const PANELS: { id: OutlinePanel; icon: string; label: string }[] = [
+  { id: 'search', icon: 'search', label: 'search.title' },
+  { id: 'tasks', icon: 'list-todo', label: 'tasks.title' }
 ]
 const ignore = () => undefined
 
@@ -39,6 +46,8 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
   const [view, setView] = useState<View>(storedView)
   const [selection, setSelection] = useState<{ id: string; fresh: boolean } | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  const panel = useOutlineStore((state) => state.panels[projectId] ?? null)
+  const showPanel = useOutlineStore((state) => state.showPanel)
   const [refocus, setRefocus] = useState<{ id: string } | null>(null)
   const tree = useRef<HTMLUListElement>(null)
   const newChapter = useRef<HTMLButtonElement>(null)
@@ -50,6 +59,11 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
     const row = tree.current?.querySelector<HTMLElement>(selector)
     ;(row ?? newChapter.current)?.focus()
   }, [refocus])
+
+  function select(id: string, fresh: boolean) {
+    showPanel(projectId, null)
+    setSelection({ id, fresh })
+  }
 
   async function moveTo(id: string, place: Place) {
     await move(id, place)
@@ -72,7 +86,7 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
     const number = chaptersOf(items).length + 1
     const title = t('manuscript.defaultTitle.chapter', { number })
     const id = await create({ typeKey: 'chapter', parentId: null, title })
-    setSelection({ id, fresh: true })
+    select(id, true)
   }
 
   const total = wordsWithin(items, null).toLocaleString(i18n.language)
@@ -102,6 +116,20 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
                 </label>
               ))}
             </div>
+            {PANELS.map(({ id, icon, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={panel === id}
+                onClick={() => {
+                  setSelection(null)
+                  showPanel(projectId, panel === id ? null : id)
+                }}
+              >
+                <Icon name={icon} size={16} />
+                {t(label)}
+              </button>
+            ))}
             <Link to={`/project/${projectId}/manuscript/book`} className="button-link">
               {t('book.open')}
             </Link>
@@ -126,7 +154,7 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
               view,
               selectedId: selected?.id ?? null,
               mark: drag.mark,
-              select: (id) => setSelection({ id, fresh: false }),
+              select: (id) => select(id, false),
               step: (id, step) => {
                 const place = stepPlace(items, id, step)
                 if (!place) return
@@ -143,6 +171,8 @@ export function Outline({ projectId, items }: { projectId: string; items: Manusc
           {announcement}
         </p>
       </section>
+      {panel === 'search' && <SearchPanel projectId={projectId} items={items} />}
+      {panel === 'tasks' && <TasksPanel projectId={projectId} />}
       {selected && (
         <DetailsPanel
           key={selected.id}

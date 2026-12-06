@@ -80,7 +80,9 @@ vi.mock('./backup', () => ({
 
 const backupsDir = join('C:\\data', 'backups')
 const db = { close: vi.fn() }
+const sprints = { close: vi.fn() }
 const services = {
+  sprints,
   projects: {},
   workspace: {},
   settings: { get: () => ({ language: 'ar', theme: 'system' }) }
@@ -236,7 +238,8 @@ describe('main process startup', () => {
     expect(mocks.bootstrap).toHaveBeenCalledWith({
       userDataDir: 'C:\\data',
       locale: 'ar-EG',
-      prepareImage: expect.any(Function)
+      prepareImage: expect.any(Function),
+      report: expect.any(Function)
     })
   })
 
@@ -465,6 +468,27 @@ describe('main process startup', () => {
     emit('will-quit')
     emit('will-quit')
     expect(db.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('ends the open writing sprint once, before the database closes', async () => {
+    await startReady()
+    expect(sprints.close).not.toHaveBeenCalled()
+    emit('will-quit')
+    emit('will-quit')
+    expect(sprints.close).toHaveBeenCalledTimes(1)
+    expect(sprints.close.mock.invocationCallOrder[0]).toBeLessThan(
+      db.close.mock.invocationCallOrder[0]
+    )
+  })
+
+  it('still closes the database when the sprint cannot be ended', async () => {
+    sprints.close.mockImplementationOnce(() => {
+      throw new Error('sprint boom')
+    })
+    await startReady()
+    expect(() => emit('will-quit')).not.toThrow()
+    expect(db.close).toHaveBeenCalledTimes(1)
+    expect(stderr.join('')).toContain('sprint boom')
   })
 
   it('reports a database that cannot be closed without throwing', async () => {

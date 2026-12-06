@@ -1,4 +1,4 @@
-import { countWords, plainText } from '@shared/text'
+import { countCharacters, countWords, plainText } from '@shared/text'
 import type { DocNode } from '@shared/types'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
 import { useEditor, useEditorState } from '@tiptap/react'
@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next'
 import { getApi } from '../../api'
 import { flushSave, queueSave } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useSprintStore } from '../../state/sprintStore'
+import { useWritingStore } from '../../state/writingStore'
 import { editorExtensions } from './editorExtensions'
 import { cleanPastedHtml } from './pastedHtml'
 
@@ -15,7 +17,11 @@ export const bodyKey = (id: string) => `body:${id}`
 export function saveBody(id: string, doc: DocumentNode): Promise<void> {
   return getApi()
     .manuscript.saveBody(id, doc.toJSON() as DocNode)
-    .then((saved) => useManuscriptStore.getState().bodySaved(id, saved))
+    .then((saved) => {
+      useManuscriptStore.getState().bodySaved(id, saved)
+      useWritingStore.getState().saved(saved)
+      useSprintStore.getState().saved(saved.sprintWords)
+    })
 }
 
 export function useTextEditor(id: string, name: string, body: DocNode | null) {
@@ -42,16 +48,20 @@ export function useTextEditor(id: string, name: string, body: DocNode | null) {
       transformPastedHTML: cleanPastedHtml
     },
     onUpdate: ({ editor: current }) => {
+      if (!current.isEditable) return
       queueSave(key, current.state.doc, (doc) => saveBody(id, doc))
     }
   })
 
-  const words = useEditorState({
+  const shown = useEditorState({
     editor,
     selector: ({ editor: current }) => current.state.doc,
     equalityFn: (first, second) => first === second
   })
-  const count = useMemo(() => countWords(plainText(words.toJSON() as DocNode)), [words])
+  const { words, characters } = useMemo(() => {
+    const text = plainText(shown.toJSON() as DocNode)
+    return { words: countWords(text), characters: countCharacters(text) }
+  }, [shown])
 
   useEffect(() => {
     editor.view.dom.setAttribute('aria-label', label)
@@ -64,5 +74,5 @@ export function useTextEditor(id: string, name: string, body: DocNode | null) {
     [key]
   )
 
-  return { editor, key, count, tooLarge }
+  return { editor, key, words, characters, tooLarge }
 }

@@ -9,6 +9,7 @@ import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
 import { retrySaves } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { useSprintStore } from '../../state/sprintStore'
 import { useWritingModes } from '../../state/writingModes'
 import { loadBody } from './ChapterEditor'
 import { ChapterNumber } from './ChapterNumber'
@@ -16,7 +17,9 @@ import { DirectionSwitch } from './DirectionSwitch'
 import { FormatToolbar } from './FormatToolbar'
 import { readable } from './readable'
 import { SaveIndicator } from './SaveIndicator'
+import { SprintStatus } from './SprintStatus'
 import { useTextEditor } from './useTextEditor'
+import { WritingNumbers } from './WritingNumbers'
 
 type Loaded = { body: DocNode | null } | { failure: string } | null
 
@@ -124,6 +127,7 @@ export function BookView({ projectId, chapters }: { projectId: string; chapters:
   const update = useManuscriptStore((state) => state.update)
   const { focus, setFocus } = useWritingModes()
   const [active, setActive] = useState<Active | null>(null)
+  const sprinting = useSprintStore((state) => state.sprint !== null)
   const current = chapters.find((chapter) => chapter.id === active?.id)
   const offer = useCallback((ready: Active) => {
     setActive((now) => (now && !now.editor.isDestroyed ? now : ready))
@@ -159,6 +163,7 @@ export function BookView({ projectId, chapters }: { projectId: string; chapters:
           <span className="muted">
             {t('manuscript.words', { number: words.toLocaleString(i18n.language) })}
           </span>
+          <WritingNumbers />
           <button type="button" onClick={() => setFocus(true)}>
             <Icon name="focus" size={16} />
             {t('editor.focusMode')}
@@ -193,6 +198,11 @@ export function BookView({ projectId, chapters }: { projectId: string; chapters:
           onReady={offer}
         />
       ))}
+      {sprinting && (
+        <footer className="writing-footer">
+          <SprintStatus />
+        </footer>
+      )}
     </section>
   )
 }

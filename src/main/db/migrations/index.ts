@@ -5,5 +5,18 @@ import { chapters } from './003-chapters'
 import { scenario } from './004-scenario'
 import { library } from './005-library'
 import { ideas } from './006-ideas'
+import { snapshots } from './007-snapshots'
+import { tasks } from './008-tasks'
+import { sprints } from './009-sprints'
 
-export const MIGRATIONS: Migration[] = [core, items, chapters, scenario, library, ideas]
+export const MIGRATIONS: Migration[] = [
+  core,
+  items,
+  chapters,
+  scenario,
+  library,
+  ideas,
+  snapshots,
+  tasks,
+  sprints
+]

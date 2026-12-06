@@ -184,12 +184,83 @@ export interface NewManuscriptItem {
   title: string
 }
 
+export interface WritingToday {
+  wordsToday: number
+  dailyGoal: number
+}
+
 export interface SavedBody {
   wordCount: number
   updatedAt: string
+  gained: number
+  wordsToday: number
+  sprintWords: number | null
+}
+
+export interface SprintPlan {
+  minutes: number
+  targetWords: number
+}
+
+export interface Sprint {
+  id: string
+  projectId: string
+  startedAt: string
+  seconds: number
+  targetWords: number
+  words: number
+  endedAt: string | null
+}
+
+export type SnapshotKind = 'manual' | 'restore'
+
+export interface Snapshot {
+  id: string
+  itemId: string
+  kind: SnapshotKind
+  name: string
+  wordCount: number
+  createdAt: string
+}
+
+export interface SnapshotDocument extends Snapshot {
+  body: DocNode
+}
+
+export interface Restored {
+  body: DocNode
+  saved: SavedBody
+  backup: Snapshot
 }
 
 export type LinkKind = 'mention' | 'relation'
+
+export interface Task {
+  id: string
+  projectId: string
+  text: string
+  done: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type TaskPatch = Partial<Pick<Task, 'text' | 'done'>>
+
+export interface SearchMatch {
+  occurrence: number
+  before: string
+  match: string
+  after: string
+}
+
+export interface ChapterMatches {
+  chapterId: string
+  number: number
+  title: string
+  inTitle: boolean
+  matches: SearchMatch[]
+  count: number
+}
 
 export interface ItemLink {
   sourceId: string

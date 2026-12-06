@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { serializeDoc } from '@shared/doc'
+import { findFolded, SEARCH_LIMITS, snippet } from '@shared/find'
 import {
   BOARD_LIMIT,
   canContain,
@@ -11,9 +12,10 @@ import {
   TEXT_LIMITS
 } from '@shared/manuscript'
 import { localDay } from '@shared/novel'
-import { sequenceOf } from '@shared/outline'
+import { chaptersOf, sequenceOf } from '@shared/outline'
 import { countWords, plainText } from '@shared/text'
 import type {
+  ChapterMatches,
   Direction,
   DocNode,
   ManuscriptDocument,
@@ -21,7 +23,8 @@ import type {
   ManuscriptItem,
   ManuscriptType,
   Project,
-  SavedBody
+  SavedBody,
+  SearchMatch
 } from '@shared/types'
 import { isRecord, normalizeTitle, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
@@ -30,6 +33,7 @@ import { LibraryRepo } from '../repos/libraryRepo'
 import { ProjectsRepo } from '../repos/projectsRepo'
 import { NotFoundError } from './errors'
 import { requireId } from './ids'
+import { SprintService } from './sprintService'
 
 type TextField = keyof typeof TEXT_LIMITS
 
@@ -119,16 +123,20 @@ export class ManuscriptService {
   private readonly library: LibraryRepo
   private readonly now: () => Date
   private readonly newId: () => string
+  private readonly sprints: SprintService
+  private readonly onSprintFailure: (error: unknown) => void
 
   constructor(
     private readonly db: Db,
-    deps: { now?: () => Date; newId?: () => string } = {}
+    deps: { now?: () => Date; newId?: () => string; onSprintFailure?(error: unknown): void } = {}
   ) {
     this.items = new ItemsRepo(db)
     this.projects = new ProjectsRepo(db)
     this.library = new LibraryRepo(db)
     this.now = deps.now ?? (() => new Date())
     this.newId = deps.newId ?? (() => randomUUID())
+    this.sprints = new SprintService(db, { now: this.now })
+    this.onSprintFailure = deps.onSprintFailure ?? (() => undefined)
   }
 
   list(projectId: string): ManuscriptItem[] {
@@ -139,6 +147,21 @@ export class ManuscriptService {
     const row = this.require(id)
     const body = this.items.body(row.id)
     return { ...toItem(row), body: body === null ? null : (JSON.parse(body) as DocNode) }
+  }
+
+  search(projectId: string, query: unknown): ChapterMatches[] {
+    const project = this.requireProject(projectId)
+    if (typeof query !== 'string' || [...query].length > SEARCH_LIMITS.query) {
+      throw new ValidationError(`A search must be text of at most ${SEARCH_LIMITS.query} characters`)
+    }
+    let room: number = SEARCH_LIMITS.inAll
+    return chaptersOf(this.outline(project.id)).flatMap((chapter, index) => {
+      const inTitle = findFolded(chapter.title, query).length > 0
+      const found = this.matchesIn(chapter.id, query, Math.min(SEARCH_LIMITS.perChapter, room))
+      room -= found.matches.length
+      if (!inTitle && found.count === 0) return []
+      return [{ chapterId: chapter.id, number: index + 1, title: chapter.title, inTitle, ...found }]
+    })
   }
 
   create(projectId: string, input: unknown): { id: string; items: ManuscriptItem[] } {
@@ -211,6 +234,10 @@ export class ManuscriptService {
     return this.write(id, body, true)
   }
 
+  replaceBody(id: string, body: unknown): SavedBody {
+    return this.write(id, body, false)
+  }
+
   private write(id: string, body: unknown, typed: boolean): SavedBody {
     const row = this.require(id)
     if (!holdsText(row.typeKey as ManuscriptType)) throw new ValidationError('A planning card holds no text')
@@ -221,13 +248,22 @@ export class ManuscriptService {
       const updatedAt = this.timestamp()
       this.items.saveBody(row.id, { json, text, wordCount, updatedAt })
       if (row.typeKey === 'chapter') this.library.wrote(row.projectId, row.id)
-      const gained = wordCount - row.wordCount
-      if (typed && gained > 0) {
-        this.library.addWords(row.projectId, localDay(this.now()), gained)
-      }
+      const gained = typed ? Math.max(0, wordCount - row.wordCount) : 0
+      const day = localDay(this.now())
+      if (gained > 0) this.library.addWords(row.projectId, day, gained)
       this.projects.touch(row.projectId, updatedAt)
-      return { wordCount, updatedAt }
+      const sprintWords = typed ? this.countInSprint(row.projectId, gained) : null
+      return { wordCount, updatedAt, gained, wordsToday: this.library.wordsOn(day), sprintWords }
     })
+  }
+
+  private countInSprint(projectId: string, gained: number): number | null {
+    try {
+      return this.db.transaction(() => this.sprints.wrote(projectId, gained))
+    } catch (error) {
+      this.onSprintFailure(error)
+      return null
+    }
   }
 
   move(id: string, parentId: unknown, index: unknown): ManuscriptItem[] {
@@ -351,6 +387,20 @@ export class ManuscriptService {
       this.projects.touch(row.projectId, this.timestamp())
       return this.outline(row.projectId)
     })
+  }
+
+  private matchesIn(id: string, query: string, most: number) {
+    const body = this.items.body(id)
+    const text = body === null ? '' : plainText(JSON.parse(body) as DocNode)
+    const matches: SearchMatch[] = []
+    let count = 0
+    for (const line of text.split('\n')) {
+      for (const range of findFolded(line, query)) {
+        if (matches.length < most) matches.push({ occurrence: count, ...snippet(line, range) })
+        count += 1
+      }
+    }
+    return { matches, count }
   }
 
   private outline(projectId: string): ManuscriptItem[] {
