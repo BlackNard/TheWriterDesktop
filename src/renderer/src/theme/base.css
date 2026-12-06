@@ -2374,3 +2374,101 @@ button.novel-continue {
   border-radius: var(--radius-small);
   background: var(--color-surface);
 }
+
+.notes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-end: var(--space-3);
+}
+
+.note-list,
+.note-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.note-list ul {
+  padding-inline-start: var(--space-4);
+}
+
+.note-item,
+.note-folder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.note-item[aria-current='true'] {
+  font-weight: 600;
+  background: var(--color-surface-alt, var(--color-border));
+}
+
+.note-open {
+  margin-block-start: var(--space-3);
+}
+
+.note-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+
+.note-head input {
+  flex: 1 1 12rem;
+}
+
+.note-page {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  padding: var(--space-3);
+  min-height: 8rem;
+}
+
+.note-page .ProseMirror {
+  outline: none;
+  min-height: 6rem;
+}
+
+.note-page .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-text-muted);
+}
+
+.wiki-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wiki-suggestions {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.wiki-suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+.wiki-suggestions li[aria-selected='true'] {
+  background: var(--color-surface-alt, var(--color-border));
+}
+
+.backlinks {
+  margin-block-start: var(--space-3);
+}

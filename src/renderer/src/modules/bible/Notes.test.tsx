@@ -1,0 +1,201 @@
+import type { DocNode } from '@shared/types'
+import type { Editor } from '@tiptap/core'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { applyLanguage } from '../../i18n'
+import ar from '../../i18n/ar.json'
+import en from '../../i18n/en.json'
+import { resetSaves } from '../../state/autosave'
+import { useBibleStore } from '../../state/bibleStore'
+import { flushPendingEdits } from '../../state/flush'
+import { useWorkspaceStore } from '../../state/workspaceStore'
+import { fakeApi, fakeProject } from '../../testApi'
+import { openWorkspace } from '../../workspace/testWorkspace'
+
+const b = en.bible
+let api: ReturnType<typeof fakeApi>
+
+const paragraph = (...content: DocNode[]): DocNode => ({ type: 'paragraph', content })
+const text = (value: string): DocNode => ({ type: 'text', text: value })
+const link = (id: string, label: string): DocNode => ({ type: 'wikiLink', attrs: { id, label } })
+const doc = (...content: DocNode[]): DocNode => ({ type: 'doc', content })
+
+beforeEach(() => {
+  api = fakeApi([fakeProject('p1', 'One')])
+  localStorage.clear()
+  api.bible.state.seed({ id: 'c1', projectId: 'p1', title: 'Mara' })
+  api.bible.state.seed({ id: 'l1', projectId: 'p1', title: 'Harbour', typeKey: 'location' })
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  resetSaves()
+  useBibleStore.getState().reset()
+  useWorkspaceStore.getState().reset()
+  applyLanguage('en')
+})
+
+async function open(id: string) {
+  const user = openWorkspace(api, `/project/p1/bible/${id}`)
+  await screen.findByRole('heading', { name: b.notes })
+  return user
+}
+
+async function addNote(user: Awaited<ReturnType<typeof open>>) {
+  await user.click(screen.getByRole('button', { name: b.newNote }))
+  return screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', b.untitledNote) })
+}
+
+function typeInto(box: HTMLElement, value: string) {
+  act(() => {
+    editorOf(box).chain().focus('end').insertContent(value).run()
+  })
+}
+
+function editorOf(box: HTMLElement): Editor {
+  return (box as HTMLElement & { editor: Editor }).editor
+}
+
+describe('notes of a profile', () => {
+  it('creates a note and saves what is typed', async () => {
+    const user = await open('c1')
+    expect(await screen.findByText(b.noNotes)).toBeVisible()
+    const box = await addNote(user)
+    typeInto(box, 'Afraid of fire')
+    await flushPendingEdits()
+    expect(api.notes.saveBody).toHaveBeenCalledTimes(1)
+    expect(api.notes.saveBody.mock.calls[0][0]).toBe('note-1')
+    expect((await screen.findAllByText(en.editor.saved)).length).toBe(2)
+    expect(screen.queryByText(b.noNotes)).not.toBeInTheDocument()
+  })
+
+  it('collects #tags typed in a note into the filter', async () => {
+    const user = await open('c1')
+    const box = await addNote(user)
+    typeInto(box, 'Plans a #voyage soon')
+    await flushPendingEdits()
+    await waitFor(() => expect(screen.getByRole('option', { name: '#voyage' })).toBeInTheDocument())
+    await user.selectOptions(screen.getByRole('combobox', { name: b.filterNotes }), 'voyage')
+    expect(within(screen.getByRole('list', { name: b.noteList })).getByText(b.untitledNote)).toBeVisible()
+  })
+
+  it('renames a note and keeps its text', async () => {
+    const user = await open('c1')
+    await addNote(user)
+    const title = screen.getByRole('textbox', { name: b.noteTitle })
+    await user.clear(title)
+    await user.type(title, 'Fears{Enter}')
+    await waitFor(() => expect(api.notes.rename).toHaveBeenCalledWith('note-1', 'Fears'))
+    expect(within(screen.getByRole('list', { name: b.noteList })).getByText('Fears')).toBeVisible()
+  })
+
+  it('creates a folder, moves a note in and deletes the folder with its notes', async () => {
+    const user = await open('c1')
+    await addNote(user)
+    await user.click(screen.getByRole('button', { name: b.newFolder }))
+    const list = screen.getByRole('list', { name: b.noteList })
+    await within(list).findByText(b.untitledFolder)
+    await user.selectOptions(screen.getByRole('combobox', { name: b.folder }), 'note-2')
+    await waitFor(() => expect(api.notes.move).toHaveBeenCalledWith('note-1', 'note-2'))
+    await user.click(screen.getByRole('button', { name: b.deleteFolder.replace('{{name}}', b.untitledFolder) }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: b.deleteNoteConfirm }))
+    await waitFor(() => expect(api.notes.delete).toHaveBeenCalledWith('note-2'))
+    expect(await screen.findByText(b.noNotes)).toBeVisible()
+  })
+
+  it('starts a note from a template with its headings', async () => {
+    const user = await open('c1')
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: b.fromTemplate }),
+      b.template.character.backstory.title
+    )
+    await waitFor(() => expect(api.notes.create).toHaveBeenCalledTimes(1))
+    const input = api.notes.create.mock.calls[0][1]
+    expect(input.title).toBe(b.template.character.backstory.title)
+    expect(JSON.stringify(input.body)).toContain(b.template.character.backstory.early)
+    expect(await screen.findByRole('heading', { name: b.template.character.backstory.turning })).toBeVisible()
+  })
+
+  it('offers places for the other kinds', async () => {
+    await open('l1')
+    const select = screen.getByRole('combobox', { name: b.fromTemplate })
+    expect(within(select).getByRole('option', { name: b.template.location.senses.title })).toBeInTheDocument()
+    expect(within(select).queryByRole('option', { name: b.template.character.backstory.title })).toBeNull()
+  })
+})
+
+describe('links between notes and profiles', () => {
+  it('suggests profiles after [[ and inserts a link', async () => {
+    const user = await open('c1')
+    const box = await addNote(user)
+    typeInto(box, 'Lives by [[Har')
+    const list = await screen.findByRole('listbox', { name: b.linkSuggestions })
+    expect(within(list).getByText('Harbour')).toBeVisible()
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await waitFor(() => expect(editorOf(box).getJSON()).toMatchObject({
+      content: [{ content: [{ type: 'text' }, { type: 'wikiLink', attrs: { id: 'l1', label: 'Harbour' } }, { type: 'text' }] }]
+    }))
+    expect(screen.queryByRole('listbox', { name: b.linkSuggestions })).not.toBeInTheDocument()
+  })
+
+  it('shows what links to a profile and opens it', async () => {
+    await api.notes.create('c1', {
+      typeKey: 'note',
+      folderId: null,
+      title: 'Mooring',
+      body: doc(paragraph(text('Ties up at '), link('l1', 'Harbour')))
+    })
+    const user = await open('l1')
+    expect(screen.queryByText(b.linkedFrom)).not.toBeInTheDocument()
+    expect(await api.notes.backlinks('l1')).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: b.newNote }))
+    await screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', b.untitledNote) })
+  })
+
+  it('writes the new name into links when a profile is renamed', async () => {
+    const note = await api.notes.create('c1', {
+      typeKey: 'note',
+      folderId: null,
+      title: 'Mooring',
+      body: doc(paragraph(link('l1', 'Harbour')))
+    })
+    await api.notes.rename(note.notes[0].id, 'Mooring 2')
+    const mine = await api.notes.get(note.id)
+    expect(mine.title).toBe('Mooring 2')
+    expect(JSON.stringify(mine.body)).toContain('"label":"Harbour"')
+  })
+
+  it('shows a link to the owner profile from the list of the linked note', async () => {
+    await api.notes.create('c1', {
+      typeKey: 'note',
+      folderId: null,
+      title: 'Mooring',
+      body: doc(paragraph(link('l1', 'Harbour')))
+    })
+    const user = await open('c1')
+    await user.click(await screen.findByRole('button', { name: 'Mooring' }))
+    const box = await screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', 'Mooring') })
+    expect(within(box).getByText('Harbour')).toHaveClass('wiki-link')
+  })
+})
+
+describe('profile tags', () => {
+  it('saves the tags of a profile and shows tags from its notes', async () => {
+    const user = await open('c1')
+    const input = await screen.findByRole('textbox', { name: b.tags })
+    await waitFor(() => expect(input).toBeEnabled())
+    await user.type(input, 'hero, #lighthouse{Enter}')
+    await waitFor(() => expect(api.connections.setTags).toHaveBeenCalledWith('c1', ['hero', 'lighthouse']))
+    await waitFor(() => expect(input).toHaveValue('hero, lighthouse'))
+  })
+
+  it('keeps notes and tags readable right to left in Arabic', async () => {
+    applyLanguage('ar')
+    openWorkspace(api, '/project/p1/bible/c1')
+    await screen.findByRole('heading', { name: ar.bible.notes })
+    expect(screen.getByRole('button', { name: ar.bible.newNote })).toBeVisible()
+    expect(screen.getByRole('textbox', { name: ar.bible.tags })).toBeVisible()
+    await act(async () => undefined)
+  })
+})

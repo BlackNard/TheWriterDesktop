@@ -100,6 +100,17 @@ const bridge: Bridge<WriterApi> = {
     delete: invoking(CHANNELS.bibleDelete),
     search: invoking(CHANNELS.bibleSearch)
   },
+  notes: {
+    list: invoking(CHANNELS.notesList),
+    create: invoking(CHANNELS.notesCreate),
+    get: invoking(CHANNELS.notesGet),
+    rename: invoking(CHANNELS.notesRename),
+    move: invoking(CHANNELS.notesMove),
+    delete: invoking(CHANNELS.notesDelete),
+    saveBody: invoking(CHANNELS.notesSaveBody),
+    linkables: invoking(CHANNELS.notesLinkables),
+    backlinks: invoking(CHANNELS.notesBacklinks)
+  },
   images: {
     list: invoking(CHANNELS.imagesList),
     add: invoking(CHANNELS.imagesAdd),

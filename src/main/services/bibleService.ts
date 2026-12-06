@@ -9,6 +9,7 @@ import { ItemsRepo, type ItemRow } from '../repos/itemsRepo'
 import { ItemTagsRepo } from '../repos/itemTagsRepo'
 import { ProjectsRepo } from '../repos/projectsRepo'
 import { NotFoundError } from './errors'
+import { relabelMentions } from './mentions'
 import { requireId } from './ids'
 
 function requireType(raw: unknown): BibleType {
@@ -143,6 +144,7 @@ export class BibleService {
     return this.db.transaction(() => {
       const timestamp = this.timestamp()
       this.items.update({ ...row, title: name, updatedAt: timestamp })
+      relabelMentions(this.db, row.id, name)
       this.projects.touch(row.projectId, timestamp)
       return this.entry(row.id)
     })
@@ -192,7 +194,17 @@ export class BibleService {
       throw new ValidationError(`A search must be text of at most ${SEARCH_LIMITS.query} characters`)
     }
     const known = new Set(this.items.list(project.id, 'entity').map((row) => row.id))
-    return this.items.search(project.id, query).filter((id) => known.has(id))
+    const notes = this.items.list(project.id, 'note')
+    const owners = new Map(
+      notes.map((note) => {
+        const parent = notes.find((candidate) => candidate.id === note.parentId)
+        return [note.id, parent ? parent.parentId : note.parentId] as const
+      })
+    )
+    const found = this.items
+      .search(project.id, query)
+      .map((id) => (known.has(id) ? id : owners.get(id)))
+    return [...new Set(found)].filter((id): id is string => id !== undefined && id !== null && known.has(id))
   }
 
   private profile(row: ItemRow): BibleProfile {
@@ -207,9 +219,21 @@ export class BibleService {
 
   private entries(projectId: string): BibleEntry[] {
     const tags = this.tagRows.forProject(projectId)
-    return this.items
-      .list(projectId, 'entity')
-      .map((row) => toEntry(row, tags.get(row.id) ?? []))
+    const notes = this.items.list(projectId, 'note')
+    const heldBy = (row: ItemRow): string | null => {
+      const parent = notes.find((candidate) => candidate.id === row.parentId)
+      return parent ? parent.parentId : row.parentId
+    }
+    return this.items.list(projectId, 'entity').map((row) => {
+      const all = [
+        ...(tags.get(row.id) ?? []),
+        ...notes.filter((note) => heldBy(note) === row.id).flatMap((note) => tags.get(note.id) ?? [])
+      ]
+      const unique = all.filter(
+        (tag, index) => all.findIndex((other) => other.toLowerCase() === tag.toLowerCase()) === index
+      )
+      return toEntry(row, unique)
+    })
   }
 
   private entry(id: string): BibleEntry {

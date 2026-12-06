@@ -7,6 +7,12 @@ const text = (value: string, marks?: DocMark[]): DocNode => ({ type: 'text', tex
 const doc = (...content: DocNode[]): DocNode => ({ type: 'doc', content })
 
 describe('plainText', () => {
+  it('writes a link to another item as its label', () => {
+    const link: DocNode = { type: 'wikiLink', attrs: { id: 'a', label: 'Mara' } }
+    expect(plainText(doc(paragraph(text('See '), link, text(' now'))))).toBe('See Mara now')
+    expect(plainText(doc(paragraph({ type: 'wikiLink', attrs: { id: 'a' } })))).toBe('')
+  })
+
   it('is empty for an empty document or no document', () => {
     expect(plainText(null)).toBe('')
     expect(plainText({ type: 'doc' })).toBe('')

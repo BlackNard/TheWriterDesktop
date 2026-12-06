@@ -724,6 +724,112 @@
         "secret": "What is hidden here?",
         "visitors": "Who comes here, and why?"
       }
+    },
+    "notes": "Notes",
+    "untitledNote": "Untitled note",
+    "untitledFolder": "New folder",
+    "newNote": "New note",
+    "newFolder": "New folder",
+    "fromTemplate": "From a template",
+    "filterNotes": "Filter notes by tag",
+    "allTags": "All tags",
+    "noNotes": "No notes yet",
+    "noteList": "Notes",
+    "noteTitle": "Note title",
+    "folder": "Folder",
+    "noFolder": "No folder",
+    "linkedFrom": "Linked from",
+    "thisProfile": "this profile",
+    "notePlaceholder": "Write a note. Type #tag for a tag or [[ to link.",
+    "linkSuggestions": "Link suggestions",
+    "deleteNoteHeading": "Delete {{name}}?",
+    "deleteNoteConfirm": "Delete",
+    "deleteNoteBody": "The note is deleted. This cannot be undone.",
+    "deleteFolderBody": "The folder and every note in it are deleted. This cannot be undone.",
+    "noteText": "Text of {{name}}",
+    "noteOf": "Note in {{name}}",
+    "deleteFolder": "Delete folder {{name}}",
+    "tags": "Tags",
+    "tagsHint": "Separate tags with commas",
+    "tagsOfNotes": "From notes",
+    "kind": {
+      "character": "Character",
+      "location": "Place",
+      "term": "Term"
+    },
+    "template": {
+      "character": {
+        "backstory": {
+          "title": "Backstory",
+          "early": "Early life",
+          "turning": "Turning points",
+          "now": "Where they are now"
+        },
+        "voice": {
+          "title": "Voice",
+          "speech": "How they speak",
+          "habits": "Verbal habits",
+          "sample": "Sample lines"
+        },
+        "relationships": {
+          "title": "Relationships",
+          "family": "Family",
+          "allies": "Allies",
+          "rivals": "Rivals"
+        },
+        "arc": {
+          "title": "Character arc",
+          "start": "Beginning",
+          "middle": "Middle",
+          "end": "End"
+        },
+        "scenes": {
+          "title": "Scenes",
+          "appears": "Where they appear",
+          "wants": "What they want",
+          "changes": "What changes"
+        }
+      },
+      "location": {
+        "senses": {
+          "title": "Senses",
+          "sights": "Sights",
+          "sounds": "Sounds",
+          "smells": "Smells"
+        },
+        "history": {
+          "title": "History",
+          "founding": "Founding",
+          "events": "Events",
+          "secrets": "Secrets"
+        },
+        "layout": {
+          "title": "Layout",
+          "entrances": "Entrances",
+          "rooms": "Rooms",
+          "nearby": "Nearby"
+        },
+        "life": {
+          "title": "Daily life",
+          "people": "People",
+          "customs": "Customs",
+          "trade": "Trade"
+        }
+      },
+      "term": {
+        "usage": {
+          "title": "Usage",
+          "meaning": "Meaning",
+          "example": "Example",
+          "related": "Related words"
+        },
+        "lore": {
+          "title": "Lore",
+          "origin": "Origin",
+          "rules": "Rules",
+          "exceptions": "Exceptions"
+        }
+      }
     }
   }
 }

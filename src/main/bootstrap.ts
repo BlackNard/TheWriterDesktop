@@ -8,6 +8,7 @@ import { MIGRATIONS } from './db/migrations'
 import { resolveDataPaths, type DataPaths } from './paths'
 import { DEFAULT_SETTINGS, SettingsRepo } from './repos/settingsRepo'
 import { BibleService } from './services/bibleService'
+import { NotesService } from './services/notesService'
 import { ProfileImageService } from './services/profileImageService'
 import { ConnectionsService } from './services/connectionsService'
 import { IdeasService } from './services/ideasService'
@@ -40,6 +41,7 @@ export interface AppServices {
   connections: ConnectionsService
   bible: BibleService
   images: ProfileImageService
+  notes: NotesService
 }
 
 export type BootstrapResult =
@@ -210,7 +212,8 @@ function buildServices(
     sprints: new SprintService(db),
     connections: new ConnectionsService(db),
     bible: new BibleService(db),
-    images: new ProfileImageService(db, { prepareImage: prepareGalleryImage })
+    images: new ProfileImageService(db, { prepareImage: prepareGalleryImage }),
+    notes: new NotesService(db)
   }
 }
 

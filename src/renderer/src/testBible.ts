@@ -1,6 +1,15 @@
 import { WriterError, type WriterApi } from '@shared/ipc'
 import { canContainEntry } from '@shared/bible'
-import type { BibleEntry, BibleType, ProfileImage } from '@shared/types'
+import { hashTags, mentionIds, relabelDoc } from '@shared/notes'
+import type {
+  BibleEntry,
+  BibleType,
+  DocNode,
+  LinkTarget,
+  NoteDocument,
+  NoteEntry,
+  ProfileImage
+} from '@shared/types'
 import { vi } from 'vitest'
 
 type Api = WriterApi['bible']
@@ -153,5 +162,148 @@ export function fakeImages() {
       renumber(picture.itemId)
       return of(picture.itemId).map((other) => ({ ...other }))
     })
+  }
+}
+
+type NotesApi = WriterApi['notes']
+
+interface StoredNote extends NoteDocument {
+  projectId: string
+}
+
+export function fakeNotes(bible: ReturnType<typeof fakeBible>) {
+  const stored: StoredNote[] = []
+  let made = 0
+  const find = (id: string) => {
+    const found = stored.find((note) => note.id === id)
+    if (!found) throw new WriterError('not_found', `Unknown note: ${id}`)
+    return found
+  }
+  const owner = (id: string) => bible.state.entries().find((entry) => entry.id === id)
+  const listOf = (ownerId: string): NoteEntry[] =>
+    stored
+      .filter((note) => note.ownerId === ownerId)
+      .map(({ body: _body, projectId: _project, ...entry }) => ({ ...entry }))
+  const textOf = (note: DocNode | null): string => {
+    if (!note) return ''
+    if (note.type === 'text') return note.text ?? ''
+    return (note.content ?? []).map(textOf).join(' ')
+  }
+  const relabel = (id: string, title: string) => {
+    for (const note of stored) {
+      if (note.body) note.body = relabelDoc(note.body, id, title).doc
+    }
+  }
+
+  const rename = (id: string, title: string) => {
+    const name = title.trim()
+    if (name === '') throw new WriterError('validation', 'Title must be 1 to 200 characters')
+    const note = find(id)
+    note.title = name
+    relabel(id, name)
+    return note
+  }
+
+  const api = {
+    list: vi.fn<NotesApi['list']>(async (ownerId) => listOf(ownerId)),
+    create: vi.fn<NotesApi['create']>(async (ownerId, input) => {
+      const profile = owner(ownerId)
+      if (!profile) throw new WriterError('not_found', `Unknown profile: ${ownerId}`)
+      const title = input.title.trim()
+      if (title === '') throw new WriterError('validation', 'Title must be 1 to 200 characters')
+      made += 1
+      const body = input.body ?? null
+      stored.push({
+        id: `note-${made}`,
+        projectId: profile.projectId,
+        ownerId,
+        folderId: input.folderId,
+        typeKey: input.typeKey,
+        position: stored.filter((note) => note.ownerId === ownerId).length,
+        title,
+        wordCount: 0,
+        tags: hashTags(textOf(body)),
+        updatedAt: '2026-12-06T10:00:00.000Z',
+        body
+      })
+      return { id: `note-${made}`, notes: listOf(ownerId) }
+    }),
+    get: vi.fn<NotesApi['get']>(async (id) => {
+      const { projectId: _project, ...note } = find(id)
+      return structuredClone(note)
+    }),
+    rename: vi.fn<NotesApi['rename']>(async (id, title) => {
+      const { body: _body, projectId: _project, ...entry } = rename(id, title)
+      return { ...entry }
+    }),
+    move: vi.fn<NotesApi['move']>(async (id, folderId) => {
+      const note = find(id)
+      note.folderId = folderId
+      return listOf(note.ownerId)
+    }),
+    delete: vi.fn<NotesApi['delete']>(async (id) => {
+      const note = find(id)
+      const gone = new Set([id, ...stored.filter((other) => other.folderId === id).map((other) => other.id)])
+      for (let at = stored.length - 1; at >= 0; at -= 1) if (gone.has(stored[at].id)) stored.splice(at, 1)
+      return listOf(note.ownerId)
+    }),
+    saveBody: vi.fn<NotesApi['saveBody']>(async (id, body) => {
+      const note = find(id)
+      note.body = structuredClone(body)
+      note.tags = hashTags(textOf(body))
+      return { wordCount: textOf(body).split(/\s+/).filter(Boolean).length, updatedAt: '2026-12-06T10:05:00.000Z' }
+    }),
+    linkables: vi.fn<NotesApi['linkables']>(async (projectId) => {
+      const profiles: LinkTarget[] = bible.state
+        .entries()
+        .filter((entry) => entry.projectId === projectId)
+        .map((entry) => ({
+          id: entry.id,
+          title: entry.title,
+          typeKey: entry.typeKey,
+          ownerId: entry.id,
+          ownerTitle: entry.title
+        }))
+      const notes: LinkTarget[] = stored
+        .filter((note) => note.projectId === projectId && note.typeKey === 'note')
+        .map((note) => ({
+          id: note.id,
+          title: note.title,
+          typeKey: 'note' as const,
+          ownerId: note.ownerId,
+          ownerTitle: owner(note.ownerId)?.title ?? ''
+        }))
+      return [...profiles, ...notes]
+    }),
+    backlinks: vi.fn<NotesApi['backlinks']>(async (itemId) =>
+      stored
+        .filter((note) => note.body && mentionIds(note.body).includes(itemId))
+        .map((note) => ({
+          noteId: note.id,
+          noteTitle: note.title,
+          ownerId: note.ownerId,
+          ownerTitle: owner(note.ownerId)?.title ?? ''
+        }))
+    )
+  }
+  return api
+}
+
+type ConnectionsApi = WriterApi['connections']
+
+export function fakeConnections(bible: ReturnType<typeof fakeBible>) {
+  const tags = new Map<string, string[]>()
+  return {
+    tags: vi.fn<ConnectionsApi['tags']>(async (itemId) => [...(tags.get(itemId) ?? [])]),
+    setTags: vi.fn<ConnectionsApi['setTags']>(async (itemId, next) => {
+      const clean = [...new Set(next.map((tag) => tag.trim()).filter(Boolean))]
+      tags.set(itemId, clean)
+      const entry = bible.state.entries().find((candidate) => candidate.id === itemId)
+      if (entry) entry.tags = clean
+      return [...clean]
+    }),
+    links: vi.fn<ConnectionsApi['links']>(async () => []),
+    link: vi.fn<ConnectionsApi['link']>(async () => []),
+    unlink: vi.fn<ConnectionsApi['unlink']>(async () => [])
   }
 }

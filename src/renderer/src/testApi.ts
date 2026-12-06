@@ -4,7 +4,7 @@ import { BUILT_IN_TEMPLATES } from '@shared/templates'
 import type { AppSettings, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import { addModule } from '@shared/workspace'
 import { vi } from 'vitest'
-import { fakeBible, fakeImages } from './testBible'
+import { fakeBible, fakeConnections, fakeImages, fakeNotes } from './testBible'
 import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
 import { fakeManuscript } from './testManuscript'
@@ -23,12 +23,6 @@ export function fakeProject(id: string, title: string, patch: Partial<Project> =
     updatedAt: '2026-11-20T10:00:00.000Z',
     ...patch
   }
-}
-
-function unused() {
-  return vi.fn(async (): Promise<never> => {
-    throw new Error('unused')
-  })
 }
 
 function fakeWorkspace(projects: Project[]) {
@@ -77,6 +71,7 @@ export function fakeApi(projects: Project[] = []) {
   const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
   const library = fakeLibrary(projects, () => list())
   const sprints = fakeSprints()
+  const bible = fakeBible()
   const manuscript = fakeManuscript(library.state, sprints.wrote)
   return {
     library,
@@ -121,14 +116,9 @@ export function fakeApi(projects: Project[] = []) {
     snapshots: fakeSnapshots(manuscript),
     tasks: fakeTasks(),
     sprints,
-    bible: fakeBible(),
+    bible,
     images: fakeImages(),
-    connections: {
-      tags: unused(),
-      setTags: unused(),
-      links: unused(),
-      link: unused(),
-      unlink: unused()
-    }
+    notes: fakeNotes(bible),
+    connections: fakeConnections(bible)
   } satisfies WriterApi
 }

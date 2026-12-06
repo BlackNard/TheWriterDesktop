@@ -25,6 +25,18 @@ export class ItemTagsRepo {
     }
   }
 
+  replaceText(itemId: string, tags: readonly string[]): void {
+    this.db.run("DELETE FROM item_tags WHERE item_id = ? AND source = 'text'", itemId)
+    for (const tag of tags) {
+      this.db.run(
+        "INSERT INTO item_tags (item_id, tag, search_tag, source) VALUES (?, ?, ?, 'text')",
+        itemId,
+        tag,
+        foldForSearch(tag)
+      )
+    }
+  }
+
   forProject(projectId: string): Map<string, string[]> {
     const tags = new Map<string, string[]>()
     const rows = this.db.all<{ itemId: string; tag: string }>(

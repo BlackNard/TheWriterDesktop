@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { DirectionSwitch } from '../manuscript/DirectionSwitch'
 import { SaveIndicator } from '../manuscript/SaveIndicator'
+import { NotesSection } from './NotesSection'
 import { PicturesSection } from './PicturesSection'
+import { TagsSection } from './TagsSection'
 import { profileKey, useProfile } from './useProfile'
 
 function Overview(props: {
@@ -99,7 +101,9 @@ export function ProfileBody({ entry }: { entry: BibleEntry }) {
         <SaveIndicator saveKey={profileKey(entry.id)} />
       </div>
       <Overview profile={profile} onChange={setField} />
+      <TagsSection entry={entry} />
       <Questionnaire profile={profile} onChange={setAnswer} />
+      <NotesSection entry={entry} direction={profile.direction} />
       <PicturesSection entry={entry} />
     </div>
   )

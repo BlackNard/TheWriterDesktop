@@ -115,6 +115,17 @@ export class ItemsRepo {
     )
   }
 
+  rewriteBody(id: string, body: { json: string; text: string; wordCount: number }): void {
+    this.db.run(
+      'UPDATE items SET body_json = ?, body_text = ?, search_body = ?, word_count = ? WHERE id = ?',
+      body.json,
+      body.text,
+      foldForSearch(body.text),
+      body.wordCount,
+      id
+    )
+  }
+
   saveText(id: string, text: string): void {
     this.db.run('UPDATE items SET body_text = ?, search_body = ? WHERE id = ?', text, foldForSearch(text), id)
   }
