@@ -5,6 +5,7 @@ import { Navigate } from 'react-router'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { moduleLabel } from '../label'
+import { BibleGraphView } from './BibleGraphView'
 import { EntryList } from './EntryList'
 import { ProfileBody } from './ProfileBody'
 import { ProfileHeader } from './ProfileHeader'
@@ -31,8 +32,9 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
   }
   if (!entries) return <p role="status">{t('common.loading')}</p>
 
+  const view = itemId === 'map' || itemId === 'graph' ? itemId : null
   const selected = entries.find((candidate) => candidate.id === itemId)
-  if (itemId && !selected) return <Navigate to={`/project/${projectId}/bible`} replace />
+  if (itemId && !selected && !view) return <Navigate to={`/project/${projectId}/bible`} replace />
 
   return (
     <section className="module bible">
@@ -50,7 +52,9 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
           onKind={setChosen}
         />
         <div className="bible-profile">
-          {selected ? (
+          {view ? (
+            <BibleGraphView projectId={projectId} mode={view} entries={entries} />
+          ) : selected ? (
             <>
               <ProfileHeader key={selected.id} entry={selected} entries={entries} />
               <ProfileBody key={`body-${selected.id}`} entry={selected} />

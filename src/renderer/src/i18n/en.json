@@ -830,6 +830,30 @@
           "exceptions": "Exceptions"
         }
       }
-    }
+    },
+    "appearsIn": "Appears in",
+    "appearsNowhere": "Not named in any chapter or scene yet",
+    "appearsFailed": "The chapters could not be searched.",
+    "relationships": "Relationships",
+    "relatedProfile": "Related profile",
+    "relationType": "Relationship",
+    "relationExample": "for example sister of",
+    "pickProfile": "Choose a profile",
+    "addRelationship": "Add relationship",
+    "noRelationships": "No relationships yet",
+    "openProfile": "Open",
+    "removeShort": "Remove",
+    "removeRelationship": "Remove {{label}} with {{name}}",
+    "openMap": "Relationship map",
+    "openGraph": "Notes graph",
+    "mapTitle": "Relationship map",
+    "graphTitle": "Notes graph",
+    "mapHint": "Characters and how they relate. Choose one to open its profile.",
+    "graphHint": "Every profile, with relationships and links written in notes. Choose one to open it.",
+    "graphEmpty": "Nothing to show yet",
+    "graphFailed": "The connections could not be loaded.",
+    "backToBible": "Back to the story bible",
+    "connections": "Connections",
+    "mentions": "mentions"
   }
 }

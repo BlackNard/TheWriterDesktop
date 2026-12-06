@@ -4,6 +4,7 @@ import { createTestDatabase, failInsertsInto, NON_STRING_IDS } from '../db/testD
 import { BibleService } from './bibleService'
 import { ConnectionsService } from './connectionsService'
 import { ManuscriptService } from './manuscriptService'
+import { NotesService } from './notesService'
 import { ProjectService } from './projectService'
 
 let db: Db
@@ -294,5 +295,107 @@ describe('profiles', () => {
     )
     expect(() => bible.update(id, { fields: { role: 'Captain' } })).toThrow()
     expect(bible.get(id).fields).toEqual({})
+  })
+})
+
+describe('appearances', () => {
+  function chapter(title: string, text: string): string {
+    const manuscript = new ManuscriptService(db)
+    const id = manuscript.create(project, { typeKey: 'chapter', parentId: null, title }).id
+    manuscript.saveBody(id, {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }]
+    })
+    return id
+  }
+
+  it('lists the chapters that name the character in manuscript order', () => {
+    const mara = add('character', 'Mara')
+    const first = chapter('One', 'Mara walked to the pier.')
+    chapter('Two', 'Nobody came.')
+    const third = chapter('Three', 'Later, MARA sailed.')
+    expect(bible.appearances(mara)).toEqual([
+      { id: first, title: 'One', typeKey: 'chapter', position: 1 },
+      { id: third, title: 'Three', typeKey: 'chapter', position: 2 }
+    ])
+  })
+
+  it('also finds other names and ignores parts of longer words', () => {
+    const mara = add('character', 'Mara')
+    bible.update(mara, { fields: { aliases: 'the Captain; Skipper' } })
+    const one = chapter('One', 'Skipper shouted.')
+    chapter('Two', 'The Marathon began.')
+    expect(bible.appearances(mara).map((found) => found.id)).toEqual([one])
+  })
+
+  it('finds a chapter by its title and Arabic names with prefixes', () => {
+    const marit = add('character', 'ماريت')
+    const one = chapter('الفصل', 'ذهبت لماريت صباحا')
+    chapter('آخر', 'لا أحد')
+    expect(bible.appearances(marit).map((found) => found.id)).toEqual([one])
+  })
+
+  it('finds nothing when no chapter mentions the profile, and refuses unknown ids', () => {
+    const mara = add('character', 'Mara')
+    expect(bible.appearances(mara)).toEqual([])
+    expect(() => bible.appearances('missing')).toThrow(failing('not_found'))
+  })
+
+  it('does not look at other novels', () => {
+    const mara = add('character', 'Mara')
+    const manuscript = new ManuscriptService(db)
+    const id = manuscript.create(other, { typeKey: 'chapter', parentId: null, title: 'X' }).id
+    manuscript.saveBody(id, {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Mara' }] }]
+    })
+    expect(bible.appearances(mara)).toEqual([])
+  })
+})
+
+describe('graph', () => {
+  it('returns the typed relationships between profiles of the novel only', () => {
+    const mara = add('character', 'Mara')
+    const jonas = add('character', 'Jonas')
+    const foreign = add('character', 'Lena', null, other)
+    const connections = new ConnectionsService(db)
+    connections.link(mara, jonas, 'sister of')
+    const manuscript = new ManuscriptService(db)
+    const chapterId = manuscript.create(project, { typeKey: 'chapter', parentId: null, title: 'One' }).id
+    connections.link(mara, chapterId, 'seen in')
+    expect(bible.graph(project).relations).toEqual([
+      { sourceId: mara, targetId: jonas, kind: 'relation', label: 'sister of' }
+    ])
+    expect(bible.graph(other).relations).toEqual([])
+    expect(foreign).toBeTruthy()
+  })
+
+  it('turns links inside notes into links between their owner profiles, once each', () => {
+    const mara = add('character', 'Mara')
+    const harbour = add('location', 'Harbour')
+    const notes = new NotesService(db)
+    const folder = notes.create(mara, { typeKey: 'folder', folderId: null, title: 'F' }).id
+    const note = notes.create(mara, { typeKey: 'note', folderId: folder, title: 'N' }).id
+    const body = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'wikiLink', attrs: { id: harbour, label: 'Harbour' } }] }
+      ]
+    }
+    notes.saveBody(note, body)
+    const second = notes.create(mara, { typeKey: 'note', folderId: null, title: 'M' }).id
+    notes.saveBody(second, body)
+    const selfNote = notes.create(mara, { typeKey: 'note', folderId: null, title: 'S' }).id
+    notes.saveBody(selfNote, {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'wikiLink', attrs: { id: mara, label: 'Mara' } }] }]
+    })
+    expect(bible.graph(project).mentions).toEqual([
+      { sourceId: mara, targetId: harbour, kind: 'mention', label: '' }
+    ])
+  })
+
+  it('refuses unknown novels', () => {
+    expect(() => bible.graph('missing')).toThrow(failing('not_found'))
   })
 })

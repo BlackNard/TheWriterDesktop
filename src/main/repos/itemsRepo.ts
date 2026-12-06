@@ -44,6 +44,18 @@ export class ItemsRepo {
       .map((row) => ({ ...row }))
   }
 
+  manuscriptTexts(projectId: string): { id: string; title: string; typeKey: string; searchBody: string }[] {
+    return this.db
+      .all<{ id: string; title: string; typeKey: string; searchBody: string }>(
+        `SELECT id, title, type_key AS typeKey, COALESCE(search_body, '') AS searchBody
+         FROM items
+         WHERE project_id = ? AND kind = 'manuscript' AND type_key IN ('chapter', 'scene')
+         ORDER BY position, seq`,
+        projectId
+      )
+      .map((row) => ({ ...row }))
+  }
+
   childIds(projectId: string, kind: ItemKind, parentId: string | null): string[] {
     return this.db
       .all<{ id: string }>(

@@ -2,9 +2,11 @@ import { WriterError, type WriterApi } from '@shared/ipc'
 import { canContainEntry } from '@shared/bible'
 import { hashTags, mentionIds, relabelDoc } from '@shared/notes'
 import type {
+  Appearance,
   BibleEntry,
   BibleType,
   DocNode,
+  ItemLink,
   LinkTarget,
   NoteDocument,
   NoteEntry,
@@ -17,6 +19,11 @@ type Api = WriterApi['bible']
 export function fakeBible() {
   let entries: BibleEntry[] = []
   let created = 0
+  const state = {
+    appearances: new Map<string, Appearance[]>(),
+    relations: [] as ItemLink[],
+    mentions: [] as ItemLink[]
+  }
 
   const require = (id: string): BibleEntry => {
     const found = entries.find((entry) => entry.id === id)
@@ -111,7 +118,21 @@ export function fakeBible() {
     move,
     delete: remove,
     search,
+    appearances: vi.fn<Api['appearances']>(async (id) => {
+      require(id)
+      return state.appearances.get(id) ?? []
+    }),
+    graph: vi.fn<Api['graph']>(async (projectId) => {
+      const ids = new Set(forProject(projectId).map((entry) => entry.id))
+      return {
+        relations: state.relations.filter((link) => ids.has(link.sourceId) && ids.has(link.targetId)),
+        mentions: state.mentions.filter((link) => ids.has(link.sourceId) && ids.has(link.targetId))
+      }
+    }),
     state: {
+      appearances: state.appearances,
+      relations: state.relations,
+      mentions: state.mentions,
       entries: () => entries,
       seed(entry: Partial<BibleEntry> & Pick<BibleEntry, 'id' | 'projectId' | 'title'>) {
         entries.push({
@@ -293,6 +314,10 @@ type ConnectionsApi = WriterApi['connections']
 
 export function fakeConnections(bible: ReturnType<typeof fakeBible>) {
   const tags = new Map<string, string[]>()
+  const touching = (itemId: string) =>
+    [...bible.state.relations, ...bible.state.mentions]
+      .filter((link) => link.sourceId === itemId || link.targetId === itemId)
+      .map((link) => ({ ...link }))
   return {
     tags: vi.fn<ConnectionsApi['tags']>(async (itemId) => [...(tags.get(itemId) ?? [])]),
     setTags: vi.fn<ConnectionsApi['setTags']>(async (itemId, next) => {
@@ -302,8 +327,23 @@ export function fakeConnections(bible: ReturnType<typeof fakeBible>) {
       if (entry) entry.tags = clean
       return [...clean]
     }),
-    links: vi.fn<ConnectionsApi['links']>(async () => []),
-    link: vi.fn<ConnectionsApi['link']>(async () => []),
-    unlink: vi.fn<ConnectionsApi['unlink']>(async () => [])
+    links: vi.fn<ConnectionsApi['links']>(async (itemId) => touching(itemId)),
+    link: vi.fn<ConnectionsApi['link']>(async (sourceId, targetId, label) => {
+      const clean = label.trim()
+      if (clean === '') throw new WriterError('validation', 'A label is needed')
+      if (sourceId === targetId) throw new WriterError('validation', 'An item cannot link to itself')
+      const exists = bible.state.relations.some(
+        (link) => link.sourceId === sourceId && link.targetId === targetId && link.label === clean
+      )
+      if (!exists) bible.state.relations.push({ sourceId, targetId, kind: 'relation', label: clean })
+      return touching(sourceId)
+    }),
+    unlink: vi.fn<ConnectionsApi['unlink']>(async (sourceId, targetId, label) => {
+      const at = bible.state.relations.findIndex(
+        (link) => link.sourceId === sourceId && link.targetId === targetId && link.label === label.trim()
+      )
+      if (at >= 0) bible.state.relations.splice(at, 1)
+      return touching(sourceId)
+    })
   }
 }

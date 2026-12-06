@@ -2459,3 +2459,61 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
 
   await verifyAndClose(second)
 })
+
+test('shows where a character appears and maps relationships', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('a chapter names a character that has an alias', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The Captain met Jonas at the pier')
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 1')).toContain('pier')
+  })
+
+  await test.step('profiles are added and a chapter shows under the name or alias it uses', async () => {
+    await openBible(page)
+    await addProfile(page, 'New character', 'Mara')
+    await page.getByRole('textbox', { name: 'Other names' }).fill('Captain')
+    await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+    await addProfile(page, 'New character', 'Jonas')
+    await addProfile(page, 'New character', 'Lena')
+    await expect(page.getByText('Not named in any chapter or scene yet')).toBeVisible()
+    await openByPalette(page, 'Mara')
+    await expect(page.getByRole('list', { name: 'Appears in' }).getByRole('link', { name: 'Chapter 1' })).toBeVisible()
+  })
+
+  await test.step('a relationship is added and shown on the map and the graph', async () => {
+    await page.getByRole('combobox', { name: 'Related profile' }).selectOption({ label: 'Jonas' })
+    await page.getByRole('textbox', { name: 'Relationship', exact: true }).fill('sister of')
+    await page.getByRole('button', { name: 'Add relationship' }).click()
+    await expect(page.getByRole('list', { name: 'Relationships' })).toContainText('Mara sister of Jonas')
+    await page.getByRole('link', { name: 'Relationship map' }).click()
+    await expect(page.getByRole('img', { name: 'Relationship map' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Connections' })).toContainText('Mara sister of Jonas')
+    await shot(page, 'relationship-map')
+    await page.getByRole('link', { name: 'Back to the story bible' }).click()
+    await openByPalette(page, 'Jonas')
+    await page.getByRole('link', { name: 'Notes graph' }).click()
+    await expect(page.getByRole('img', { name: 'Notes graph' })).toBeVisible()
+    await page.getByRole('img', { name: 'Notes graph' }).getByRole('link', { name: 'Lena' }).click()
+    await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Lena')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+  const again = second.page
+
+  await test.step('the relationship is still there after a restart', async () => {
+    await again.getByRole('heading', { name: 'Your novels' }).or(again.getByRole('link', { name: 'Library', exact: true })).first().waitFor()
+    await openByPalette(again, STORY_TITLE)
+    await openByPalette(again, 'Jonas')
+    await expect(again.getByRole('list', { name: 'Relationships' })).toContainText('Mara sister of Jonas')
+  })
+
+  await verifyAndClose(second)
+})

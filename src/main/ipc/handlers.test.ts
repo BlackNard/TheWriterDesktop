@@ -386,6 +386,8 @@ describe('manuscript and connection handlers', () => {
     await expect(valueOf(CHANNELS.bibleList, project)).resolves.toMatchObject([{ id: made.id }])
     await expect(valueOf(CHANNELS.bibleRename, made.id, 'Marit')).resolves.toMatchObject({ title: 'Marit' })
     await expect(valueOf(CHANNELS.bibleSearch, project, 'marit')).resolves.toEqual([made.id])
+    await expect(valueOf(CHANNELS.bibleAppearances, made.id)).resolves.toEqual([])
+    await expect(valueOf(CHANNELS.bibleGraph, project)).resolves.toEqual({ relations: [], mentions: [] })
     await expect(valueOf(CHANNELS.bibleMove, made.id, null)).resolves.toHaveLength(1)
     await expect(valueOf(CHANNELS.bibleUpdate, made.id, { fields: { role: 'Keeper' } })).resolves.toMatchObject({
       fields: { role: 'Keeper' }
@@ -433,6 +435,8 @@ describe('manuscript and connection handlers', () => {
     [CHANNELS.imagesRemove, [null]],
     [CHANNELS.bibleSearch, [null, 'x']],
     [CHANNELS.bibleSearch, ['p', 4]],
+    [CHANNELS.bibleAppearances, [null]],
+    [CHANNELS.bibleGraph, [5]],
     [CHANNELS.manuscriptList, [7]],
     [CHANNELS.manuscriptGet, [undefined]],
     [CHANNELS.manuscriptCreate, [null, {}]],

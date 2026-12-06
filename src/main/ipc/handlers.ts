@@ -196,6 +196,8 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.bibleSearch]: handler((id, query) =>
       bible.search(projectId(id), requireText(query, 'A search'))
     ),
+    [CHANNELS.bibleAppearances]: handler((id) => bible.appearances(itemId(id))),
+    [CHANNELS.bibleGraph]: handler((id) => bible.graph(projectId(id))),
     [CHANNELS.connectionsTags]: handler((id) => connections.tags(itemId(id))),
     [CHANNELS.connectionsSetTags]: handler((id, tags) => connections.setTags(itemId(id), tags)),
     [CHANNELS.connectionsLinks]: handler((id) => connections.links(itemId(id))),
