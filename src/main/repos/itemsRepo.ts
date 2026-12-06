@@ -152,16 +152,18 @@ export class ItemsRepo {
     this.db.run('DELETE FROM items WHERE id = ?', id)
   }
 
-  search(projectId: string, query: string): string[] {
+  search(projectId: string, query: string, kinds: readonly ItemKind[] = []): string[] {
     const terms = searchTerms(query)
     if (terms.length === 0) return []
+    const only = kinds.length === 0 ? '' : ` AND items.kind IN (${kinds.map(() => '?').join(', ')})`
     return this.db
       .all<{ id: string }>(
         `SELECT items.id AS id FROM items_fts JOIN items ON items.seq = items_fts.rowid
-         WHERE items_fts MATCH ? AND items.project_id = ?
+         WHERE items_fts MATCH ? AND items.project_id = ?${only}
          ORDER BY items_fts.rank LIMIT ?`,
         terms.map((term) => `"${term}"*`).join(' '),
         projectId,
+        ...kinds,
         SEARCH_LIMIT
       )
       .map((row) => row.id)

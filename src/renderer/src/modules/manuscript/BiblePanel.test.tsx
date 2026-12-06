@@ -77,6 +77,15 @@ describe('the story bible panel', () => {
     expect(within(panel).queryByText('Lighthouse keeper')).not.toBeInTheDocument()
   })
 
+  it('filters ignoring accents and letter variants in Arabic', async () => {
+    api.bible.state.seed({ id: 'a1', projectId: 'p1', title: 'أحمد' })
+    const { user, panel } = await open()
+    await within(panel).findByRole('button', { name: 'Mara' })
+    await user.type(within(panel).getByRole('textbox', { name: p.filter }), 'احمد')
+    expect(within(panel).getByRole('button', { name: 'أحمد' })).toBeVisible()
+    expect(within(panel).queryByRole('button', { name: 'Mara' })).not.toBeInTheDocument()
+  })
+
   it('says a profile is empty when nothing is written in it', async () => {
     const { user, panel } = await open()
     await user.click(await within(panel).findByRole('button', { name: 'Jonas' }))

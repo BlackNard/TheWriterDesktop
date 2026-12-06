@@ -81,7 +81,7 @@ export function BibleGraphView({
       {nodes.length > 0 && (
         <svg
           className="graph-canvas"
-          role="img"
+          role="group"
           aria-label={heading}
           viewBox={`0 0 ${GRAPH_SIZE.width} ${GRAPH_SIZE.height}`}
         >
@@ -131,9 +131,13 @@ export function BibleGraphView({
         <ul className="graph-list" aria-label={t('bible.connections')}>
           {edges.map((edge) => (
             <li key={edge.key}>
-              <bdi>{title(edge.sourceId)}</bdi>{' '}
+              <Link to={`/project/${projectId}/bible/${edge.sourceId}`}>
+                <bdi>{title(edge.sourceId)}</bdi>
+              </Link>{' '}
               <bdi className="relation-label">{edge.kind === 'relation' ? edge.label : t('bible.mentions')}</bdi>{' '}
-              <bdi>{title(edge.targetId)}</bdi>
+              <Link to={`/project/${projectId}/bible/${edge.targetId}`}>
+                <bdi>{title(edge.targetId)}</bdi>
+              </Link>
             </li>
           ))}
         </ul>

@@ -255,7 +255,7 @@ export class BibleService {
       })
     )
     const found = this.items
-      .search(project.id, query)
+      .search(project.id, query, ['entity', 'note'])
       .map((id) => (known.has(id) ? id : owners.get(id)))
     return [...new Set(found)].filter((id): id is string => id !== undefined && id !== null && known.has(id))
   }

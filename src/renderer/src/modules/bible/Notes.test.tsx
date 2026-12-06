@@ -153,6 +153,25 @@ describe('links between notes and profiles', () => {
     await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/project/p1/bible/c1'))
   })
 
+  it('says so when a link leads to something that was deleted', async () => {
+    const made = await api.notes.create('c1', {
+      typeKey: 'note',
+      folderId: null,
+      title: 'Old',
+      body: doc(paragraph(link('gone', 'Vanished')))
+    })
+    const user = await open('c1')
+    await user.click(await screen.findByRole('button', { name: 'Old' }))
+    const box = await screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', 'Old') })
+    const span = box.querySelector('.wiki-link') as HTMLElement
+    const view = editorOf(box).view
+    act(() => {
+      view.someProp('handleClick', (handler) => handler(view, 0, { target: span } as unknown as MouseEvent))
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent(b.linkMissing)
+    expect(made.id).toBe('note-1')
+  })
+
   it('writes the new name into links when a profile is renamed', async () => {
     const note = await api.notes.create('c1', {
       typeKey: 'note',

@@ -111,7 +111,7 @@ describe('map and graph', () => {
   it('draws characters with their relationships and opens a profile on click', async () => {
     await api.connections.link('c1', 'c2', 'sister of')
     const user = await open('/project/p1/bible/map', b.mapTitle)
-    const picture = await screen.findByRole('img', { name: b.mapTitle })
+    const picture = await screen.findByRole('group', { name: b.mapTitle })
     expect(within(picture).getByRole('link', { name: 'Mara' })).toBeInTheDocument()
     expect(within(picture).getByRole('link', { name: 'Jonas' })).toBeInTheDocument()
     expect(within(picture).queryByRole('link', { name: 'Harbour' })).not.toBeInTheDocument()
@@ -123,14 +123,14 @@ describe('map and graph', () => {
   it('draws every profile and the links written in notes in the graph', async () => {
     api.bible.state.mentions.push({ sourceId: 'c1', targetId: 'l1', kind: 'mention', label: '' })
     await open('/project/p1/bible/graph', b.graphTitle)
-    const picture = await screen.findByRole('img', { name: b.graphTitle })
+    const picture = await screen.findByRole('group', { name: b.graphTitle })
     expect(within(picture).getByRole('link', { name: 'Harbour' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: b.connections })).toHaveTextContent(`Mara ${b.mentions} Harbour`)
   })
 
   it('opens a profile with the keyboard', async () => {
     const user = await open('/project/p1/bible/graph', b.graphTitle)
-    const node = within(await screen.findByRole('img', { name: b.graphTitle })).getByRole('link', { name: 'Jonas' })
+    const node = within(await screen.findByRole('group', { name: b.graphTitle })).getByRole('link', { name: 'Jonas' })
     node.focus()
     await user.keyboard('{Enter}')
     await waitFor(() => expect(currentPath()).toBe('/project/p1/bible/c2'))
@@ -141,7 +141,7 @@ describe('map and graph', () => {
     const user = openWorkspace(api, '/project/p1/bible/map')
     expect(await screen.findByText(new RegExp(b.graphFailed))).toBeVisible()
     await user.click(screen.getByRole('button', { name: en.common.retry }))
-    expect(await screen.findByRole('img', { name: b.mapTitle })).toBeVisible()
+    expect(await screen.findByRole('group', { name: b.mapTitle })).toBeVisible()
   })
 
   it('shows the pages in Arabic', async () => {
