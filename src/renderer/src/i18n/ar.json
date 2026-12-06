@@ -854,7 +854,8 @@
     "graphFailed": "تعذر تحميل الروابط.",
     "backToBible": "العودة إلى مرجع القصة",
     "connections": "الروابط",
-    "mentions": "يذكر"
+    "mentions": "يذكر",
+    "linkMissing": "هذا العنصر لم يعد موجودًا."
   },
   "biblePanel": {
     "title": "مرجع القصة",

@@ -854,7 +854,8 @@
     "graphFailed": "The connections could not be loaded.",
     "backToBible": "Back to the story bible",
     "connections": "Connections",
-    "mentions": "mentions"
+    "mentions": "mentions",
+    "linkMissing": "That entry no longer exists."
   },
   "biblePanel": {
     "title": "Story bible",

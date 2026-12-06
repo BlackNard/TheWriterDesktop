@@ -1,5 +1,6 @@
 import { PROFILE_FIELDS } from '@shared/profiles'
 import { WRITING_PROMPTS } from '@shared/prompts'
+import { foldForSearch } from '@shared/text'
 import type { BibleEntry, BibleProfile, BibleType } from '@shared/types'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -67,9 +68,9 @@ function Profiles({ projectId, type }: { projectId: string; type: BibleType }) {
   }, [projectId])
 
   const shown = useMemo(() => {
-    const wanted = query.trim().toLowerCase()
+    const wanted = foldForSearch(query.trim())
     return (entries ?? []).filter(
-      (entry) => entry.typeKey === type && (wanted === '' || entry.title.toLowerCase().includes(wanted))
+      (entry) => entry.typeKey === type && (wanted === '' || foldForSearch(entry.title).includes(wanted))
     )
   }, [entries, type, query])
 

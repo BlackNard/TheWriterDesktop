@@ -353,6 +353,21 @@ describe('appearances', () => {
   })
 })
 
+describe('search with many chapters', () => {
+  it('still finds a profile when more than the result cap of chapters match', () => {
+    const mara = add('character', 'Mara')
+    const manuscript = new ManuscriptService(db)
+    for (let index = 0; index < 230; index += 1) {
+      const id = manuscript.create(project, { typeKey: 'chapter', parentId: null, title: `Mara ${index}` }).id
+      manuscript.saveBody(id, {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Mara Mara Mara Mara' }] }]
+      })
+    }
+    expect(bible.search(project, 'mara')).toEqual([mara])
+  })
+})
+
 describe('graph', () => {
   it('returns the typed relationships between profiles of the novel only', () => {
     const mara = add('character', 'Mara')

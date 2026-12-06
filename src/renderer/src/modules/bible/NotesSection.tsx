@@ -180,7 +180,10 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
 
   function open(id: string) {
     const target = targets.find((candidate) => candidate.id === id)
-    if (!target) return
+    if (!target) {
+      setFailure('bible.linkMissing')
+      return
+    }
     if (target.typeKey === 'note') {
       void navigate(`/project/${entry.projectId}/bible/${target.ownerId}`, {
         state: { note: target.id }

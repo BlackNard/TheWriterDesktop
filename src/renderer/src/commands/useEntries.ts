@@ -6,6 +6,7 @@ import { getApi } from '../api'
 import { moduleLabel } from '../modules/label'
 import { summary } from '../modules/scenario/planNotes'
 import { switchLanguage, switchTheme } from '../state/appearance'
+import { useBibleStore } from '../state/bibleStore'
 import { useCommands } from '../state/commandStore'
 import type { Entry } from './search'
 import { scenesOf, useActions } from './useActions'
@@ -47,7 +48,10 @@ export function useEntries(): { entries: Entry[]; failed: boolean } {
   const { t, i18n } = useTranslation()
   const show = useCommands((state) => state.show)
   const { projectId, base, pages, has, go, add } = useActions()
-  const { projects, items, profiles, failed } = useLists(projectId)
+  const lists = useLists(projectId)
+  const kept = useBibleStore((state) => (state.projectId === projectId ? state.entries : null))
+  const { projects, items, failed } = lists
+  const profiles = kept ?? lists.profiles
 
   const entry = (id: string, kind: string, label: string, run: Entry['run']): Entry => ({
     id,
