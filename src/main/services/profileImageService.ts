@@ -81,7 +81,7 @@ export class ProfileImageService {
     const row = this.require(id)
     const text = requireCaption(caption)
     this.rows.setCaption(row.id, text)
-    this.touch(row.itemId, this.timestamp())
+    this.touch(row.itemId, this.now().toISOString())
     return toImage({ ...row, caption: text })
   }
 

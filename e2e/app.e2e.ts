@@ -2348,7 +2348,7 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
     })
     const image = page.getByRole('img', { name: 'Picture 1 of Mara' })
     await expect(image).toBeVisible()
-    expect(await image.getAttribute('src')).toMatch(/^data:image\/jpeg;base64,/)
+    expect(await image.getAttribute('src')).toMatch(/^data:image\/png;base64,/)
     await expect
       .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
       .toBe(1280)
