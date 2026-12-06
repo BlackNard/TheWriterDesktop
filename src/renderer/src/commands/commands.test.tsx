@@ -138,6 +138,17 @@ describe('command palette', () => {
     expect(options()[1]).toHaveTextContent('2. The second tide')
   })
 
+  it('jumps to a character, place or term by name', async () => {
+    api.bible.state.seed({ id: 'c1', projectId: 'p1', title: 'Mara Lindqvist' })
+    api.bible.state.seed({ id: 't1', projectId: 'p1', title: 'Tidewalker', typeKey: 'term' })
+    const user = await start()
+    await openNovel(user)
+    await ask(user, 'tidew', 'Tidewalker')
+    expect(chosen()).toHaveTextContent(p.kind.term)
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('textbox', { name: en.bible.name })).toHaveValue('Tidewalker')
+  })
+
   it('opens a novel and jumps to one of its chapters', async () => {
     await seed('chapter', 'The first tide')
     const user = await start()

@@ -57,7 +57,7 @@ describe('WorkspaceScreen', () => {
     openWorkspace(api)
     expect(await heading(bible.title)).toBeInTheDocument()
     expect(currentPath()).toBe('/project/p1/bible')
-    expect(screen.getByText(en.workspace.comingSoon)).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: en.bible.tab.character })).toBeInTheDocument()
   })
 
   it('renders the module named by the route with its label', async () => {

@@ -1,5 +1,5 @@
 import { chaptersOf, eventsOf } from '@shared/outline'
-import type { ManuscriptItem, Project } from '@shared/types'
+import type { BibleEntry, ManuscriptItem, Project } from '@shared/types'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getApi } from '../api'
@@ -13,11 +13,12 @@ import { scenesOf, useActions } from './useActions'
 interface Lists {
   projects: Project[]
   items: ManuscriptItem[]
+  profiles: BibleEntry[]
   failed: boolean
 }
 
 function useLists(projectId: string | undefined): Lists {
-  const [lists, setLists] = useState<Lists>({ projects: [], items: [], failed: false })
+  const [lists, setLists] = useState<Lists>({ projects: [], items: [], profiles: [], failed: false })
   useEffect(() => {
     let current = true
     const take = (patch: Partial<Lists>) => {
@@ -31,6 +32,9 @@ function useLists(projectId: string | undefined): Lists {
       void getApi()
         .manuscript.list(projectId)
         .then((items) => take({ items }), fail)
+      void getApi()
+        .bible.list(projectId)
+        .then((profiles) => take({ profiles }), fail)
     }
     return () => {
       current = false
@@ -43,7 +47,7 @@ export function useEntries(): { entries: Entry[]; failed: boolean } {
   const { t, i18n } = useTranslation()
   const show = useCommands((state) => state.show)
   const { projectId, base, pages, has, go, add } = useActions()
-  const { projects, items, failed } = useLists(projectId)
+  const { projects, items, profiles, failed } = useLists(projectId)
 
   const entry = (id: string, kind: string, label: string, run: Entry['run']): Entry => ({
     id,
@@ -92,6 +96,14 @@ export function useEntries(): { entries: Entry[]; failed: boolean } {
           `${(index + 1).toLocaleString(i18n.language)}. ${chapter.title}`,
           () => go(`${base}/manuscript/${chapter.id}`, { write: true })
         )
+      )
+    )
+  }
+
+  if (has('bible')) {
+    entries.push(
+      ...profiles.map((profile) =>
+        entry(profile.id, profile.typeKey, profile.title, () => go(`${base}/bible/${profile.id}`))
       )
     )
   }

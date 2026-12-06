@@ -4,6 +4,7 @@ import { BUILT_IN_TEMPLATES } from '@shared/templates'
 import type { AppSettings, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import { addModule } from '@shared/workspace'
 import { vi } from 'vitest'
+import { fakeBible } from './testBible'
 import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
 import { fakeManuscript } from './testManuscript'
@@ -120,6 +121,7 @@ export function fakeApi(projects: Project[] = []) {
     snapshots: fakeSnapshots(manuscript),
     tasks: fakeTasks(),
     sprints,
+    bible: fakeBible(),
     connections: {
       tags: unused(),
       setTags: unused(),

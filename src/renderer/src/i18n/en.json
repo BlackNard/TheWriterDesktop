@@ -452,6 +452,9 @@
       "chapter": "Chapter",
       "scene": "Scene",
       "event": "Event",
+      "character": "Character",
+      "location": "Place",
+      "term": "Term",
       "project": "Novel"
     },
     "hint": "Search or jump to anything"
@@ -624,5 +627,42 @@
     "length": "Minutes: {{number}}",
     "finished": "Sprint finished. Words: {{words}}",
     "finishedOfTarget": "Sprint finished. Words: {{words}} of {{target}}"
+  },
+  "bible": {
+    "profiles": "Profiles",
+    "kinds": "Kinds",
+    "tab": {
+      "character": "Characters",
+      "location": "Places",
+      "term": "Terms"
+    },
+    "new": {
+      "character": "New character",
+      "location": "New place",
+      "term": "New term"
+    },
+    "empty": {
+      "character": "No characters yet",
+      "location": "No places yet",
+      "term": "No terms yet"
+    },
+    "search": "Search profiles",
+    "results": "Search results",
+    "noMatches": "No profile matches",
+    "searchFailed": "The search failed. Try again.",
+    "name": "Name",
+    "newName": "Name of the new profile",
+    "add": "Add",
+    "choose": "Choose a profile, or add a new one.",
+    "regionOf": "Inside",
+    "noRegion": "Not inside another place",
+    "deleteHeading": "Delete {{name}}?",
+    "deleteConfirm": "Delete profile",
+    "deleteBody": {
+      "character": "The character and everything kept with it will be removed. This cannot be undone.",
+      "location": "The place and everything kept with it will be removed. Its regions stay as places of their own. This cannot be undone.",
+      "term": "The term and everything kept with it will be removed. This cannot be undone."
+    },
+    "loadFailed": "The story bible could not be loaded."
   }
 }

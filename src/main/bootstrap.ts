@@ -7,6 +7,7 @@ import { currentVersion, NewerSchemaError, runMigrations, type Migration } from 
 import { MIGRATIONS } from './db/migrations'
 import { resolveDataPaths, type DataPaths } from './paths'
 import { DEFAULT_SETTINGS, SettingsRepo } from './repos/settingsRepo'
+import { BibleService } from './services/bibleService'
 import { ConnectionsService } from './services/connectionsService'
 import { IdeasService } from './services/ideasService'
 import { LibraryService } from './services/libraryService'
@@ -36,6 +37,7 @@ export interface AppServices {
   tasks: TaskService
   sprints: SprintService
   connections: ConnectionsService
+  bible: BibleService
 }
 
 export type BootstrapResult =
@@ -200,7 +202,8 @@ function buildServices(db: Db, { locale = '', prepareImage, report }: BootstrapO
     snapshots: new SnapshotService(db, manuscript),
     tasks: new TaskService(db),
     sprints: new SprintService(db),
-    connections: new ConnectionsService(db)
+    connections: new ConnectionsService(db),
+    bible: new BibleService(db)
   }
 }
 
