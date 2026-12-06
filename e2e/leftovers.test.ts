@@ -1,9 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { leftoversOf, stopLeftovers } from './leftovers'
+import { leftoversOf, removeRunFolder, stopLeftovers } from './leftovers'
 
 const folders: string[] = []
 const children: ChildProcess[] = []
@@ -57,4 +57,26 @@ describe('leftover processes of a test run', () => {
     await gone
     expect(other.exitCode).toBeNull()
   }, 30_000)
+})
+
+describe('removeRunFolder', () => {
+  it('removes the folder and reports nothing', () => {
+    const folder = runFolder()
+    expect(removeRunFolder(folder)).toBeNull()
+    expect(existsSync(folder)).toBe(false)
+  })
+
+  it('reports a folder that cannot be removed instead of throwing', () => {
+    const refuse = () => {
+      throw new Error('EPERM, Permission denied')
+    }
+    expect(removeRunFolder(runFolder(), refuse)).toBe('EPERM, Permission denied')
+  })
+
+  it('reports a failure that is not an error object', () => {
+    const refuse = () => {
+      throw 'busy'
+    }
+    expect(removeRunFolder(runFolder(), refuse)).toBe('busy')
+  })
 })
