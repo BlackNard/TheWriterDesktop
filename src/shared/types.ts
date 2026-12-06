@@ -276,3 +276,22 @@ export interface Idea {
   createdAt: string
   updatedAt: string
 }
+
+export type BibleType = 'character' | 'location' | 'term'
+
+export interface BibleEntry {
+  id: string
+  projectId: string
+  typeKey: BibleType
+  parentId: string | null
+  position: number
+  title: string
+  tags: string[]
+  updatedAt: string
+}
+
+export interface NewBibleEntry {
+  typeKey: BibleType
+  parentId: string | null
+  title: string
+}

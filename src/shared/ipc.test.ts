@@ -71,6 +71,12 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'snapshots:create': ['i1', 'Calm'],
   'snapshots:remove': ['s1'],
   'snapshots:restore': ['s1'],
+  'bible:list': ['p1'],
+  'bible:create': ['p1', { typeKey: 'character', parentId: null, title: 'Mara' }],
+  'bible:rename': ['i1', 'Marit'],
+  'bible:move': ['i1', null],
+  'bible:delete': ['i1'],
+  'bible:search': ['p1', 'mara'],
   'connections:tags': ['i1'],
   'connections:setTags': ['i1', ['storm']],
   'connections:links': ['i1'],
@@ -148,6 +154,14 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       create: method('snapshots:create'),
       remove: method('snapshots:remove'),
       restore: method('snapshots:restore')
+    },
+    bible: {
+      list: method('bible:list'),
+      create: method('bible:create'),
+      rename: method('bible:rename'),
+      move: method('bible:move'),
+      delete: method('bible:delete'),
+      search: method('bible:search')
     },
     connections: {
       tags: method('connections:tags'),

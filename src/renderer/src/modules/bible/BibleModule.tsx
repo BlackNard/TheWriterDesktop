@@ -1,0 +1,61 @@
+import type { BibleType } from '@shared/types'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Navigate } from 'react-router'
+import { ErrorBanner } from '../../components/ErrorBanner'
+import { useWorkspaceStore } from '../../state/workspaceStore'
+import { moduleLabel } from '../label'
+import { EntryList } from './EntryList'
+import { ProfileHeader } from './ProfileHeader'
+import { useBible } from './useBible'
+
+export function BibleModule({ projectId, itemId }: { projectId: string; itemId?: string }) {
+  const { t } = useTranslation()
+  const { entries, loadFailure, reload } = useBible(projectId)
+  const [chosen, setChosen] = useState<BibleType>('character')
+  const selectedType = entries?.find((candidate) => candidate.id === itemId)?.typeKey
+  useEffect(() => {
+    if (selectedType) setChosen(selectedType)
+  }, [selectedType, itemId])
+  const entry = useWorkspaceStore((state) =>
+    state.projectId === projectId
+      ? state.layout?.modules.find((candidate) => candidate.moduleId === 'bible')
+      : undefined
+  )
+
+  if (loadFailure) {
+    return (
+      <ErrorBanner titleKey="bible.loadFailed" reasonKey={loadFailure} onRetry={() => void reload()} />
+    )
+  }
+  if (!entries) return <p role="status">{t('common.loading')}</p>
+
+  const selected = entries.find((candidate) => candidate.id === itemId)
+  if (itemId && !selected) return <Navigate to={`/project/${projectId}/bible`} replace />
+
+  return (
+    <section className="module bible">
+      <header className="screen-header">
+        <h1>
+          <bdi>{entry ? moduleLabel(entry, t) : t('module.bible.title')}</bdi>
+        </h1>
+      </header>
+      <div className="bible-layout">
+        <EntryList
+          projectId={projectId}
+          entries={entries}
+          selectedId={selected?.id}
+          kind={chosen}
+          onKind={setChosen}
+        />
+        <div className="bible-profile">
+          {selected ? (
+            <ProfileHeader key={selected.id} entry={selected} entries={entries} />
+          ) : (
+            <p className="muted">{t('bible.choose')}</p>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

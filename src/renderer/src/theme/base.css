@@ -2224,3 +2224,102 @@ button.novel-continue {
   max-inline-size: 80rem;
   margin-inline: auto;
 }
+
+.bible {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-block-size: 0;
+}
+
+.bible-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.bible-list,
+.bible-profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.bible-tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.bible-tabs [role='tab'] {
+  flex: 1 1 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+}
+
+.bible-tabs [role='tab'][aria-selected='true'] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.bible-entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bible-regions {
+  margin-inline-start: var(--space-5);
+  margin-block-start: var(--space-1);
+}
+
+.bible-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-small);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.bible-entry[aria-current='page'] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.profile-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.profile-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.profile-name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.profile-region {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 760px) {
+  .bible-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

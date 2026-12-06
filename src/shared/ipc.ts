@@ -1,5 +1,6 @@
 import type {
   AppSettings,
+  BibleEntry,
   BackupInfo,
   BackupResult,
   BlueprintId,
@@ -13,6 +14,7 @@ import type {
   ManuscriptPatch,
   ModuleId,
   NewManuscriptItem,
+  NewBibleEntry,
   Novel,
   NovelPatch,
   Project,
@@ -105,6 +107,12 @@ export const CHANNELS = {
   snapshotsCreate: 'snapshots:create',
   snapshotsRemove: 'snapshots:remove',
   snapshotsRestore: 'snapshots:restore',
+  bibleList: 'bible:list',
+  bibleCreate: 'bible:create',
+  bibleRename: 'bible:rename',
+  bibleMove: 'bible:move',
+  bibleDelete: 'bible:delete',
+  bibleSearch: 'bible:search',
   connectionsTags: 'connections:tags',
   connectionsSetTags: 'connections:setTags',
   connectionsLinks: 'connections:links',
@@ -205,6 +213,17 @@ export interface WriterApi {
     remove(id: string): Promise<void>
     restore(id: string): Promise<Restored>
   }
+  bible: {
+    list(projectId: string): Promise<BibleEntry[]>
+    create(
+      projectId: string,
+      input: NewBibleEntry
+    ): Promise<{ id: string; entries: BibleEntry[] }>
+    rename(id: string, title: string): Promise<BibleEntry>
+    move(id: string, parentId: string | null): Promise<BibleEntry[]>
+    delete(id: string): Promise<BibleEntry[]>
+    search(projectId: string, query: string): Promise<string[]>
+  }
   connections: {
     tags(itemId: string): Promise<string[]>
     setTags(itemId: string, tags: string[]): Promise<string[]>
@@ -236,6 +255,7 @@ function unwrapping<A extends unknown[], R>(
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
   const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints } = bridge
+  const { bible } = bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -311,6 +331,14 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       create: unwrapping(snapshots.create),
       remove: unwrapping(snapshots.remove),
       restore: unwrapping(snapshots.restore)
+    },
+    bible: {
+      list: unwrapping(bible.list),
+      create: unwrapping(bible.create),
+      rename: unwrapping(bible.rename),
+      move: unwrapping(bible.move),
+      delete: unwrapping(bible.delete),
+      search: unwrapping(bible.search)
     },
     connections: {
       tags: unwrapping(connections.tags),

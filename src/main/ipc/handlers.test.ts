@@ -4,6 +4,7 @@ import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
 import { SettingsRepo } from '../repos/settingsRepo'
+import { BibleService } from '../services/bibleService'
 import { ConnectionsService } from '../services/connectionsService'
 import { IdeasService } from '../services/ideasService'
 import { LibraryService } from '../services/libraryService'
@@ -33,6 +34,7 @@ let snapshots: SnapshotService
 let tasks: TaskService
 let sprints: SprintService
 let connections: ConnectionsService
+let bible: BibleService
 let library: LibraryService
 let ideas: IdeasService
 let backups: {
@@ -54,6 +56,7 @@ beforeEach(async () => {
   tasks = new TaskService(database.db)
   sprints = new SprintService(database.db)
   connections = new ConnectionsService(database.db)
+  bible = new BibleService(database.db)
   library = new LibraryService(database.db)
   ideas = new IdeasService(database.db)
   backups = {
@@ -73,6 +76,7 @@ beforeEach(async () => {
     tasks,
     sprints,
     connections,
+    bible,
     backups,
     warnings: () => ['Backup failed'],
     onInternalError
@@ -268,6 +272,7 @@ describe('buildHandlers', () => {
       tasks,
       sprints,
       connections,
+      bible,
       library,
       ideas,
       backups,
@@ -361,7 +366,28 @@ describe('manuscript and connection handlers', () => {
     await expect(valueOf(CHANNELS.manuscriptList, project)).resolves.toMatchObject([{ id: second }])
   })
 
+  it('passes story bible calls through to the service', async () => {
+    const { id: project } = await newProject()
+    const made = await valueOf<{ id: string }>(CHANNELS.bibleCreate, project, {
+      typeKey: 'character',
+      parentId: null,
+      title: 'Mara'
+    })
+    await expect(valueOf(CHANNELS.bibleList, project)).resolves.toMatchObject([{ id: made.id }])
+    await expect(valueOf(CHANNELS.bibleRename, made.id, 'Marit')).resolves.toMatchObject({ title: 'Marit' })
+    await expect(valueOf(CHANNELS.bibleSearch, project, 'marit')).resolves.toEqual([made.id])
+    await expect(valueOf(CHANNELS.bibleMove, made.id, null)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.bibleDelete, made.id)).resolves.toEqual([])
+  })
+
   it.each<[Channel, unknown[]]>([
+    [CHANNELS.bibleList, [7]],
+    [CHANNELS.bibleCreate, [null, {}]],
+    [CHANNELS.bibleRename, [undefined, 'x']],
+    [CHANNELS.bibleMove, [{}, null]],
+    [CHANNELS.bibleDelete, [true]],
+    [CHANNELS.bibleSearch, [null, 'x']],
+    [CHANNELS.bibleSearch, ['p', 4]],
     [CHANNELS.manuscriptList, [7]],
     [CHANNELS.manuscriptGet, [undefined]],
     [CHANNELS.manuscriptCreate, [null, {}]],

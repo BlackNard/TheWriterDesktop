@@ -2210,3 +2210,104 @@ test('lays the library out as a writing desk that fills the window', async () =>
 
   await verifyAndClose(session)
 })
+
+async function openBible(page: Page) {
+  await openMenu(page)
+  await page.getByRole('link', { name: 'Story bible', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Story bible', exact: true })).toBeVisible()
+  const menu = page.getByRole('dialog', { name: 'Menu', exact: true })
+  if (await menu.isVisible()) await closeMenu(page)
+}
+
+async function addProfile(page: Page, opener: string, name: string) {
+  await page.getByRole('button', { name: opener }).click()
+  await page.getByRole('textbox', { name: 'Name of the new profile' }).fill(name)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(name)
+}
+
+async function openByPalette(page: Page, query: string) {
+  await page.keyboard.press('Control+KeyK')
+  await page.keyboard.type(query)
+  await expect(page.getByRole('option', { name: new RegExp(query) }).first()).toBeVisible()
+  await page.keyboard.press('Enter')
+}
+
+test('keeps characters, places and terms in a story bible, also right to left', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('characters, places with a region, and terms are added and renamed', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openBible(page)
+    await expect(page.getByRole('tab', { name: 'Characters', selected: true })).toBeVisible()
+    await addProfile(page, 'New character', 'Mara')
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Marit')
+    await page.keyboard.press('Enter')
+    const characters = page.getByRole('list', { name: 'Characters' })
+    await expect(characters.getByRole('link', { name: 'Marit' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Places' }).click()
+    await addProfile(page, 'New place', 'Coast')
+    await addProfile(page, 'New place', 'Bay')
+    await page.getByRole('combobox', { name: 'Inside' }).selectOption({ label: 'Coast' })
+    const coast = page.getByRole('list', { name: 'Places' }).getByRole('listitem').first()
+    await expect(coast.getByRole('link', { name: 'Bay' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Terms' }).click()
+    await addProfile(page, 'New term', 'Tidewalker')
+    await shot(page, 'bible-list')
+  })
+
+  await test.step('search finds profiles of every kind by the start of a word', async () => {
+    await page.getByRole('searchbox', { name: 'Search profiles' }).fill('mar')
+    const results = page.getByRole('list', { name: 'Search results' })
+    await expect(results.getByRole('link')).toHaveText(['Marit'])
+    await page.getByRole('searchbox', { name: 'Search profiles' }).fill('tide')
+    await expect(results.getByRole('link')).toHaveText(['Tidewalker'])
+    await page.getByRole('searchbox', { name: 'Search profiles' }).fill('zzz')
+    await expect(page.getByText('No profile matches')).toBeVisible()
+    await page.getByRole('searchbox', { name: 'Search profiles' }).fill('')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+  const again = second.page
+
+  await test.step('everything is there after a restart and the palette finds it', async () => {
+    await again.getByRole('heading', { name: 'Your novels' }).or(again.getByRole('link', { name: 'Library', exact: true })).first().waitFor()
+    await openByPalette(again, STORY_TITLE)
+    await openByPalette(again, 'Marit')
+    await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Marit')
+    await again.getByRole('tab', { name: 'Places' }).click()
+    const coast = again.getByRole('list', { name: 'Places' }).getByRole('listitem').first()
+    await expect(coast.getByRole('link', { name: 'Bay' })).toBeVisible()
+  })
+
+  await test.step('deleting a place keeps its region and asks first', async () => {
+    await again.getByRole('link', { name: 'Coast' }).click()
+    await again.getByRole('button', { name: 'Delete', exact: true }).click()
+    await again.getByRole('button', { name: 'Cancel' }).click()
+    await expect(again.getByRole('link', { name: 'Coast' })).toBeVisible()
+    await again.getByRole('button', { name: 'Delete', exact: true }).click()
+    await again.getByRole('button', { name: 'Delete profile' }).click()
+    await expect(again.getByRole('link', { name: 'Coast' })).toHaveCount(0)
+    await expect(again.getByRole('link', { name: 'Bay' })).toBeVisible()
+  })
+
+  await test.step('it reads right to left in Arabic with Arabic names', async () => {
+    await again.keyboard.press('Control+KeyK')
+    await again.keyboard.type('Switch language')
+    await again.keyboard.press('Enter')
+    await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
+    await again.getByRole('tab', { name: 'الشخصيات' }).click()
+    await again.getByRole('button', { name: 'شخصية جديدة' }).click()
+    await again.getByRole('textbox', { name: 'اسم الملف الجديد' }).fill('مريم')
+    await again.keyboard.press('Enter')
+    await expect(again.getByRole('textbox', { name: 'الاسم', exact: true })).toHaveValue('مريم')
+    await shot(again, 'bible-arabic')
+    expect(
+      await again.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+    ).toBe(true)
+  })
+
+  await verifyAndClose(second)
+})

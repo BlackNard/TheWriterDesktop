@@ -90,6 +90,14 @@ const bridge: Bridge<WriterApi> = {
     remove: invoking(CHANNELS.snapshotsRemove),
     restore: invoking(CHANNELS.snapshotsRestore)
   },
+  bible: {
+    list: invoking(CHANNELS.bibleList),
+    create: invoking(CHANNELS.bibleCreate),
+    rename: invoking(CHANNELS.bibleRename),
+    move: invoking(CHANNELS.bibleMove),
+    delete: invoking(CHANNELS.bibleDelete),
+    search: invoking(CHANNELS.bibleSearch)
+  },
   connections: {
     tags: invoking(CHANNELS.connectionsTags),
     setTags: invoking(CHANNELS.connectionsSetTags),

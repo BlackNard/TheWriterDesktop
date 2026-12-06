@@ -2,6 +2,7 @@ import { CHANNELS, INTERNAL_ERROR_MESSAGE, type Channel, type IpcResult } from '
 import type { AppSettings, BackupInfo, BackupResult } from '@shared/types'
 import { isRecord, ValidationError } from '@shared/validation'
 import type { SettingsRepo } from '../repos/settingsRepo'
+import type { BibleService } from '../services/bibleService'
 import type { ConnectionsService } from '../services/connectionsService'
 import type { IdeasService } from '../services/ideasService'
 import type { LibraryService } from '../services/libraryService'
@@ -26,6 +27,7 @@ export interface HandlerDeps {
   tasks: TaskService
   sprints: SprintService
   connections: ConnectionsService
+  bible: BibleService
   backups: {
     runNow(): Promise<BackupResult>
     list(): BackupInfo[]
@@ -79,7 +81,7 @@ function handling(report: Report) {
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
     deps
-  const { ideas, snapshots, tasks, sprints } = deps
+  const { ideas, snapshots, tasks, sprints, bible } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -167,6 +169,14 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.snapshotsCreate]: handler((id, name) => snapshots.create(itemId(id), name)),
     [CHANNELS.snapshotsRemove]: handler((id) => snapshots.remove(snapshotId(id))),
     [CHANNELS.snapshotsRestore]: handler((id) => snapshots.restore(snapshotId(id))),
+    [CHANNELS.bibleList]: handler((id) => bible.list(projectId(id))),
+    [CHANNELS.bibleCreate]: handler((id, input) => bible.create(projectId(id), input)),
+    [CHANNELS.bibleRename]: handler((id, title) => bible.rename(itemId(id), title)),
+    [CHANNELS.bibleMove]: handler((id, parentId) => bible.move(itemId(id), parentId)),
+    [CHANNELS.bibleDelete]: handler((id) => bible.delete(itemId(id))),
+    [CHANNELS.bibleSearch]: handler((id, query) =>
+      bible.search(projectId(id), requireText(query, 'A search'))
+    ),
     [CHANNELS.connectionsTags]: handler((id) => connections.tags(itemId(id))),
     [CHANNELS.connectionsSetTags]: handler((id, tags) => connections.setTags(itemId(id), tags)),
     [CHANNELS.connectionsLinks]: handler((id) => connections.links(itemId(id))),
