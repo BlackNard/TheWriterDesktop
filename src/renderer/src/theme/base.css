@@ -2323,3 +2323,54 @@ button.novel-continue {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.profile-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.profile-section h2 {
+  margin-block: 0 var(--space-3);
+  font-size: 1.1rem;
+}
+
+.questionnaire summary {
+  cursor: pointer;
+  margin-block-end: var(--space-3);
+}
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pictures li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pictures img {
+  inline-size: 100%;
+  block-size: 9rem;
+  object-fit: cover;
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+}

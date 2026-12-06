@@ -6,6 +6,7 @@ import { ErrorBanner } from '../../components/ErrorBanner'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { moduleLabel } from '../label'
 import { EntryList } from './EntryList'
+import { ProfileBody } from './ProfileBody'
 import { ProfileHeader } from './ProfileHeader'
 import { useBible } from './useBible'
 
@@ -50,7 +51,10 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
         />
         <div className="bible-profile">
           {selected ? (
-            <ProfileHeader key={selected.id} entry={selected} entries={entries} />
+            <>
+              <ProfileHeader key={selected.id} entry={selected} entries={entries} />
+              <ProfileBody key={`body-${selected.id}`} entry={selected} />
+            </>
           ) : (
             <p className="muted">{t('bible.choose')}</p>
           )}

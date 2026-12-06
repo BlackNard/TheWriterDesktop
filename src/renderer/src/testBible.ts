@@ -1,6 +1,6 @@
 import { WriterError, type WriterApi } from '@shared/ipc'
 import { canContainEntry } from '@shared/bible'
-import type { BibleEntry, BibleType } from '@shared/types'
+import type { BibleEntry, BibleType, ProfileImage } from '@shared/types'
 import { vi } from 'vitest'
 
 type Api = WriterApi['bible']
@@ -75,7 +75,27 @@ export function fakeBible() {
       .map((entry) => entry.id)
   })
 
+  const stored = new Map<string, { fields: Record<string, string>; answers: Record<string, string>; direction: 'ltr' | 'rtl' }>()
+  const profileOf = (id: string) => {
+    const entry = require(id)
+    const kept = stored.get(id) ?? { fields: {}, answers: {}, direction: 'ltr' as const }
+    return { ...entry, ...structuredClone(kept) }
+  }
+  const get = vi.fn<Api['get']>(async (id) => profileOf(id))
+  const update = vi.fn<Api['update']>(async (id, patch) => {
+    const now = profileOf(id)
+    const next = {
+      fields: patch.fields ?? now.fields,
+      answers: patch.answers ?? now.answers,
+      direction: patch.direction ?? now.direction
+    }
+    stored.set(id, structuredClone(next))
+    return profileOf(id)
+  })
+
   return {
+    get,
+    update,
     list: vi.fn<Api['list']>(async (projectId) => forProject(projectId)),
     create,
     rename,
@@ -95,5 +115,43 @@ export function fakeBible() {
         })
       }
     }
+  }
+}
+
+type ImagesApi = WriterApi['images']
+
+export function fakeImages() {
+  const pictures = new Map<string, ProfileImage[]>()
+  let made = 0
+  const of = (itemId: string) => pictures.get(itemId) ?? []
+  const renumber = (itemId: string) => of(itemId).forEach((picture, position) => (picture.position = position))
+  const find = (id: string) => {
+    for (const list of pictures.values()) {
+      const found = list.find((picture) => picture.id === id)
+      if (found) return found
+    }
+    throw new WriterError('not_found', `Unknown picture: ${id}`)
+  }
+  return {
+    list: vi.fn<ImagesApi['list']>(async (itemId) => of(itemId).map((picture) => ({ ...picture }))),
+    add: vi.fn<ImagesApi['add']>(async (itemId, _bytes, caption) => {
+      if (of(itemId).length >= 20) throw new WriterError('validation', 'too many')
+      made += 1
+      const list = of(itemId)
+      list.push({ id: `picture-${made}`, itemId, caption, url: 'data:image/png;base64,AAAA', position: list.length })
+      pictures.set(itemId, list)
+      return list.map((picture) => ({ ...picture }))
+    }),
+    caption: vi.fn<ImagesApi['caption']>(async (id, caption) => {
+      const picture = find(id)
+      picture.caption = caption
+      return { ...picture }
+    }),
+    remove: vi.fn<ImagesApi['remove']>(async (id) => {
+      const picture = find(id)
+      pictures.set(picture.itemId, of(picture.itemId).filter((other) => other.id !== id))
+      renumber(picture.itemId)
+      return of(picture.itemId).map((other) => ({ ...other }))
+    })
   }
 }

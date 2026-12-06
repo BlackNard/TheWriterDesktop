@@ -295,3 +295,23 @@ export interface NewBibleEntry {
   parentId: string | null
   title: string
 }
+
+export interface BibleProfile extends BibleEntry {
+  direction: Direction
+  fields: Record<string, string>
+  answers: Record<string, string>
+}
+
+export interface BibleProfilePatch {
+  direction?: Direction
+  fields?: Record<string, string>
+  answers?: Record<string, string>
+}
+
+export interface ProfileImage {
+  id: string
+  itemId: string
+  caption: string
+  url: string
+  position: number
+}

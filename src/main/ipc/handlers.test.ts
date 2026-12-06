@@ -4,6 +4,7 @@ import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
 import { SettingsRepo } from '../repos/settingsRepo'
+import { ProfileImageService } from '../services/profileImageService'
 import { BibleService } from '../services/bibleService'
 import { ConnectionsService } from '../services/connectionsService'
 import { IdeasService } from '../services/ideasService'
@@ -35,6 +36,7 @@ let tasks: TaskService
 let sprints: SprintService
 let connections: ConnectionsService
 let bible: BibleService
+let images: ProfileImageService
 let library: LibraryService
 let ideas: IdeasService
 let backups: {
@@ -57,6 +59,7 @@ beforeEach(async () => {
   sprints = new SprintService(database.db)
   connections = new ConnectionsService(database.db)
   bible = new BibleService(database.db)
+  images = new ProfileImageService(database.db)
   library = new LibraryService(database.db)
   ideas = new IdeasService(database.db)
   backups = {
@@ -77,6 +80,7 @@ beforeEach(async () => {
     sprints,
     connections,
     bible,
+    images,
     backups,
     warnings: () => ['Backup failed'],
     onInternalError
@@ -273,6 +277,7 @@ describe('buildHandlers', () => {
       sprints,
       connections,
       bible,
+      images,
       library,
       ideas,
       backups,
@@ -377,6 +382,15 @@ describe('manuscript and connection handlers', () => {
     await expect(valueOf(CHANNELS.bibleRename, made.id, 'Marit')).resolves.toMatchObject({ title: 'Marit' })
     await expect(valueOf(CHANNELS.bibleSearch, project, 'marit')).resolves.toEqual([made.id])
     await expect(valueOf(CHANNELS.bibleMove, made.id, null)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.bibleUpdate, made.id, { fields: { role: 'Keeper' } })).resolves.toMatchObject({
+      fields: { role: 'Keeper' }
+    })
+    await expect(valueOf(CHANNELS.bibleGet, made.id)).resolves.toMatchObject({ fields: { role: 'Keeper' } })
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 4, 0, 0, 0, 4])
+    const added = await valueOf<{ id: string }[]>(CHANNELS.imagesAdd, made.id, png, 'Portrait')
+    await expect(valueOf(CHANNELS.imagesList, made.id)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.imagesCaption, added[0].id, 'Later')).resolves.toMatchObject({ caption: 'Later' })
+    await expect(valueOf(CHANNELS.imagesRemove, added[0].id)).resolves.toEqual([])
     await expect(valueOf(CHANNELS.bibleDelete, made.id)).resolves.toEqual([])
   })
 
@@ -386,6 +400,12 @@ describe('manuscript and connection handlers', () => {
     [CHANNELS.bibleRename, [undefined, 'x']],
     [CHANNELS.bibleMove, [{}, null]],
     [CHANNELS.bibleDelete, [true]],
+    [CHANNELS.bibleGet, [3]],
+    [CHANNELS.bibleUpdate, [null, {}]],
+    [CHANNELS.imagesList, [{}]],
+    [CHANNELS.imagesAdd, [7, new Uint8Array(), '']],
+    [CHANNELS.imagesCaption, [7, 'x']],
+    [CHANNELS.imagesRemove, [null]],
     [CHANNELS.bibleSearch, [null, 'x']],
     [CHANNELS.bibleSearch, ['p', 4]],
     [CHANNELS.manuscriptList, [7]],

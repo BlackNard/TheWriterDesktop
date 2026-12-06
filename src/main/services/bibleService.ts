@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { BIBLE_TYPES, canContainEntry } from '@shared/bible'
 import { SEARCH_LIMITS } from '@shared/find'
-import type { BibleEntry, BibleType } from '@shared/types'
-import { isRecord, normalizeTitle, ValidationError } from '@shared/validation'
+import { fieldKeys, fieldLimit, PROFILE_LIMITS, QUESTIONS } from '@shared/profiles'
+import type { BibleEntry, BibleProfile, BibleType, Direction } from '@shared/types'
+import { isRecord, normalizeTitle, rejectNull, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
 import { ItemsRepo, type ItemRow } from '../repos/itemsRepo'
 import { ItemTagsRepo } from '../repos/itemTagsRepo'
@@ -18,6 +19,34 @@ function requireType(raw: unknown): BibleType {
 function requireParentId(raw: unknown): string | null {
   if (raw === null || typeof raw === 'string') return raw
   throw new ValidationError('A parent must be an id or empty')
+}
+
+const PATCH_KEYS: readonly string[] = ['direction', 'fields', 'answers']
+
+type Texts = Record<string, string>
+
+function storedOf(row: ItemRow): { fields: Texts; answers: Texts } {
+  const parsed = JSON.parse(row.attributes) as { fields?: Texts; answers?: Texts }
+  return { fields: parsed.fields ?? {}, answers: parsed.answers ?? {} }
+}
+
+function requireDirection(raw: unknown): Direction {
+  if (raw === 'ltr' || raw === 'rtl') return raw
+  throw new ValidationError('Unknown writing direction')
+}
+
+function requireTexts(raw: unknown, allowed: readonly string[], limit: (key: string) => number): Texts {
+  if (!isRecord(raw)) throw new ValidationError('Fields must be an object')
+  const texts: Texts = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (!allowed.includes(key)) throw new ValidationError('Unknown field')
+    if (typeof value !== 'string') throw new ValidationError('A field must be text')
+    if ([...value].length > limit(key)) {
+      throw new ValidationError(`A field can be at most ${limit(key)} characters`)
+    }
+    if (rejectNull(value).trim() !== '') texts[key] = value
+  }
+  return texts
 }
 
 export class BibleService {
@@ -69,6 +98,42 @@ export class BibleService {
       })
       this.projects.touch(project.id, timestamp)
       return { id, entries: this.entries(project.id) }
+    })
+  }
+
+  get(id: string): BibleProfile {
+    return this.profile(this.require(id))
+  }
+
+  update(id: string, patch: unknown): BibleProfile {
+    const row = this.require(id)
+    if (!isRecord(patch)) throw new ValidationError('Changes must be an object')
+    if (Object.keys(patch).some((key) => !PATCH_KEYS.includes(key))) {
+      throw new ValidationError('Unknown change')
+    }
+    const type = row.typeKey as BibleType
+    const stored = storedOf(row)
+    const fields =
+      patch.fields === undefined
+        ? stored.fields
+        : requireTexts(patch.fields, fieldKeys(type), (key) => fieldLimit(type, key))
+    const answers =
+      patch.answers === undefined
+        ? stored.answers
+        : requireTexts(patch.answers, QUESTIONS[type], () => PROFILE_LIMITS.answer)
+    const direction =
+      patch.direction === undefined ? row.direction : requireDirection(patch.direction)
+    return this.db.transaction(() => {
+      const timestamp = this.timestamp()
+      this.items.update({
+        ...row,
+        attributes: JSON.stringify({ fields, answers }),
+        direction,
+        updatedAt: timestamp
+      })
+      this.items.saveText(row.id, [...Object.values(fields), ...Object.values(answers)].join('\n'))
+      this.projects.touch(row.projectId, timestamp)
+      return this.get(row.id)
     })
   }
 
@@ -128,6 +193,16 @@ export class BibleService {
     }
     const known = new Set(this.items.list(project.id, 'entity').map((row) => row.id))
     return this.items.search(project.id, query).filter((id) => known.has(id))
+  }
+
+  private profile(row: ItemRow): BibleProfile {
+    const { fields, answers } = storedOf(row)
+    return {
+      ...toEntry(row, this.tagRows.forProject(row.projectId).get(row.id) ?? []),
+      direction: row.direction,
+      fields,
+      answers
+    }
   }
 
   private entries(projectId: string): BibleEntry[] {

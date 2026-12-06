@@ -2229,6 +2229,7 @@ async function addProfile(page: Page, opener: string, name: string) {
 async function openByPalette(page: Page, query: string) {
   await page.keyboard.press('Control+KeyK')
   await page.keyboard.type(query)
+  await expect(page.getByRole('option', { name: new RegExp(query) }).first()).toBeVisible()
   await page.keyboard.press('Enter')
 }
 
@@ -2306,6 +2307,99 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     expect(
       await again.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
     ).toBe(true)
+  })
+
+  await verifyAndClose(second)
+})
+
+test('keeps profile fields, answers and pictures, and puts the pictures in backups', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('fields and questionnaire answers are typed and saved', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openBible(page)
+    await addProfile(page, 'New character', 'Mara')
+    await page.getByRole('textbox', { name: 'Role' }).fill('Lighthouse keeper')
+    await page.getByRole('textbox', { name: 'Background' }).fill('Grew up on the coast')
+    await expect(page.getByText('0 of 11 answered')).toBeVisible()
+    await page.getByText('Questionnaire', { exact: true }).click()
+    await page
+      .getByRole('textbox', { name: 'What is this character most afraid of?' })
+      .fill('Fire')
+    await expect(page.getByText('1 of 11 answered')).toBeVisible()
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  })
+
+  await test.step('a picture is added, captioned and shrunk', async () => {
+    const picture = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 2400
+      canvas.height = 1600
+      const brush = canvas.getContext('2d')!
+      brush.fillStyle = '#2b6659'
+      brush.fillRect(0, 0, 2400, 1600)
+      return canvas.toDataURL('image/png').split(',')[1]
+    })
+    await page.getByLabel('Add a picture').setInputFiles({
+      name: 'portrait.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(picture, 'base64')
+    })
+    const image = page.getByRole('img', { name: 'Picture 1 of Mara' })
+    await expect(image).toBeVisible()
+    expect(await image.getAttribute('src')).toMatch(/^data:image\/jpeg;base64,/)
+    await expect
+      .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+      .toBe(1280)
+    await page.getByRole('textbox', { name: 'Caption' }).fill('On the pier')
+    await page.keyboard.press('Enter')
+    await shot(page, 'profile')
+  })
+
+  await test.step('typing right before closing is kept', async () => {
+    await page.getByRole('textbox', { name: 'Role' }).fill('Captain')
+    await page.getByRole('textbox', { name: 'Age' }).fill('41')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+  const again = second.page
+
+  await test.step('everything is there after a restart', async () => {
+    await again.getByRole('heading', { name: 'Your novels' }).or(again.getByRole('link', { name: 'Library', exact: true })).first().waitFor()
+    await openByPalette(again, STORY_TITLE)
+    await openByPalette(again, 'Mara')
+    await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Mara')
+    await expect(again.getByRole('textbox', { name: 'Role' })).toHaveValue('Captain')
+    await expect(again.getByRole('textbox', { name: 'Age' })).toHaveValue('41')
+    await expect(again.getByRole('textbox', { name: 'Background' })).toHaveValue('Grew up on the coast')
+    await expect(again.getByText('1 of 11 answered')).toBeVisible()
+    await expect(again.getByRole('textbox', { name: 'Caption' })).toHaveValue('On the pier')
+  })
+
+  await test.step('a manual backup holds the picture', async () => {
+    await again.keyboard.press('Control+Comma')
+    await again.getByRole('button', { name: 'Back up now' }).click()
+    await expect(again.getByRole('cell', { name: 'Manual' })).toBeVisible()
+    const file = readdirSync(join(userData, 'backups')).find((name) => name.startsWith('manual'))!
+    const copy = new DatabaseSync(join(userData, 'backups', file))
+    const rows = copy.prepare('SELECT caption, length(bytes) AS size FROM item_images').all() as {
+      caption: string
+      size: number
+    }[]
+    copy.close()
+    expect(rows).toHaveLength(1)
+    expect(rows[0].caption).toBe('On the pier')
+    expect(rows[0].size).toBeGreaterThan(100)
+  })
+
+  await test.step('removing a picture asks first', async () => {
+    await openByPalette(again, STORY_TITLE)
+    await openByPalette(again, 'Mara')
+    await again.getByRole('button', { name: 'Remove picture 1' }).click()
+    await again.getByRole('button', { name: 'Remove picture', exact: true }).click()
+    await expect(again.getByText('No pictures yet')).toBeVisible()
   })
 
   await verifyAndClose(second)

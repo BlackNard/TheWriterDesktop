@@ -115,6 +115,10 @@ export class ItemsRepo {
     )
   }
 
+  saveText(id: string, text: string): void {
+    this.db.run('UPDATE items SET body_text = ?, search_body = ? WHERE id = ?', text, foldForSearch(text), id)
+  }
+
   arrange(parentId: string | null, ids: readonly string[]): void {
     ids.forEach((id, position) => {
       this.db.run('UPDATE items SET parent_id = ?, position = ? WHERE id = ?', parentId, position, id)

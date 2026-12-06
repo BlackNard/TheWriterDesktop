@@ -8,6 +8,7 @@ import { ideas } from './006-ideas'
 import { snapshots } from './007-snapshots'
 import { tasks } from './008-tasks'
 import { sprints } from './009-sprints'
+import { images } from './010-images'
 
 export const MIGRATIONS: Migration[] = [
   core,
@@ -18,5 +19,6 @@ export const MIGRATIONS: Migration[] = [
   ideas,
   snapshots,
   tasks,
-  sprints
+  sprints,
+  images
 ]

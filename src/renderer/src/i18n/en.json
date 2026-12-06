@@ -663,6 +663,67 @@
       "location": "The place and everything kept with it will be removed. Its regions stay as places of their own. This cannot be undone.",
       "term": "The term and everything kept with it will be removed. This cannot be undone."
     },
-    "loadFailed": "The story bible could not be loaded."
+    "loadFailed": "The story bible could not be loaded.",
+    "overview": "Overview",
+    "questionnaire": "Questionnaire",
+    "answered": "{{done}} of {{total}} answered",
+    "pictures": "Pictures",
+    "addPicture": "Add a picture",
+    "caption": "Caption",
+    "noPictures": "No pictures yet",
+    "pictureAlt": "Picture {{number}} of {{name}}",
+    "removePicture": "Remove picture {{number}}",
+    "removeHeading": "Remove this picture?",
+    "removeBody": "The picture is deleted from this profile. This cannot be undone.",
+    "removeConfirm": "Remove picture",
+    "pictureProblem": "Choose a PNG or JPEG picture of at most 10 MB.",
+    "pictureLimit": "A profile holds at most {{count}} pictures.",
+    "profileFailed": "This profile could not be loaded.",
+    "field": {
+      "character": {
+        "aliases": "Other names",
+        "role": "Role",
+        "age": "Age",
+        "appearance": "Appearance",
+        "personality": "Personality",
+        "background": "Background",
+        "goal": "Goal",
+        "flaw": "Flaw"
+      },
+      "location": {
+        "aliases": "Other names",
+        "kind": "Kind of place",
+        "description": "Description",
+        "atmosphere": "Atmosphere",
+        "history": "History"
+      },
+      "term": {
+        "aliases": "Other spellings",
+        "definition": "Definition",
+        "origin": "Origin"
+      }
+    },
+    "question": {
+      "character": {
+        "fear": "What is this character most afraid of?",
+        "secret": "What secret are they keeping?",
+        "wantsMost": "What do they want most?",
+        "belief": "What do they believe that is not true?",
+        "strength": "What is their greatest strength?",
+        "habit": "What habit or gesture gives them away?",
+        "childhood": "What shaped their childhood?",
+        "enemy": "Who is their greatest enemy, and why?",
+        "friend": "Who would they trust with their life?",
+        "ifLost": "What would they never give up?",
+        "changeBy": "How will they have changed by the end?"
+      },
+      "location": {
+        "sounds": "What sounds fill this place?",
+        "smells": "What does it smell like?",
+        "inhabitants": "Who lives or works here?",
+        "secret": "What is hidden here?",
+        "visitors": "Who comes here, and why?"
+      }
+    }
   }
 }
