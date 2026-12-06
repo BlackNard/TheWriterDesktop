@@ -73,7 +73,13 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'snapshots:restore': ['s1'],
   'bible:list': ['p1'],
   'bible:create': ['p1', { typeKey: 'character', parentId: null, title: 'Mara' }],
+  'bible:get': ['i1'],
+  'bible:update': ['i1', { fields: { role: 'Keeper' } }],
   'bible:rename': ['i1', 'Marit'],
+  'images:list': ['i1'],
+  'images:add': ['i1', new Uint8Array([1]), 'Portrait'],
+  'images:caption': ['m1', 'Portrait'],
+  'images:remove': ['m1'],
   'bible:move': ['i1', null],
   'bible:delete': ['i1'],
   'bible:search': ['p1', 'mara'],
@@ -158,10 +164,18 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
     bible: {
       list: method('bible:list'),
       create: method('bible:create'),
+      get: method('bible:get'),
+      update: method('bible:update'),
       rename: method('bible:rename'),
       move: method('bible:move'),
       delete: method('bible:delete'),
       search: method('bible:search')
+    },
+    images: {
+      list: method('images:list'),
+      add: method('images:add'),
+      caption: method('images:caption'),
+      remove: method('images:remove')
     },
     connections: {
       tags: method('connections:tags'),

@@ -19,7 +19,7 @@ import { registerIpc } from './ipc/register'
 import { getUserDataFolder, isHeadless } from './launchOptions'
 import { blockDictionaryDownloads } from './security'
 import { startupMessage, type StartupFailureReason } from './startupMessages'
-import { shrinkPicture } from './shrinkPicture'
+import { shrinkGalleryPicture, shrinkPicture } from './shrinkPicture'
 import { createMainWindow, getAppUrl } from './window'
 
 let mainWindow: BrowserWindow | null = null
@@ -152,6 +152,7 @@ async function start(): Promise<void> {
       userDataDir: app.getPath('userData'),
       locale: app.getLocale(),
       prepareImage: shrinkPicture,
+      prepareGalleryImage: shrinkGalleryPicture,
       report: logError
     })
     if (!result.ok) {

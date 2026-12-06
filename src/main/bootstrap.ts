@@ -8,6 +8,7 @@ import { MIGRATIONS } from './db/migrations'
 import { resolveDataPaths, type DataPaths } from './paths'
 import { DEFAULT_SETTINGS, SettingsRepo } from './repos/settingsRepo'
 import { BibleService } from './services/bibleService'
+import { ProfileImageService } from './services/profileImageService'
 import { ConnectionsService } from './services/connectionsService'
 import { IdeasService } from './services/ideasService'
 import { LibraryService } from './services/libraryService'
@@ -38,6 +39,7 @@ export interface AppServices {
   sprints: SprintService
   connections: ConnectionsService
   bible: BibleService
+  images: ProfileImageService
 }
 
 export type BootstrapResult =
@@ -50,6 +52,7 @@ export interface BootstrapOptions {
   locale?: string
   migrations?: Migration[]
   prepareImage?: PrepareImage
+  prepareGalleryImage?: PrepareImage
   report?(context: string, error: unknown): void
 }
 
@@ -187,7 +190,10 @@ function endAbandonedSprint(sprints: SprintService, warnings: string[]): void {
   }
 }
 
-function buildServices(db: Db, { locale = '', prepareImage, report }: BootstrapOptions): AppServices {
+function buildServices(
+  db: Db,
+  { locale = '', prepareImage, prepareGalleryImage, report }: BootstrapOptions
+): AppServices {
   const settings = new SettingsRepo(db, { ...DEFAULT_SETTINGS, language: detectLanguage(locale) })
   const manuscript = new ManuscriptService(db, {
     onSprintFailure: (error) => report?.('could not count words for the sprint', error)
@@ -203,7 +209,8 @@ function buildServices(db: Db, { locale = '', prepareImage, report }: BootstrapO
     tasks: new TaskService(db),
     sprints: new SprintService(db),
     connections: new ConnectionsService(db),
-    bible: new BibleService(db)
+    bible: new BibleService(db),
+    images: new ProfileImageService(db, { prepareImage: prepareGalleryImage })
   }
 }
 

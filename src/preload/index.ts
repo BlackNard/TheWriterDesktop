@@ -93,10 +93,18 @@ const bridge: Bridge<WriterApi> = {
   bible: {
     list: invoking(CHANNELS.bibleList),
     create: invoking(CHANNELS.bibleCreate),
+    get: invoking(CHANNELS.bibleGet),
+    update: invoking(CHANNELS.bibleUpdate),
     rename: invoking(CHANNELS.bibleRename),
     move: invoking(CHANNELS.bibleMove),
     delete: invoking(CHANNELS.bibleDelete),
     search: invoking(CHANNELS.bibleSearch)
+  },
+  images: {
+    list: invoking(CHANNELS.imagesList),
+    add: invoking(CHANNELS.imagesAdd),
+    caption: invoking(CHANNELS.imagesCaption),
+    remove: invoking(CHANNELS.imagesRemove)
   },
   connections: {
     tags: invoking(CHANNELS.connectionsTags),

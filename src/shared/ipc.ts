@@ -1,6 +1,8 @@
 import type {
   AppSettings,
   BibleEntry,
+  BibleProfile,
+  BibleProfilePatch,
   BackupInfo,
   BackupResult,
   BlueprintId,
@@ -18,6 +20,7 @@ import type {
   Novel,
   NovelPatch,
   Project,
+  ProfileImage,
   SavedBody,
   DocNode,
   Restored,
@@ -109,10 +112,16 @@ export const CHANNELS = {
   snapshotsRestore: 'snapshots:restore',
   bibleList: 'bible:list',
   bibleCreate: 'bible:create',
+  bibleGet: 'bible:get',
+  bibleUpdate: 'bible:update',
   bibleRename: 'bible:rename',
   bibleMove: 'bible:move',
   bibleDelete: 'bible:delete',
   bibleSearch: 'bible:search',
+  imagesList: 'images:list',
+  imagesAdd: 'images:add',
+  imagesCaption: 'images:caption',
+  imagesRemove: 'images:remove',
   connectionsTags: 'connections:tags',
   connectionsSetTags: 'connections:setTags',
   connectionsLinks: 'connections:links',
@@ -219,10 +228,18 @@ export interface WriterApi {
       projectId: string,
       input: NewBibleEntry
     ): Promise<{ id: string; entries: BibleEntry[] }>
+    get(id: string): Promise<BibleProfile>
+    update(id: string, patch: BibleProfilePatch): Promise<BibleProfile>
     rename(id: string, title: string): Promise<BibleEntry>
     move(id: string, parentId: string | null): Promise<BibleEntry[]>
     delete(id: string): Promise<BibleEntry[]>
     search(projectId: string, query: string): Promise<string[]>
+  }
+  images: {
+    list(itemId: string): Promise<ProfileImage[]>
+    add(itemId: string, bytes: Uint8Array, caption: string): Promise<ProfileImage[]>
+    caption(id: string, caption: string): Promise<ProfileImage>
+    remove(id: string): Promise<ProfileImage[]>
   }
   connections: {
     tags(itemId: string): Promise<string[]>
@@ -255,7 +272,7 @@ function unwrapping<A extends unknown[], R>(
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
   const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints } = bridge
-  const { bible } = bridge
+  const { bible, images } = bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -335,10 +352,18 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
     bible: {
       list: unwrapping(bible.list),
       create: unwrapping(bible.create),
+      get: unwrapping(bible.get),
+      update: unwrapping(bible.update),
       rename: unwrapping(bible.rename),
       move: unwrapping(bible.move),
       delete: unwrapping(bible.delete),
       search: unwrapping(bible.search)
+    },
+    images: {
+      list: unwrapping(images.list),
+      add: unwrapping(images.add),
+      caption: unwrapping(images.caption),
+      remove: unwrapping(images.remove)
     },
     connections: {
       tags: unwrapping(connections.tags),

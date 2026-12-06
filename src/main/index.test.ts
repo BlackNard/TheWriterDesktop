@@ -239,6 +239,7 @@ describe('main process startup', () => {
       userDataDir: 'C:\\data',
       locale: 'ar-EG',
       prepareImage: expect.any(Function),
+      prepareGalleryImage: expect.any(Function),
       report: expect.any(Function)
     })
   })

@@ -215,3 +215,84 @@ describe('searching', () => {
     expect(() => bible.search('missing', 'x')).toThrow(failing('not_found'))
   })
 })
+
+describe('profiles', () => {
+  it('starts with empty fields and answers in the language of the novel', () => {
+    const id = add('character', 'Mara')
+    expect(bible.get(id)).toMatchObject({ id, title: 'Mara', direction: 'ltr', fields: {}, answers: {} })
+  })
+
+  it('keeps the fields and answers that were filled in and ignores nothing else', () => {
+    const id = add('character', 'Mara')
+    const saved = bible.update(id, {
+      fields: { role: 'Lighthouse keeper', background: 'Grew up on the coast' },
+      answers: { fear: 'Fire' }
+    })
+    expect(saved.fields).toEqual({ role: 'Lighthouse keeper', background: 'Grew up on the coast' })
+    expect(saved.answers).toEqual({ fear: 'Fire' })
+    expect(bible.get(id)).toEqual(saved)
+    const again = bible.update(id, { fields: { role: 'Captain' } })
+    expect(again.fields).toEqual({ role: 'Captain' })
+    expect(again.answers).toEqual({ fear: 'Fire' })
+  })
+
+  it('drops fields that were emptied', () => {
+    const id = add('term', 'Tidewalker')
+    bible.update(id, { fields: { definition: 'One who walks the tide' } })
+    expect(bible.update(id, { fields: { definition: '  ' } }).fields).toEqual({})
+  })
+
+  it('changes the writing direction', () => {
+    const id = add('character', 'Mara')
+    expect(bible.update(id, { direction: 'rtl' }).direction).toBe('rtl')
+    expect(() => bible.update(id, { direction: 'up' })).toThrow(failing('validation'))
+  })
+
+  it('finds a profile by what was written in it', () => {
+    const id = add('location', 'Harbour')
+    bible.update(id, { fields: { atmosphere: 'Salt and diesel' }, answers: { sounds: 'Gulls' } })
+    expect(bible.search(project, 'diesel')).toEqual([id])
+    expect(bible.search(project, 'gulls')).toEqual([id])
+    bible.update(id, { fields: { atmosphere: '' }, answers: {} })
+    expect(bible.search(project, 'diesel')).toEqual([])
+  })
+
+  it('refuses fields and answers a kind does not have', () => {
+    const term = add('term', 'Tidewalker')
+    const character = add('character', 'Mara')
+    expect(() => bible.update(term, { answers: { fear: 'x' } })).toThrow(failing('validation'))
+    expect(() => bible.update(character, { fields: { definition: 'x' } })).toThrow(failing('validation'))
+    expect(() => bible.update(character, { answers: { sounds: 'x' } })).toThrow(failing('validation'))
+    expect(() => bible.update(character, { extra: 1 })).toThrow(failing('validation'))
+  })
+
+  it('refuses values that are not text, hold a null character or are too long', () => {
+    const id = add('character', 'Mara')
+    expect(() => bible.update(id, { fields: { role: 7 } })).toThrow(failing('validation'))
+    expect(() => bible.update(id, { fields: { role: 'a\u0000b' } })).toThrow(failing('validation'))
+    expect(() => bible.update(id, { fields: { role: 'x'.repeat(201) } })).toThrow(failing('validation'))
+    expect(() => bible.update(id, { fields: { background: 'x'.repeat(5001) } })).toThrow(failing('validation'))
+    expect(() => bible.update(id, { answers: { fear: 'x'.repeat(5001) } })).toThrow(failing('validation'))
+    expect(() => bible.update(id, { fields: [] })).toThrow(failing('validation'))
+    expect(() => bible.update(id, null)).toThrow(failing('validation'))
+    expect(bible.get(id).fields).toEqual({})
+  })
+
+  it('refuses unknown ids and ids that are not text', () => {
+    expect(() => bible.get('missing')).toThrow(failing('not_found'))
+    expect(() => bible.update('missing', {})).toThrow(failing('not_found'))
+    for (const [, make] of NON_STRING_IDS) {
+      expect(() => bible.get(make('x') as string)).toThrow(failing('not_found'))
+      expect(() => bible.update(make('x') as string, {})).toThrow(failing('not_found'))
+    }
+  })
+
+  it('keeps a failed save from changing anything', () => {
+    const id = add('character', 'Mara')
+    db.exec(
+      "CREATE TRIGGER fail_update BEFORE UPDATE ON items WHEN new.attributes <> old.attributes BEGIN SELECT RAISE(ABORT, 'forced failure'); END"
+    )
+    expect(() => bible.update(id, { fields: { role: 'Captain' } })).toThrow()
+    expect(bible.get(id).fields).toEqual({})
+  })
+})
