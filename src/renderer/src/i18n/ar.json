@@ -724,6 +724,112 @@
         "secret": "ما الذي يختبئ هنا؟",
         "visitors": "من يأتي إلى هنا ولماذا؟"
       }
+    },
+    "notes": "الملاحظات",
+    "untitledNote": "ملاحظة بلا عنوان",
+    "untitledFolder": "مجلد جديد",
+    "newNote": "ملاحظة جديدة",
+    "newFolder": "مجلد جديد",
+    "fromTemplate": "من قالب",
+    "filterNotes": "تصفية الملاحظات بالوسم",
+    "allTags": "كل الوسوم",
+    "noNotes": "لا ملاحظات بعد",
+    "noteList": "الملاحظات",
+    "noteTitle": "عنوان الملاحظة",
+    "folder": "المجلد",
+    "noFolder": "بلا مجلد",
+    "linkedFrom": "مرتبطة من",
+    "thisProfile": "هذا الملف",
+    "notePlaceholder": "اكتب ملاحظة. اكتب #وسم لإضافة وسم أو [[ للربط.",
+    "linkSuggestions": "اقتراحات الربط",
+    "deleteNoteHeading": "حذف {{name}}؟",
+    "deleteNoteConfirm": "حذف",
+    "deleteNoteBody": "تُحذف الملاحظة. لا يمكن التراجع عن ذلك.",
+    "deleteFolderBody": "يُحذف المجلد وكل ملاحظاته. لا يمكن التراجع عن ذلك.",
+    "noteText": "نص {{name}}",
+    "noteOf": "ملاحظة في {{name}}",
+    "deleteFolder": "حذف المجلد {{name}}",
+    "tags": "الوسوم",
+    "tagsHint": "افصل الوسوم بفواصل",
+    "tagsOfNotes": "من الملاحظات",
+    "kind": {
+      "character": "شخصية",
+      "location": "مكان",
+      "term": "مصطلح"
+    },
+    "template": {
+      "character": {
+        "backstory": {
+          "title": "الخلفية",
+          "early": "السنوات الأولى",
+          "turning": "نقاط التحول",
+          "now": "حيث هي الآن"
+        },
+        "voice": {
+          "title": "الصوت",
+          "speech": "طريقة الكلام",
+          "habits": "عادات لفظية",
+          "sample": "أمثلة من كلامها"
+        },
+        "relationships": {
+          "title": "العلاقات",
+          "family": "العائلة",
+          "allies": "الحلفاء",
+          "rivals": "الخصوم"
+        },
+        "arc": {
+          "title": "مسار الشخصية",
+          "start": "البداية",
+          "middle": "المنتصف",
+          "end": "النهاية"
+        },
+        "scenes": {
+          "title": "المشاهد",
+          "appears": "أين تظهر",
+          "wants": "ماذا تريد",
+          "changes": "ما الذي يتغير"
+        }
+      },
+      "location": {
+        "senses": {
+          "title": "الحواس",
+          "sights": "المشاهد",
+          "sounds": "الأصوات",
+          "smells": "الروائح"
+        },
+        "history": {
+          "title": "التاريخ",
+          "founding": "التأسيس",
+          "events": "الأحداث",
+          "secrets": "الأسرار"
+        },
+        "layout": {
+          "title": "التخطيط",
+          "entrances": "المداخل",
+          "rooms": "الغرف",
+          "nearby": "ما حولها"
+        },
+        "life": {
+          "title": "الحياة اليومية",
+          "people": "الناس",
+          "customs": "العادات",
+          "trade": "التجارة"
+        }
+      },
+      "term": {
+        "usage": {
+          "title": "الاستعمال",
+          "meaning": "المعنى",
+          "example": "مثال",
+          "related": "كلمات ذات صلة"
+        },
+        "lore": {
+          "title": "الخلفية",
+          "origin": "الأصل",
+          "rules": "القواعد",
+          "exceptions": "الاستثناءات"
+        }
+      }
     }
   }
 }

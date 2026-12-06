@@ -21,6 +21,11 @@ export function plainText(doc: DocNode | null): string {
       line += node.text ?? ''
       return
     }
+    if (node.type === 'wikiLink') {
+      const label = node.attrs?.label
+      line += typeof label === 'string' ? label : ''
+      return
+    }
     if (node.type === 'hardBreak') {
       endLine()
       return

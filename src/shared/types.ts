@@ -315,3 +315,48 @@ export interface ProfileImage {
   url: string
   position: number
 }
+
+export type NoteType = 'note' | 'folder'
+
+export interface NoteEntry {
+  id: string
+  ownerId: string
+  folderId: string | null
+  typeKey: NoteType
+  position: number
+  title: string
+  wordCount: number
+  tags: string[]
+  updatedAt: string
+}
+
+export interface NoteDocument extends NoteEntry {
+  body: DocNode | null
+}
+
+export interface SavedNote {
+  wordCount: number
+  updatedAt: string
+}
+
+export interface NewNote {
+  typeKey: NoteType
+  folderId: string | null
+  title: string
+  body?: DocNode
+}
+
+export interface LinkTarget {
+  id: string
+  title: string
+  typeKey: BibleType | 'note'
+  ownerId: string
+  ownerTitle: string
+}
+
+export interface Backlink {
+  noteId: string
+  noteTitle: string
+  ownerId: string
+  ownerTitle: string
+}

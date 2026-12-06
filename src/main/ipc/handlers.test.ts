@@ -4,6 +4,7 @@ import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
 import { SettingsRepo } from '../repos/settingsRepo'
+import { NotesService } from '../services/notesService'
 import { ProfileImageService } from '../services/profileImageService'
 import { BibleService } from '../services/bibleService'
 import { ConnectionsService } from '../services/connectionsService'
@@ -37,6 +38,7 @@ let sprints: SprintService
 let connections: ConnectionsService
 let bible: BibleService
 let images: ProfileImageService
+let notes: NotesService
 let library: LibraryService
 let ideas: IdeasService
 let backups: {
@@ -60,6 +62,7 @@ beforeEach(async () => {
   connections = new ConnectionsService(database.db)
   bible = new BibleService(database.db)
   images = new ProfileImageService(database.db)
+  notes = new NotesService(database.db)
   library = new LibraryService(database.db)
   ideas = new IdeasService(database.db)
   backups = {
@@ -81,6 +84,7 @@ beforeEach(async () => {
     connections,
     bible,
     images,
+    notes,
     backups,
     warnings: () => ['Backup failed'],
     onInternalError
@@ -278,6 +282,7 @@ describe('buildHandlers', () => {
       connections,
       bible,
       images,
+      notes,
       library,
       ideas,
       backups,
@@ -391,6 +396,17 @@ describe('manuscript and connection handlers', () => {
     await expect(valueOf(CHANNELS.imagesList, made.id)).resolves.toHaveLength(1)
     await expect(valueOf(CHANNELS.imagesCaption, added[0].id, 'Later')).resolves.toMatchObject({ caption: 'Later' })
     await expect(valueOf(CHANNELS.imagesRemove, added[0].id)).resolves.toEqual([])
+    const written = await valueOf<{ id: string }>(CHANNELS.notesCreate, made.id, { typeKey: 'note', folderId: null, title: 'Voice' })
+    await expect(valueOf(CHANNELS.notesList, made.id)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.notesRename, written.id, 'Tone')).resolves.toMatchObject({ title: 'Tone' })
+    await expect(
+      valueOf(CHANNELS.notesSaveBody, written.id, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Soft #quiet' }] }] })
+    ).resolves.toMatchObject({ wordCount: 2 })
+    await expect(valueOf(CHANNELS.notesGet, written.id)).resolves.toMatchObject({ tags: ['quiet'] })
+    await expect(valueOf(CHANNELS.notesMove, written.id, null)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.notesLinkables, project)).resolves.toHaveLength(2)
+    await expect(valueOf(CHANNELS.notesBacklinks, made.id)).resolves.toEqual([])
+    await expect(valueOf(CHANNELS.notesDelete, written.id)).resolves.toEqual([])
     await expect(valueOf(CHANNELS.bibleDelete, made.id)).resolves.toEqual([])
   })
 
@@ -402,6 +418,15 @@ describe('manuscript and connection handlers', () => {
     [CHANNELS.bibleDelete, [true]],
     [CHANNELS.bibleGet, [3]],
     [CHANNELS.bibleUpdate, [null, {}]],
+    [CHANNELS.notesList, [1]],
+    [CHANNELS.notesCreate, [null, {}]],
+    [CHANNELS.notesGet, [{}]],
+    [CHANNELS.notesRename, [3, 'x']],
+    [CHANNELS.notesMove, [4, null]],
+    [CHANNELS.notesDelete, [true]],
+    [CHANNELS.notesSaveBody, [null, {}]],
+    [CHANNELS.notesLinkables, [5]],
+    [CHANNELS.notesBacklinks, [6]],
     [CHANNELS.imagesList, [{}]],
     [CHANNELS.imagesAdd, [7, new Uint8Array(), '']],
     [CHANNELS.imagesCaption, [7, 'x']],

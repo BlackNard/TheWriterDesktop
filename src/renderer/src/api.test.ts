@@ -20,6 +20,7 @@ describe('getApi', () => {
       connections: {},
       bible: {},
       images: {},
+      notes: {},
       library: {},
       writing: {},
       ideas: {}

@@ -2404,3 +2404,60 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
 
   await verifyAndClose(second)
 })
+
+test('keeps notes with tags and links, and links follow a renamed profile', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('a note on a character links to a place with [[ and carries a tag', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openBible(page)
+    await page.getByRole('tab', { name: 'Places' }).click()
+    await addProfile(page, 'New place', 'Harbour')
+    await page.getByRole('tab', { name: 'Characters' }).click()
+    await addProfile(page, 'New character', 'Mara')
+    await page.getByRole('button', { name: 'New note' }).click()
+    const note = page.getByRole('textbox', { name: 'Text of Untitled note' })
+    await note.click()
+    await page.keyboard.type('Sails from [[Har')
+    const suggestions = page.getByRole('listbox', { name: 'Link suggestions' })
+    await expect(suggestions.getByText('Harbour')).toBeVisible()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('every #voyage')
+    await expect(note.locator('.wiki-link')).toHaveText('Harbour')
+    await page.getByRole('textbox', { name: 'Note title' }).fill('Mooring')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+    await shot(page, 'notes')
+  })
+
+  await test.step('the place shows the note linking to it, and renaming the place updates the link', async () => {
+    await openByPalette(page, 'Harbour')
+    await expect(page.getByRole('link', { name: 'Mooring' })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Old Harbour')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Old Harbour')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+  const again = second.page
+
+  await test.step('after a restart the note, its tag and the renamed link are still there', async () => {
+    await again.getByRole('heading', { name: 'Your novels' }).or(again.getByRole('link', { name: 'Library', exact: true })).first().waitFor()
+    await openByPalette(again, STORY_TITLE)
+    await openByPalette(again, 'Mara')
+    await again.getByRole('button', { name: 'Mooring' }).click()
+    const note = again.getByRole('textbox', { name: 'Text of Mooring' })
+    await expect(note.locator('.wiki-link')).toHaveText('Old Harbour')
+    await expect(note).toContainText('#voyage')
+    await expect(again.getByRole('combobox', { name: 'Filter notes by tag' }).getByRole('option', { name: '#voyage' })).toBeAttached()
+  })
+
+  await test.step('clicking the link opens the place', async () => {
+    await again.getByRole('textbox', { name: 'Text of Mooring' }).locator('.wiki-link').click()
+    await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Old Harbour')
+  })
+
+  await verifyAndClose(second)
+})

@@ -76,6 +76,15 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'bible:get': ['i1'],
   'bible:update': ['i1', { fields: { role: 'Keeper' } }],
   'bible:rename': ['i1', 'Marit'],
+  'notes:list': ['i1'],
+  'notes:create': ['i1', { typeKey: 'note', folderId: null, title: 'Voice' }],
+  'notes:get': ['n1'],
+  'notes:rename': ['n1', 'Voice'],
+  'notes:move': ['n1', null],
+  'notes:delete': ['n1'],
+  'notes:saveBody': ['n1', { type: 'doc' }],
+  'notes:linkables': ['p1'],
+  'notes:backlinks': ['i1'],
   'images:list': ['i1'],
   'images:add': ['i1', new Uint8Array([1]), 'Portrait'],
   'images:caption': ['m1', 'Portrait'],
@@ -170,6 +179,17 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       move: method('bible:move'),
       delete: method('bible:delete'),
       search: method('bible:search')
+    },
+    notes: {
+      list: method('notes:list'),
+      create: method('notes:create'),
+      get: method('notes:get'),
+      rename: method('notes:rename'),
+      move: method('notes:move'),
+      delete: method('notes:delete'),
+      saveBody: method('notes:saveBody'),
+      linkables: method('notes:linkables'),
+      backlinks: method('notes:backlinks')
     },
     images: {
       list: method('images:list'),
