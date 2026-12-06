@@ -2229,6 +2229,7 @@ async function addProfile(page: Page, opener: string, name: string) {
 async function openByPalette(page: Page, query: string) {
   await page.keyboard.press('Control+KeyK')
   await page.keyboard.type(query)
+  await expect(page.getByRole('option', { name: new RegExp(query) }).first()).toBeVisible()
   await page.keyboard.press('Enter')
 }
 
