@@ -74,6 +74,8 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'bible:list': ['p1'],
   'bible:create': ['p1', { typeKey: 'character', parentId: null, title: 'Mara' }],
   'bible:get': ['i1'],
+  'bible:appearances': ['i1'],
+  'bible:graph': ['p1'],
   'bible:update': ['i1', { fields: { role: 'Keeper' } }],
   'bible:rename': ['i1', 'Marit'],
   'notes:list': ['i1'],
@@ -178,7 +180,9 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       rename: method('bible:rename'),
       move: method('bible:move'),
       delete: method('bible:delete'),
-      search: method('bible:search')
+      search: method('bible:search'),
+      appearances: method('bible:appearances'),
+      graph: method('bible:graph')
     },
     notes: {
       list: method('notes:list'),

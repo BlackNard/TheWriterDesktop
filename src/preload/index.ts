@@ -98,7 +98,9 @@ const bridge: Bridge<WriterApi> = {
     rename: invoking(CHANNELS.bibleRename),
     move: invoking(CHANNELS.bibleMove),
     delete: invoking(CHANNELS.bibleDelete),
-    search: invoking(CHANNELS.bibleSearch)
+    search: invoking(CHANNELS.bibleSearch),
+    appearances: invoking(CHANNELS.bibleAppearances),
+    graph: invoking(CHANNELS.bibleGraph)
   },
   notes: {
     list: invoking(CHANNELS.notesList),

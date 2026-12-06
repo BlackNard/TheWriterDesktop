@@ -830,6 +830,30 @@
           "exceptions": "الاستثناءات"
         }
       }
-    }
+    },
+    "appearsIn": "يظهر في",
+    "appearsNowhere": "لم يُذكر في أي فصل أو مشهد بعد",
+    "appearsFailed": "تعذر البحث في الفصول.",
+    "relationships": "العلاقات",
+    "relatedProfile": "الملف المرتبط",
+    "relationType": "العلاقة",
+    "relationExample": "مثل: أخت",
+    "pickProfile": "اختر ملفًا",
+    "addRelationship": "أضف علاقة",
+    "noRelationships": "لا علاقات بعد",
+    "openProfile": "افتح",
+    "removeShort": "أزل",
+    "removeRelationship": "أزل علاقة {{label}} مع {{name}}",
+    "openMap": "خريطة العلاقات",
+    "openGraph": "مخطط الملاحظات",
+    "mapTitle": "خريطة العلاقات",
+    "graphTitle": "مخطط الملاحظات",
+    "mapHint": "الشخصيات وصلاتها ببعضها. اختر واحدة لفتح ملفها.",
+    "graphHint": "كل الملفات مع العلاقات والروابط المكتوبة في الملاحظات. اختر واحدًا لفتحه.",
+    "graphEmpty": "لا شيء لعرضه بعد",
+    "graphFailed": "تعذر تحميل الروابط.",
+    "backToBible": "العودة إلى مرجع القصة",
+    "connections": "الروابط",
+    "mentions": "يذكر"
   }
 }

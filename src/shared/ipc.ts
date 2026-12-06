@@ -1,6 +1,8 @@
 import type {
+  Appearance,
   AppSettings,
   BibleEntry,
+  BibleGraph,
   BibleProfile,
   BibleProfilePatch,
   Backlink,
@@ -124,6 +126,8 @@ export const CHANNELS = {
   bibleMove: 'bible:move',
   bibleDelete: 'bible:delete',
   bibleSearch: 'bible:search',
+  bibleAppearances: 'bible:appearances',
+  bibleGraph: 'bible:graph',
   notesList: 'notes:list',
   notesCreate: 'notes:create',
   notesGet: 'notes:get',
@@ -249,6 +253,8 @@ export interface WriterApi {
     move(id: string, parentId: string | null): Promise<BibleEntry[]>
     delete(id: string): Promise<BibleEntry[]>
     search(projectId: string, query: string): Promise<string[]>
+    appearances(id: string): Promise<Appearance[]>
+    graph(projectId: string): Promise<BibleGraph>
   }
   notes: {
     list(ownerId: string): Promise<NoteEntry[]>
@@ -383,7 +389,9 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       rename: unwrapping(bible.rename),
       move: unwrapping(bible.move),
       delete: unwrapping(bible.delete),
-      search: unwrapping(bible.search)
+      search: unwrapping(bible.search),
+      appearances: unwrapping(bible.appearances),
+      graph: unwrapping(bible.graph)
     },
     notes: {
       list: unwrapping(notes.list),

@@ -1,11 +1,22 @@
 import { randomUUID } from 'node:crypto'
 import { BIBLE_TYPES, canContainEntry } from '@shared/bible'
+import { appearsIn, matcherFor } from '@shared/appearances'
 import { SEARCH_LIMITS } from '@shared/find'
-import { fieldKeys, fieldLimit, PROFILE_LIMITS, QUESTIONS } from '@shared/profiles'
-import type { BibleEntry, BibleProfile, BibleType, Direction } from '@shared/types'
+import { fieldKeys, fieldLimit, namesOf, PROFILE_LIMITS, QUESTIONS } from '@shared/profiles'
+import { foldForSearch } from '@shared/text'
+import type {
+  Appearance,
+  BibleEntry,
+  BibleGraph,
+  BibleProfile,
+  BibleType,
+  Direction,
+  ItemLink
+} from '@shared/types'
 import { isRecord, normalizeTitle, rejectNull, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
 import { ItemsRepo, type ItemRow } from '../repos/itemsRepo'
+import { ItemLinksRepo } from '../repos/itemLinksRepo'
 import { ItemTagsRepo } from '../repos/itemTagsRepo'
 import { ProjectsRepo } from '../repos/projectsRepo'
 import { NotFoundError } from './errors'
@@ -53,6 +64,7 @@ function requireTexts(raw: unknown, allowed: readonly string[], limit: (key: str
 export class BibleService {
   private readonly items: ItemsRepo
   private readonly tagRows: ItemTagsRepo
+  private readonly linkRows: ItemLinksRepo
   private readonly projects: ProjectsRepo
   private readonly now: () => Date
   private readonly newId: () => string
@@ -63,6 +75,7 @@ export class BibleService {
   ) {
     this.items = new ItemsRepo(db)
     this.tagRows = new ItemTagsRepo(db)
+    this.linkRows = new ItemLinksRepo(db)
     this.projects = new ProjectsRepo(db)
     this.now = deps.now ?? (() => new Date())
     this.newId = deps.newId ?? (() => randomUUID())
@@ -186,6 +199,46 @@ export class BibleService {
       this.projects.touch(row.projectId, this.timestamp())
       return this.entries(row.projectId)
     })
+  }
+
+  appearances(id: string): Appearance[] {
+    const row = this.require(id)
+    const aliases = storedOf(row).fields.aliases ?? ''
+    const matcher = matcherFor([row.title, ...namesOf(aliases)])
+    return this.items
+      .manuscriptTexts(row.projectId)
+      .filter((text) => appearsIn(foldForSearch(text.title) + ' ' + text.searchBody, matcher))
+      .map((text, index) => ({ id: text.id, title: text.title, typeKey: text.typeKey, position: index + 1 }))
+  }
+
+  graph(projectId: string): BibleGraph {
+    const project = this.requireProject(projectId)
+    const entities = this.items.list(project.id, 'entity')
+    const known = new Set(entities.map((row) => row.id))
+    const notes = this.items.list(project.id, 'note')
+    const ownerOf = (id: string): string | null => {
+      if (known.has(id)) return id
+      let current = notes.find((note) => note.id === id)
+      while (current && !known.has(current.parentId ?? '')) {
+        current = notes.find((note) => note.id === current?.parentId)
+      }
+      return current?.parentId ?? null
+    }
+    const relations = this.linkRows
+      .relations(project.id)
+      .filter((link) => known.has(link.sourceId) && known.has(link.targetId))
+    const seen = new Set<string>()
+    const mentions: ItemLink[] = []
+    for (const link of this.linkRows.mentionLinks(project.id)) {
+      const source = ownerOf(link.sourceId)
+      const target = ownerOf(link.targetId)
+      if (!source || !target || source === target) continue
+      const key = `${source}>${target}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      mentions.push({ sourceId: source, targetId: target, kind: 'mention', label: '' })
+    }
+    return { relations, mentions }
   }
 
   search(projectId: string, query: unknown): string[] {

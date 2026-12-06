@@ -354,6 +354,18 @@ export interface LinkTarget {
   ownerTitle: string
 }
 
+export interface Appearance {
+  id: string
+  title: string
+  typeKey: string
+  position: number
+}
+
+export interface BibleGraph {
+  relations: ItemLink[]
+  mentions: ItemLink[]
+}
+
 export interface Backlink {
   noteId: string
   noteTitle: string
