@@ -2,13 +2,13 @@
 
 ## Appears in
 
-`bible:appearances` lists the chapters and scenes of the novel that name a profile, in manuscript order. A profile is named by its title and by the names in its "Other names" field. Matching works on the folded text (case, diacritics and Arabic letter variants ignored), on whole words only, and for Arabic names also allows the article and a one-letter prefix (و ف ب ل ك). It never opens a chapter in the interface; it reads the stored search text in the database.
+`bible:appearances` lists the chapters and scenes of the novel that name a profile, in manuscript order. A profile is named by its title and by the names in its "Other names" field. Matching works on the folded text (case, diacritics and Arabic letter variants ignored), on whole words only, and for Arabic names also allows the article and a one-letter prefix (و ف ب ل ك). It reads the stored search text in the database.
 
 Limit: Arabic pronoun suffixes are not matched, so add the spelling as another name when needed.
 
 ## Relationships
 
-A relationship is a typed link between two profiles of the same novel, stored as an `item_links` row of kind `relation` whose label is the type ("sister of"). It reads source, label, target and shows on both profiles. Adding and removing use the existing `connections` calls. A profile can be related to itself never, and the same type between the same two profiles is stored once.
+A relationship is a typed link between two profiles of the same novel, stored as an `item_links` row of kind `relation` whose label is the type ("sister of"). It reads source, label, target and shows on both profiles. Adding and removing use the existing `connections` calls. A profile cannot be related to itself, and the same type between the same two profiles is stored once.
 
 ## Map and graph
 
