@@ -2517,3 +2517,39 @@ test('shows where a character appears and maps relationships', async () => {
 
   await verifyAndClose(second)
 })
+
+test('opens the story bible beside the text without interrupting writing', async () => {
+  const first = await launch()
+  const { page } = first
+
+  await test.step('a character with a role exists and a chapter is open', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openBible(page)
+    await addProfile(page, 'New character', 'Mara')
+    await page.getByRole('textbox', { name: 'Role' }).fill('Lighthouse keeper')
+    await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The sea was quiet')
+  })
+
+  await test.step('the panel opens and shows the profile while text keeps saving', async () => {
+    await page.getByRole('button', { name: 'Story bible', exact: true }).click()
+    const panel = page.getByRole('complementary', { name: 'Story bible' })
+    await panel.getByRole('button', { name: 'Mara' }).click()
+    await expect(panel.getByText('Lighthouse keeper')).toBeVisible()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' tonight')
+    await shot(page, 'bible-panel')
+    await page.getByRole('button', { name: 'Story bible', exact: true }).click()
+    await expect(page.getByRole('complementary', { name: 'Story bible' })).toBeHidden()
+    await page.keyboard.type(' again')
+    await expect.poll(() => savedText(page, STORY_TITLE, 'Chapter 1')).toContain('quiet tonight again')
+  })
+
+  await verifyAndClose(first)
+})

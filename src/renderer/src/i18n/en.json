@@ -855,5 +855,25 @@
     "backToBible": "Back to the story bible",
     "connections": "Connections",
     "mentions": "mentions"
+  },
+  "biblePanel": {
+    "title": "Story bible",
+    "show": "Show",
+    "filter": "Filter by name",
+    "none": "Nothing here yet",
+    "empty": "Nothing written in this profile yet",
+    "ideas": "Ideas",
+    "noIdeas": "No ideas yet",
+    "prompts": "Prompts",
+    "prompt": {
+      "door": "A character stands at a door they have avoided for years. What is behind it?",
+      "letter": "Someone finds a letter that was never meant for them.",
+      "weather": "Let the weather change the mood of the scene without naming the mood.",
+      "secret": "A character almost tells their secret. What stops them?",
+      "meal": "Write a meal where two people say one thing and mean another.",
+      "argument": "An argument starts over something small. What is it really about?",
+      "journey": "Describe the first hour of a journey nobody wanted to take.",
+      "object": "Pick an object from your story and tell its history in one paragraph."
+    }
   }
 }
