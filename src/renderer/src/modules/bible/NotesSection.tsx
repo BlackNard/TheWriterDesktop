@@ -1,13 +1,15 @@
 import { NOTE_TEMPLATES, templateBody } from '@shared/notes'
 import type { Backlink, BibleEntry, LinkTarget, NoteDocument, NoteEntry } from '@shared/types'
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { getApi } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
-import { discardSaves, flushSave } from '../../state/autosave'
+import type { Node as DocumentNode } from '@tiptap/pm/model'
+import type { DocNode } from '@shared/types'
+import { discardSaves, flushSave, pendingValue } from '../../state/autosave'
 import { trackSave } from '../../state/flush'
 import { NoteEditor, noteKey } from './NoteEditor'
 
@@ -83,6 +85,8 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
   const [selectedId, setSelectedId] = useState<string | null>(asked ?? null)
   const [document, setDocument] = useState<NoteDocument | null>(null)
   const [title, setTitle] = useState('')
+  const [revision, setRevision] = useState(0)
+  const seenTitle = useRef(entry.title)
   const [tag, setTag] = useState('')
   const [deleting, setDeleting] = useState<NoteEntry | null>(null)
   const headingId = useId()
@@ -100,7 +104,9 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
     void (async () => {
       await flushSave(noteKey(selectedId)).catch(() => undefined)
       try {
-        const loaded = await getApi().notes.get(selectedId)
+        const stored = await getApi().notes.get(selectedId)
+        const unsaved = pendingValue<DocumentNode>(noteKey(selectedId))
+        const loaded = unsaved ? { ...stored, body: unsaved.toJSON() as DocNode } : stored
         if (current && loaded.ownerId === entry.id) {
           setDocument(loaded)
           setTitle(loaded.title)
@@ -117,7 +123,14 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
     return () => {
       current = false
     }
-  }, [selectedId, entry.id, setFailure])
+  }, [selectedId, entry.id, revision, setFailure])
+
+  useEffect(() => {
+    if (seenTitle.current === entry.title) return
+    seenTitle.current = entry.title
+    setRevision((now) => now + 1)
+    void refresh()
+  }, [entry.title, refresh])
 
   async function create(typeKey: 'note' | 'folder', name: string, folderId: string | null, body?: object) {
     setFailure(null)
@@ -280,7 +293,7 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
         </ul>
       )}
       {document && (
-        <div className="note-open" key={document.id}>
+        <div className="note-open" key={`${document.id}:${revision}`}>
           <div className="note-head">
             <input
               type="text"

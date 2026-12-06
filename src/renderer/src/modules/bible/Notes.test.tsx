@@ -1,3 +1,4 @@
+import { WriterError } from '@shared/ipc'
 import type { DocNode } from '@shared/types'
 import type { Editor } from '@tiptap/core'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -177,6 +178,31 @@ describe('links between notes and profiles', () => {
     await user.click(await screen.findByRole('button', { name: 'Mooring' }))
     const box = await screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', 'Mooring') })
     expect(within(box).getByText('Harbour')).toHaveClass('wiki-link')
+  })
+})
+
+describe('notes stay current', () => {
+  it('keeps unsaved text of a note when another note is opened and this one is opened again', async () => {
+    const user = await open('c1')
+    const box = await addNote(user)
+    typeInto(box, 'Precious words')
+    api.notes.saveBody.mockRejectedValue(new WriterError('internal', 'down'))
+    await user.click(screen.getByRole('button', { name: b.newNote }))
+    await waitFor(() => expect(api.notes.create).toHaveBeenCalledTimes(2))
+    const list = screen.getByRole('list', { name: b.noteList })
+    await user.click((await within(list).findAllByRole('button', { name: b.untitledNote }))[0])
+    const again = await screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', b.untitledNote) })
+    await waitFor(() => expect(editorOf(again).getText()).toContain('Precious words'))
+  })
+
+  it('reloads the open note when its profile is renamed', async () => {
+    const user = await open('c1')
+    await addNote(user)
+    const before = api.notes.get.mock.calls.length
+    const name = screen.getByRole('textbox', { name: b.name })
+    await user.clear(name)
+    await user.type(name, 'Marit{Enter}')
+    await waitFor(() => expect(api.notes.get.mock.calls.length).toBeGreaterThan(before))
   })
 })
 
