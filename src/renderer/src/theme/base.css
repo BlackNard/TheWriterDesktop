@@ -2552,3 +2552,29 @@ button.novel-continue {
   stroke: var(--color-text);
   stroke-width: 3;
 }
+
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}
+
+.panel-list button {
+  inline-size: 100%;
+  text-align: start;
+}
+
+.panel-profile {
+  margin: var(--space-2) 0 0;
+}
+
+.panel-profile dt {
+  font-weight: 600;
+}
+
+.panel-profile dd {
+  margin: 0 0 var(--space-2);
+  white-space: pre-wrap;
+}
