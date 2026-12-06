@@ -2412,7 +2412,9 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
   await test.step('a note on a character links to a place with [[ and carries a tag', async () => {
     await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
     await openBible(page)
+    await page.getByRole('tab', { name: 'Places' }).click()
     await addProfile(page, 'New place', 'Harbour')
+    await page.getByRole('tab', { name: 'Characters' }).click()
     await addProfile(page, 'New character', 'Mara')
     await page.getByRole('button', { name: 'New note' }).click()
     const note = page.getByRole('textbox', { name: 'Text of Untitled note' })
