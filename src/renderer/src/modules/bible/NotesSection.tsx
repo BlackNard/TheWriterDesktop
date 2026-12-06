@@ -266,6 +266,7 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
           {t(failure)}
         </p>
       )}
+      <Backlinks noteId={entry.id} ownerId={entry.id} />
       {notes && notes.length === 0 && <p className="muted">{t('bible.noNotes')}</p>}
       {notes && notes.length > 0 && (
         <ul className="note-list" aria-label={t('bible.noteList')}>

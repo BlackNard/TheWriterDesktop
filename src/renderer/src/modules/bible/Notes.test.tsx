@@ -140,7 +140,7 @@ describe('links between notes and profiles', () => {
     expect(screen.queryByRole('listbox', { name: b.linkSuggestions })).not.toBeInTheDocument()
   })
 
-  it('shows what links to a profile and opens it', async () => {
+  it('shows on a profile the notes that link to it', async () => {
     await api.notes.create('c1', {
       typeKey: 'note',
       folderId: null,
@@ -148,10 +148,9 @@ describe('links between notes and profiles', () => {
       body: doc(paragraph(text('Ties up at '), link('l1', 'Harbour')))
     })
     const user = await open('l1')
-    expect(screen.queryByText(b.linkedFrom)).not.toBeInTheDocument()
-    expect(await api.notes.backlinks('l1')).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: b.newNote }))
-    await screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', b.untitledNote) })
+    const section = (await screen.findByText(b.linkedFrom)).closest('.backlinks') as HTMLElement
+    await user.click(within(section).getByRole('link', { name: 'Mooring' }))
+    await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/project/p1/bible/c1'))
   })
 
   it('writes the new name into links when a profile is renamed', async () => {
