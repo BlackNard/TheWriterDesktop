@@ -71,6 +71,12 @@ const bridge: Bridge<WriterApi> = {
     ungroup: invoking(CHANNELS.manuscriptUngroup),
     search: invoking(CHANNELS.manuscriptSearch)
   },
+  board: {
+    get: invoking(CHANNELS.boardGet),
+    place: invoking(CHANNELS.boardPlace),
+    link: invoking(CHANNELS.boardLink),
+    turn: invoking(CHANNELS.boardTurn)
+  },
   plot: {
     get: invoking(CHANNELS.plotGet),
     add: invoking(CHANNELS.plotAdd),

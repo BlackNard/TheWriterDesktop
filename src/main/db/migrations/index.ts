@@ -8,6 +8,7 @@ import { ideas } from './006-ideas'
 import { snapshots } from './007-snapshots'
 import { tasks } from './008-tasks'
 import { plot } from './011-plot'
+import { ideaBoard } from './012-idea-board'
 import { sprints } from './009-sprints'
 import { images } from './010-images'
 
@@ -22,5 +23,6 @@ export const MIGRATIONS: Migration[] = [
   tasks,
   sprints,
   images,
-  plot
+  plot,
+  ideaBoard
 ]

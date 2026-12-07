@@ -58,6 +58,10 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'manuscript:groupScenes': ['p1', ['i1'], 'Act'],
   'manuscript:ungroup': ['i1'],
   'manuscript:search': ['p1', 'harbour'],
+  'board:get': ['p1'],
+  'board:place': ['d1', { x: 1 }],
+  'board:link': ['d1', 'd2', true],
+  'board:turn': ['d1', 'scene', null],
   'plot:get': ['p1'],
   'plot:add': ['p1', 'beat', ['Setup']],
   'plot:update': ['m1', { title: 'Turn' }],
@@ -166,6 +170,12 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       current: method('sprints:current'),
       finish: method('sprints:finish'),
       list: method('sprints:list')
+    },
+    board: {
+      get: method('board:get'),
+      place: method('board:place'),
+      link: method('board:link'),
+      turn: method('board:turn')
     },
     plot: {
       get: method('plot:get'),

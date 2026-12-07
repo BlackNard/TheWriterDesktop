@@ -18,6 +18,7 @@ import { ManuscriptService } from './services/manuscriptService'
 import { ProjectService } from './services/projectService'
 import { SnapshotService } from './services/snapshotService'
 import { SprintService } from './services/sprintService'
+import { IdeaBoardService } from './services/ideaBoardService'
 import { PlotService } from './services/plotService'
 import { TaskService } from './services/taskService'
 import { WorkspaceService } from './services/workspaceService'
@@ -39,6 +40,7 @@ export interface AppServices {
   snapshots: SnapshotService
   tasks: TaskService
   plot: PlotService
+  board: IdeaBoardService
   sprints: SprintService
   connections: ConnectionsService
   bible: BibleService
@@ -199,6 +201,8 @@ function buildServices(
   { locale = '', prepareImage, prepareGalleryImage, report }: BootstrapOptions
 ): AppServices {
   const settings = new SettingsRepo(db, { ...DEFAULT_SETTINGS, language: detectLanguage(locale) })
+  const bible = new BibleService(db)
+  const notes = new NotesService(db)
   const manuscript = new ManuscriptService(db, {
     onSprintFailure: (error) => report?.('could not count words for the sprint', error)
   })
@@ -214,9 +218,10 @@ function buildServices(
     plot: new PlotService(db),
     sprints: new SprintService(db),
     connections: new ConnectionsService(db),
-    bible: new BibleService(db),
+    bible,
     images: new ProfileImageService(db, { prepareImage: prepareGalleryImage }),
-    notes: new NotesService(db)
+    notes,
+    board: new IdeaBoardService(db, { manuscript, bible, notes })
   }
 }
 

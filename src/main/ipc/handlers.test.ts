@@ -1,3 +1,4 @@
+import { IdeaBoardService } from '../services/ideaBoardService'
 import { PlotService } from '../services/plotService'
 import { CHANNELS, INTERNAL_ERROR_MESSAGE, type Channel, type IpcResult } from '@shared/ipc'
 import type { BackupInfo, BackupResult, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
@@ -36,6 +37,7 @@ let manuscript: ManuscriptService
 let snapshots: SnapshotService
 let tasks: TaskService
 let plot: PlotService
+let board: IdeaBoardService
 let sprints: SprintService
 let connections: ConnectionsService
 let bible: BibleService
@@ -61,6 +63,11 @@ beforeEach(async () => {
   snapshots = new SnapshotService(database.db, manuscript)
   tasks = new TaskService(database.db)
   plot = new PlotService(database.db)
+  board = new IdeaBoardService(database.db, {
+    manuscript: new ManuscriptService(database.db),
+    bible: new BibleService(database.db),
+    notes: new NotesService(database.db)
+  })
   sprints = new SprintService(database.db)
   connections = new ConnectionsService(database.db)
   bible = new BibleService(database.db)
@@ -84,6 +91,7 @@ beforeEach(async () => {
     snapshots,
     tasks,
     plot,
+    board,
     sprints,
     connections,
     bible,
@@ -283,6 +291,7 @@ describe('buildHandlers', () => {
       snapshots,
       tasks,
       plot,
+      board,
       sprints,
       connections,
       bible,

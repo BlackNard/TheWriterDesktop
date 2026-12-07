@@ -1,3 +1,4 @@
+import type { CardPatch, IdeaBoard, TurnKind } from './ideaBoard'
 import type { MarkKind, MarkPatch, PlotBoard } from './plot'
 import type {
   Appearance,
@@ -106,6 +107,10 @@ export const CHANNELS = {
   manuscriptGroupScenes: 'manuscript:groupScenes',
   manuscriptUngroup: 'manuscript:ungroup',
   manuscriptSearch: 'manuscript:search',
+  boardGet: 'board:get',
+  boardPlace: 'board:place',
+  boardLink: 'board:link',
+  boardTurn: 'board:turn',
   plotGet: 'plot:get',
   plotAdd: 'plot:add',
   plotUpdate: 'plot:update',
@@ -231,6 +236,12 @@ export interface WriterApi {
     ungroup(id: string): Promise<ManuscriptItem[]>
     search(projectId: string, query: string): Promise<ChapterMatches[]>
   }
+  board: {
+    get(projectId: string): Promise<IdeaBoard>
+    place(ideaId: string, patch: CardPatch): Promise<IdeaBoard>
+    link(firstId: string, secondId: string, on: boolean): Promise<IdeaBoard>
+    turn(ideaId: string, kind: TurnKind, ownerId: string | null): Promise<IdeaBoard>
+  }
   plot: {
     get(projectId: string): Promise<PlotBoard>
     add(projectId: string, kind: MarkKind, titles: string[]): Promise<PlotBoard>
@@ -322,7 +333,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board } = bridge
   const { bible, images, notes } = bridge
   return {
     projects: {
@@ -380,6 +391,12 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       groupScenes: unwrapping(manuscript.groupScenes),
       ungroup: unwrapping(manuscript.ungroup),
       search: unwrapping(manuscript.search)
+    },
+    board: {
+      get: unwrapping(board.get),
+      place: unwrapping(board.place),
+      link: unwrapping(board.link),
+      turn: unwrapping(board.turn)
     },
     plot: {
       get: unwrapping(plot.get),

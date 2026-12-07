@@ -10,6 +10,7 @@ import type { IdeasService } from '../services/ideasService'
 import type { LibraryService } from '../services/libraryService'
 import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
+import type { IdeaBoardService } from '../services/ideaBoardService'
 import type { PlotService } from '../services/plotService'
 import type { ProjectService } from '../services/projectService'
 import type { SnapshotService } from '../services/snapshotService'
@@ -29,6 +30,7 @@ export interface HandlerDeps {
   snapshots: SnapshotService
   tasks: TaskService
   plot: PlotService
+  board: IdeaBoardService
   sprints: SprintService
   connections: ConnectionsService
   bible: BibleService
@@ -87,7 +89,7 @@ function handling(report: Report) {
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
     deps
-  const { ideas, snapshots, tasks, sprints, bible, images, notes, plot } = deps
+  const { ideas, snapshots, tasks, sprints, bible, images, notes, plot, board } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -161,6 +163,10 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.manuscriptSearch]: handler((id, query) =>
       manuscript.search(projectId(id), requireText(query, 'A search'))
     ),
+    [CHANNELS.boardGet]: handler((id) => board.get(projectId(id))),
+    [CHANNELS.boardPlace]: handler((id, patch) => board.place(itemId(id), patch)),
+    [CHANNELS.boardLink]: handler((first, second, on) => board.link(itemId(first), second, on)),
+    [CHANNELS.boardTurn]: handler((id, kind, owner) => board.turn(itemId(id), kind, owner)),
     [CHANNELS.plotGet]: handler((id) => plot.get(projectId(id))),
     [CHANNELS.plotAdd]: handler((id, kind, titles) => plot.add(projectId(id), kind, titles)),
     [CHANNELS.plotUpdate]: handler((id, patch) => plot.update(markId(id), patch)),
