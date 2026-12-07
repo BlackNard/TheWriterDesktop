@@ -1,4 +1,5 @@
 import { IDEA_LIMIT } from '@shared/ideas'
+import { NOTE_LIMITS } from '@shared/notes'
 import type { BibleEntry } from '@shared/types'
 import {
   VAULT_KINDS,
@@ -92,6 +93,13 @@ export function VaultImport({
     (note) => rows[note.key]?.kind === 'note' && !ownerExists(rows[note.key].owner)
   )
   const chosen = notes.filter((note) => rows[note.key]?.kind !== 'skip')
+  const perProfile = new Map<string, number>()
+  for (const note of chosen) {
+    const { kind, owner } = rows[note.key]
+    if (kind !== 'note' || !owner) continue
+    perProfile.set(owner, (perProfile.get(owner) ?? 0) + 1)
+  }
+  const crowded = [...perProfile.values()].some((count) => count > NOTE_LIMITS.notes)
 
   function set(keys: string[], change: Partial<Row>) {
     setRows((now) => {
@@ -245,6 +253,7 @@ export function VaultImport({
                     </button>
                   </div>
                 )}
+                {crowded && <p>{t('vault.crowded', { number: NOTE_LIMITS.notes })}</p>}
                 {homeless.length > 0 && <p>{t('vault.homeless', { number: homeless.length })}</p>}
               </>
             )}
@@ -261,7 +270,7 @@ export function VaultImport({
                 <button
                   type="button"
                   className="primary"
-                  disabled={busy || chosen.length === 0 || homeless.length > 0}
+                  disabled={busy || crowded || chosen.length === 0 || homeless.length > 0}
                   onClick={() => void apply()}
                 >
                   {t('vault.run', { number: chosen.length })}

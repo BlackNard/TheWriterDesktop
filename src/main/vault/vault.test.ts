@@ -12,7 +12,7 @@ import { IdeasService } from '../services/ideasService'
 import { ManuscriptService } from '../services/manuscriptService'
 import { NotesService } from '../services/notesService'
 import { ProjectService } from '../services/projectService'
-import { parseNote } from './markdown'
+import { parseNote, resolveLinks } from './markdown'
 import { VaultService } from './vaultService'
 
 let folder: string
@@ -75,6 +75,22 @@ describe('parseNote', () => {
     expect(JSON.stringify(body)).toContain('two ')
     expect(JSON.stringify(body)).toContain('site (https://a.test)')
     expect(JSON.stringify(body)).toContain('#sea-salt')
+  })
+})
+
+describe('parseNote safety', () => {
+  it('keeps text between scene breaks and never makes empty text', () => {
+    const scene = parseNote('---\nShe ran.\n---\nLater.')
+    expect(JSON.stringify(scene.body)).toContain('She ran.')
+    const alias = resolveLinks(parseNote('[[Bob|]] and [[Ann| ]]').body, () => null)
+    expect(JSON.stringify(alias)).toContain('Bob')
+    expect(JSON.stringify(alias)).not.toContain('"text":""')
+  })
+
+  it('reads a huge line of unclosed marks quickly', () => {
+    const started = Date.now()
+    parseNote('**a '.repeat(100_000))
+    expect(Date.now() - started).toBeLessThan(5000)
   })
 })
 

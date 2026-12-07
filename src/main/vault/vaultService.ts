@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
+import { serializeDoc } from '@shared/doc'
 import { IDEA_LIMIT } from '@shared/ideas'
 import { plainText } from '@shared/text'
 import {
@@ -101,7 +102,14 @@ export class VaultService {
         skipped += 1
         continue
       }
-      const parsed = parseNote(await readFile(path, 'utf8'))
+      let parsed: ParsedNote
+      try {
+        parsed = parseNote(await readFile(path, 'utf8'))
+        serializeDoc(parsed.body)
+      } catch {
+        skipped += 1
+        continue
+      }
       const name = basename(key, extname(key))
       const title = [...name].slice(0, 200).join('').trim() || 'Note'
       const folder = key.includes('/') ? key.slice(0, key.lastIndexOf('/')) : ''
@@ -159,23 +167,26 @@ export class VaultService {
     const ids = new Set(existing.map((entry) => entry.id))
     const links = new Map(existing.map((entry) => [fold(entry.title), entry.id]))
     const profiles = new Map<string, string>()
+    const writer = notes.bulk(projectId)
+    const byName = new Map(
+      existing.map((entry) => [`${entry.typeKey}:${fold(entry.title)}`, entry.id])
+    )
     const bodies: { note: Held; save(doc: Held['body']): void; linked: boolean }[] = []
 
     const addNote = (ownerId: string, note: Held) => {
-      const { id } = notes.create(ownerId, { typeKey: 'note', folderId: null, title: note.title })
+      const id = writer.add(ownerId, note.title)
       result.notes += 1
       if (!links.has(fold(note.title))) links.set(fold(note.title), id)
-      bodies.push({ note, linked: true, save: (doc) => notes.saveBody(id, doc) })
+      bodies.push({ note, linked: true, save: (doc) => writer.fill(id, doc) })
     }
 
     for (const { note, kind } of choices) {
       if (!PROFILE_KINDS.includes(kind as ProfileKind)) continue
-      const same = bible
-        .list(projectId)
-        .find((entry) => entry.typeKey === kind && fold(entry.title) === fold(note.title))
-      let id = same?.id
+      const name = `${kind}:${fold(note.title)}`
+      let id = byName.get(name)
       if (!id) {
         id = bible.create(projectId, { typeKey: kind, title: note.title, parentId: null }).id
+        byName.set(name, id)
         result.profiles += 1
       }
       profiles.set(note.key, id)
@@ -183,10 +194,11 @@ export class VaultService {
       if (plainText(note.body)) addNote(id, note)
     }
 
+    const created = new Set(profiles.values())
     for (const { note, kind, owner } of choices) {
       if (kind === 'note') {
         const id = 'entryId' in owner! ? owner.entryId : profiles.get(owner!.key)
-        if (!id || !(ids.has(id) || [...profiles.values()].includes(id))) {
+        if (!id || !(ids.has(id) || created.has(id))) {
           throw new ValidationError('A note needs a profile of this novel')
         }
         addNote(id, note)

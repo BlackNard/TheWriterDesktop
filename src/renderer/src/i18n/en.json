@@ -1147,6 +1147,7 @@
       "idea": "Idea",
       "chapter": "Chapter",
       "skip": "Do not import"
-    }
+    },
+    "crowded": "A profile can hold at most {{number}} notes."
   }
 }

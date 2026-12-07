@@ -6,9 +6,10 @@ export interface ParsedNote {
   body: DocNode
 }
 
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/
+const FRONTMATTER = /^---\r?\n((?:(?!---).*\r?\n)*)---[ \t]*(?:\r?\n|$)/
+const PROPERTY_LINE = /^(?:$|\s|#|- |[^\s:][^:]{0,100}:)/
 const INLINE =
-  /(!?)\[\[([^[\]\n]+)\]\]|\[([^[\]\n]*)\]\(([^()\s]+)\)|`([^`\n]+)`|\*\*(?=\S)([^\n]*?\S)\*\*|__(?=\S)([^\n]*?\S)__|~~(?=\S)([^\n]*?\S)~~|\*(?=\S)([^*\n]*?\S)\*|(?<![\p{L}\p{N}])_(?=\S)([^_\n]*?\S)_(?![\p{L}\p{N}])/gu
+  /(!?)\[\[([^[\]\n]+)\]\]|\[([^[\]\n]*)\]\(([^()\s]+)\)|`([^`\n]+)`|\*\*(?=\S)([^\n]{0,500}?\S)\*\*|__(?=\S)([^\n]{0,500}?\S)__|~~(?=\S)([^\n]{0,500}?\S)~~|\*(?=\S)([^*\n]{0,500}?\S)\*|(?<![\p{L}\p{N}])_(?=\S)([^_\n]{0,500}?\S)_(?![\p{L}\p{N}])/gu
 const BULLET = /^\s*[-*+]\s+(.*)$/
 const ORDERED = /^\s*\d{1,9}[.)]\s+(.*)$/
 const HEADING = /^(#{1,6})\s+(.*)$/
@@ -36,7 +37,7 @@ function inline(source: string, marks: string[] = []): DocNode[] {
     if (wiki !== undefined) {
       const [target, alias] = wiki.split('|')
       const name = target.split('#')[0].trim()
-      const shown = (alias ?? target).trim()
+      const shown = alias?.trim() || target.trim()
       if (bang || !name) nodes.push(...text(shown, marks))
       else nodes.push({ type: 'wikiLink', attrs: { target: name, label: shown } })
     } else if (url !== undefined) {
@@ -124,7 +125,7 @@ function blocks(lines: string[], depth: number): DocNode[] {
 }
 
 function unquoted(value: string): string {
-  return value.trim().replace(/^["'#]+|["']+$/g, '')
+  return value.trim().replace(/^["'#]+|(?<!["'])["']+$/g, '')
 }
 
 function properties(source: string): { type: string; tags: string[] } {
@@ -152,7 +153,8 @@ function properties(source: string): { type: string; tags: string[] } {
 
 export function parseNote(source: string): ParsedNote {
   const clean = source.replace(/^﻿/, '').replace(/\0/g, '')
-  const front = FRONTMATTER.exec(clean)
+  const found = FRONTMATTER.exec(clean)
+  const front = found?.[1].split(/\r?\n/).every((line) => PROPERTY_LINE.test(line)) ? found : null
   const { type, tags } = properties(front?.[1] ?? '')
   const content = blocks((front ? clean.slice(front[0].length) : clean).split(/\r?\n/), 0)
   if (tags.length) {
@@ -172,5 +174,8 @@ export function resolveLinks(node: DocNode, idOf: (target: string) => string | n
     return id ? { type: 'wikiLink', attrs: { id, label } } : { type: 'text', text: label }
   }
   if (!node.content) return node
-  return { ...node, content: node.content.map((child) => resolveLinks(child, idOf)) }
+  const content = node.content
+    .map((child) => resolveLinks(child, idOf))
+    .filter((child) => child.type !== 'text' || child.text)
+  return { ...node, content }
 }

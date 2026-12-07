@@ -16,6 +16,7 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
   const { t } = useTranslation()
   const { entries, loadFailure, reload } = useBible(projectId)
   const [chosen, setChosen] = useState<BibleType>('character')
+  const [imports, setImports] = useState(0)
   const selectedType = entries?.find((candidate) => candidate.id === itemId)?.typeKey
   useEffect(() => {
     if (selectedType) setChosen(selectedType)
@@ -43,7 +44,10 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
         <h1>
           <bdi>{entry ? moduleLabel(entry, t) : t('module.bible.title')}</bdi>
         </h1>
-        <VaultImport projectId={projectId} entries={entries} onDone={() => void reload()} />
+        <VaultImport projectId={projectId} entries={entries} onDone={() => {
+            setImports((count) => count + 1)
+            void reload()
+          }} />
       </header>
       <div className="bible-layout">
         <EntryList
@@ -59,7 +63,7 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
           ) : selected ? (
             <>
               <ProfileHeader key={selected.id} entry={selected} entries={entries} />
-              <ProfileBody key={`body-${selected.id}`} entry={selected} />
+              <ProfileBody key={`body-${selected.id}-${imports}`} entry={selected} />
             </>
           ) : (
             <p className="muted">{t('bible.choose')}</p>
