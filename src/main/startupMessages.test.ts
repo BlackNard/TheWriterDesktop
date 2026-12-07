@@ -22,6 +22,33 @@ const REASONS: Record<StartupFailureReason, [english: string, arabic: string]> =
   'user-data': ['The folder for your library could not be prepared.', 'تعذّر تجهيز مجلد مكتبتك.']
 }
 
+const STEPS: Record<StartupFailureReason, [english: string, arabic: string]> = {
+  'newer-schema': [
+    'Install the newest version of TheWriter over this one. Your library has not been changed.',
+    'ثبّت أحدث إصدار من TheWriter فوق هذا الإصدار. لم تتغير مكتبتك.'
+  ],
+  'corrupt': [
+    'Do not delete anything. Move library.db, library.db-wal and library.db-journal, if present, from the folder above the backups folder to a safe place. Copy the newest file from the backups folder there, rename it to library.db and start TheWriter again.',
+    'لا تحذف شيئًا. انقل الملفات library.db وlibrary.db-wal وlibrary.db-journal، إن وُجدت، من المجلد الذي يحوي مجلد النسخ الاحتياطية إلى مكان آمن. انسخ أحدث ملف من مجلد النسخ الاحتياطية إلى هناك، وغيّر اسمه إلى library.db ثم شغّل TheWriter من جديد.'
+  ],
+  'backup-failed': [
+    'Free some disk space, make sure the backups folder can be written to, then start TheWriter again.',
+    'وفّر مساحة على القرص، وتأكد من إمكانية الكتابة في مجلد النسخ الاحتياطية، ثم شغّل TheWriter من جديد.'
+  ],
+  'migration-failed': [
+    'Your library has not been changed. Start TheWriter again; if this repeats, keep using the previous version and report the details below.',
+    'لم تتغير مكتبتك. شغّل TheWriter من جديد، وإن تكرر الأمر فابقَ على الإصدار السابق وأبلغ بالتفاصيل أدناه.'
+  ],
+  'unexpected': [
+    'Restart your computer and try again. If this repeats, report the details below.',
+    'أعد تشغيل الحاسوب وحاول من جديد. إن تكرر الأمر فأبلغ بالتفاصيل أدناه.'
+  ],
+  'user-data': [
+    'Make sure your disk has free space and that you can write to your user folder, then start TheWriter again.',
+    'تأكد من وجود مساحة على القرص ومن إمكانية الكتابة في مجلد المستخدم، ثم شغّل TheWriter من جديد.'
+  ]
+}
+
 const CASES = Object.entries(REASONS) as [StartupFailureReason, [string, string]][]
 const BACKUPS = 'C:\\Users\\سارة\\AppData\\Roaming\\TheWriter\\backups'
 
@@ -32,14 +59,14 @@ describe('startupMessage', () => {
   it.each(CASES)('explains %s in English', (reason, [english]) => {
     expect(startupMessage('en-US', { reason, detail: 'EPERM: open' })).toEqual({
       title: 'TheWriter could not start',
-      body: `${english}\n\nEPERM: open`
+      body: `${english}\n\n${STEPS[reason][0]}\n\nEPERM: open`
     })
   })
 
   it.each(CASES)('explains %s in Arabic', (reason, [, arabic]) => {
     expect(startupMessage('ar-EG', { reason, detail: 'EPERM: open' })).toEqual({
       title: rightToLeft('تعذّر تشغيل TheWriter'),
-      body: `${rightToLeft(arabic)}\n\n${leftToRight('EPERM: open')}`
+      body: `${rightToLeft(arabic)}\n\n${rightToLeft(STEPS[reason][1])}\n\n${leftToRight('EPERM: open')}`
     })
   })
 
@@ -56,7 +83,7 @@ describe('startupMessage', () => {
       backupsDir: BACKUPS
     })
     expect(body).toBe(
-      `${REASONS.corrupt[0]}\n\nBackups folder:\n${BACKUPS}\n\nEPERM: open`
+      `${REASONS.corrupt[0]}\n\n${STEPS.corrupt[0]}\n\nBackups folder:\n${BACKUPS}\n\nEPERM: open`
     )
   })
 
@@ -68,6 +95,8 @@ describe('startupMessage', () => {
     })
     expect(body.split('\n')).toEqual([
       rightToLeft(REASONS.corrupt[1]),
+      '',
+      rightToLeft(STEPS.corrupt[1]),
       '',
       rightToLeft('مجلد النسخ الاحتياطية:'),
       leftToRight(BACKUPS),
@@ -81,7 +110,7 @@ describe('startupMessage', () => {
       reason: 'unexpected',
       detail: 'Error: boom\n\n    at start'
     })
-    expect(body.split('\n').slice(2)).toEqual([
+    expect(body.split('\n').slice(4)).toEqual([
       leftToRight('Error: boom'),
       '',
       leftToRight('    at start')

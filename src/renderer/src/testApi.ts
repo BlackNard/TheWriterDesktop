@@ -4,9 +4,12 @@ import { BUILT_IN_TEMPLATES } from '@shared/templates'
 import type { AppSettings, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import { addModule } from '@shared/workspace'
 import { vi } from 'vitest'
+import { fakeBoard } from './testBoard'
 import { fakeBible, fakeConnections, fakeImages, fakeNotes } from './testBible'
 import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
+import { fakePlot } from './testPlot'
+import { fakeMusic } from './testMusic'
 import { fakeManuscript } from './testManuscript'
 import { fakeSnapshots } from './testSnapshots'
 import { fakeSprints } from './testSprints'
@@ -67,6 +70,7 @@ function fakeWorkspace(projects: Project[]) {
 }
 
 export function fakeApi(projects: Project[] = []) {
+  const ideas = fakeIdeas()
   let settings: AppSettings = { language: 'en', theme: 'system' }
   const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
   const library = fakeLibrary(projects, () => list())
@@ -79,9 +83,12 @@ export function fakeApi(projects: Project[] = []) {
       today: vi.fn<WriterApi['writing']['today']>(async () => ({
         wordsToday: library.state.wordsToday,
         dailyGoal: (await library.writer()).dailyGoal
-      }))
+      })),
+      history: vi.fn<WriterApi['writing']['history']>(async (year) => ({ year, days: [] })),
+      edited: vi.fn<WriterApi['writing']['edited']>(async () => [])
     },
-    ideas: fakeIdeas(),
+    ideas,
+    board: fakeBoard(() => ideas.list()),
     projects: {
       list,
       get: vi.fn<WriterApi['projects']['get']>(async (id) => {
@@ -114,7 +121,14 @@ export function fakeApi(projects: Project[] = []) {
     startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
     manuscript,
     snapshots: fakeSnapshots(manuscript),
+    exports: {
+      book: vi.fn<WriterApi['exports']['book']>(async () => ({ saved: true })),
+      save: vi.fn<WriterApi['exports']['save']>(async () => ({ saved: true })),
+      load: vi.fn<WriterApi['exports']['load']>(async () => ({ projectId: null }))
+    },
     tasks: fakeTasks(),
+    music: fakeMusic(),
+    plot: fakePlot(),
     sprints,
     bible,
     images: fakeImages(),

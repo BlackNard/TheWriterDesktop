@@ -20,6 +20,8 @@ export function createMainWindow(): BrowserWindow {
     title: 'TheWriter',
     width: 1280,
     height: 800,
+    minWidth: 760,
+    minHeight: 520,
     show: false,
     webPreferences: {
       ...SECURE_WEB_PREFERENCES,
@@ -54,7 +56,9 @@ export function createMainWindow(): BrowserWindow {
       window.show()
     })
   }
-  void window.loadURL(appUrl)
+  window.loadURL(appUrl).catch((error: unknown) => {
+    console.error('The window could not load', error)
+  })
 
   return window
 }

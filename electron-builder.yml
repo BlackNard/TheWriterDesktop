@@ -9,7 +9,13 @@ asar: true
 npmRebuild: false
 publish: null
 forceCodeSigning: false
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
 win:
+  icon: build/icon.ico
   target:
     - target: nsis
       arch:

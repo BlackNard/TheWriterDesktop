@@ -34,7 +34,9 @@ const bridge: Bridge<WriterApi> = {
     writer: invoking(CHANNELS.libraryWriter)
   },
   writing: {
-    today: invoking(CHANNELS.writingToday)
+    today: invoking(CHANNELS.writingToday),
+    history: invoking(CHANNELS.writingHistory),
+    edited: invoking(CHANNELS.writingEdited)
   },
   workspace: {
     get: invoking(CHANNELS.workspaceGet),
@@ -70,6 +72,36 @@ const bridge: Bridge<WriterApi> = {
     groupScenes: invoking(CHANNELS.manuscriptGroupScenes),
     ungroup: invoking(CHANNELS.manuscriptUngroup),
     search: invoking(CHANNELS.manuscriptSearch)
+  },
+  board: {
+    get: invoking(CHANNELS.boardGet),
+    place: invoking(CHANNELS.boardPlace),
+    link: invoking(CHANNELS.boardLink),
+    turn: invoking(CHANNELS.boardTurn)
+  },
+  exports: {
+    book: invoking(CHANNELS.exportsBook),
+    save: invoking(CHANNELS.exportsSave),
+    load: invoking(CHANNELS.exportsLoad)
+  },
+  music: {
+    library: invoking(CHANNELS.musicLibrary),
+    addFiles: invoking(CHANNELS.musicAddFiles),
+    addLink: invoking(CHANNELS.musicAddLink),
+    removeTrack: invoking(CHANNELS.musicRemoveTrack),
+    createPlaylist: invoking(CHANNELS.musicCreatePlaylist),
+    removePlaylist: invoking(CHANNELS.musicRemovePlaylist),
+    setInPlaylist: invoking(CHANNELS.musicSetInPlaylist)
+  },
+  plot: {
+    get: invoking(CHANNELS.plotGet),
+    add: invoking(CHANNELS.plotAdd),
+    update: invoking(CHANNELS.plotUpdate),
+    move: invoking(CHANNELS.plotMove),
+    remove: invoking(CHANNELS.plotRemove),
+    assign: invoking(CHANNELS.plotAssign),
+    arrange: invoking(CHANNELS.plotArrange),
+    moment: invoking(CHANNELS.plotMoment)
   },
   tasks: {
     list: invoking(CHANNELS.tasksList),

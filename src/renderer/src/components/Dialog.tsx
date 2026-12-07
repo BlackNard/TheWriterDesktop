@@ -30,6 +30,7 @@ export function Dialog(props: {
   title: string
   onClose(): void
   variant?: 'drawer' | 'palette'
+  describedBy?: string
   children: ReactNode
 }) {
   const titleId = useId()
@@ -77,6 +78,7 @@ export function Dialog(props: {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={props.describedBy}
         tabIndex={-1}
         ref={dialog}
       >

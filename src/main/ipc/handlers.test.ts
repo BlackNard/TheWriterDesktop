@@ -1,5 +1,13 @@
+import { IdeaBoardService } from '../services/ideaBoardService'
+import { PlotService } from '../services/plotService'
 import { CHANNELS, INTERNAL_ERROR_MESSAGE, type Channel, type IpcResult } from '@shared/ipc'
-import type { BackupInfo, BackupResult, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
+import type {
+  BackupInfo,
+  BackupResult,
+  LayoutTemplate,
+  Project,
+  WorkspaceLayout
+} from '@shared/types'
 import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
@@ -34,6 +42,8 @@ let settings: SettingsRepo
 let manuscript: ManuscriptService
 let snapshots: SnapshotService
 let tasks: TaskService
+let plot: PlotService
+let board: IdeaBoardService
 let sprints: SprintService
 let connections: ConnectionsService
 let bible: BibleService
@@ -58,6 +68,12 @@ beforeEach(async () => {
   manuscript = new ManuscriptService(database.db)
   snapshots = new SnapshotService(database.db, manuscript)
   tasks = new TaskService(database.db)
+  plot = new PlotService(database.db)
+  board = new IdeaBoardService(database.db, {
+    manuscript: new ManuscriptService(database.db),
+    bible: new BibleService(database.db),
+    notes: new NotesService(database.db)
+  })
   sprints = new SprintService(database.db)
   connections = new ConnectionsService(database.db)
   bible = new BibleService(database.db)
@@ -80,6 +96,18 @@ beforeEach(async () => {
     manuscript,
     snapshots,
     tasks,
+    plot,
+    music: {
+      library: vi.fn(),
+      addFiles: vi.fn(),
+      addLink: vi.fn(),
+      removeTrack: vi.fn(),
+      createPlaylist: vi.fn(),
+      removePlaylist: vi.fn(),
+      setInPlaylist: vi.fn()
+    },
+    exports: { book: vi.fn(), save: vi.fn(), load: vi.fn() },
+    board,
     sprints,
     connections,
     bible,
@@ -105,7 +133,10 @@ async function codeOf(channel: Channel, ...args: unknown[]): Promise<string> {
 }
 
 async function newProject(): Promise<Project> {
-  return valueOf<Project>(CHANNELS.projectsCreate, { title: 'Project', blueprintId: 'blank' })
+  return valueOf<Project>(CHANNELS.projectsCreate, {
+    title: 'Project',
+    blueprintId: 'blank'
+  })
 }
 
 const JUNK: [string, unknown][] = [
@@ -136,7 +167,10 @@ describe('buildHandlers', () => {
       handlers[CHANNELS.projectsCreate]({ title: '', blueprintId: 'novel' })
     ).resolves.toEqual({
       ok: false,
-      error: { code: 'validation', message: 'Title must be 1 to 200 characters' }
+      error: {
+        code: 'validation',
+        message: 'Title must be 1 to 200 characters'
+      }
     })
     expect(projects.list()).toEqual([])
   })
@@ -147,7 +181,10 @@ describe('buildHandlers', () => {
       blueprintId: 'novel'
     })
     expect(result).toEqual({ ok: true, value: projects.list()[0] })
-    expect(projects.list()[0]).toMatchObject({ title: 'My novel', blueprintId: 'novel' })
+    expect(projects.list()[0]).toMatchObject({
+      title: 'My novel',
+      blueprintId: 'novel'
+    })
   })
 
   it('reports an unknown project as not found', async () => {
@@ -224,7 +261,9 @@ describe('buildHandlers', () => {
 
   it('reports an unreadable backup folder as an internal error', async () => {
     backups.list.mockImplementationOnce(() => {
-      throw Object.assign(new Error("EACCES: scandir 'C:\\secret'"), { code: 'EACCES' })
+      throw Object.assign(new Error("EACCES: scandir 'C:\\secret'"), {
+        code: 'EACCES'
+      })
     })
     const result = await handlers[CHANNELS.backupsList]()
     expect(result).toMatchObject({ ok: false, error: { code: 'internal' } })
@@ -232,7 +271,10 @@ describe('buildHandlers', () => {
   })
 
   it('hides the details of a backup that resolves as failed', async () => {
-    backups.runNow.mockResolvedValueOnce({ ok: false, error: 'ENOSPC: C:\\secret\\path' })
+    backups.runNow.mockResolvedValueOnce({
+      ok: false,
+      error: 'ENOSPC: C:\\secret\\path'
+    })
     const result = await handlers[CHANNELS.backupsRunNow]()
     expect(result).toEqual({
       ok: true,
@@ -278,6 +320,18 @@ describe('buildHandlers', () => {
       manuscript,
       snapshots,
       tasks,
+      plot,
+      music: {
+        library: vi.fn(),
+        addFiles: vi.fn(),
+        addLink: vi.fn(),
+        removeTrack: vi.fn(),
+        createPlaylist: vi.fn(),
+        removePlaylist: vi.fn(),
+        setInPlaylist: vi.fn()
+      },
+      exports: { book: vi.fn(), save: vi.fn(), load: vi.fn() },
+      board,
       sprints,
       connections,
       bible,
@@ -289,7 +343,9 @@ describe('buildHandlers', () => {
       warnings: () => []
     })
     backups.openFolder.mockRejectedValueOnce(new Error('boom'))
-    await expect(quiet[CHANNELS.backupsOpenFolder]()).resolves.toMatchObject({ ok: false })
+    await expect(quiet[CHANNELS.backupsOpenFolder]()).resolves.toMatchObject({
+      ok: false
+    })
   })
 
   it('passes project calls through to the service', async () => {
@@ -361,15 +417,27 @@ describe('manuscript and connection handlers', () => {
       })
     const first = (await add('First')).id
     const second = (await add('Second')).id
-    const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Two words' }] }] }
+    const body = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Two words' }] }]
+    }
 
-    await expect(valueOf(CHANNELS.manuscriptSaveBody, first, body)).resolves.toMatchObject({ wordCount: 2 })
+    await expect(valueOf(CHANNELS.manuscriptSaveBody, first, body)).resolves.toMatchObject({
+      wordCount: 2
+    })
     await expect(valueOf(CHANNELS.manuscriptGet, first)).resolves.toMatchObject({ body })
-    await expect(valueOf(CHANNELS.manuscriptUpdate, first, { status: 'final' })).resolves.toMatchObject({ status: 'final' })
-    await expect(valueOf(CHANNELS.manuscriptMove, second, null, 0)).resolves.toMatchObject([{ id: second }, { id: first }])
+    await expect(
+      valueOf(CHANNELS.manuscriptUpdate, first, { status: 'final' })
+    ).resolves.toMatchObject({ status: 'final' })
+    await expect(valueOf(CHANNELS.manuscriptMove, second, null, 0)).resolves.toMatchObject([
+      { id: second },
+      { id: first }
+    ])
     await expect(valueOf(CHANNELS.connectionsSetTags, first, ['storm'])).resolves.toEqual(['storm'])
     await expect(valueOf(CHANNELS.connectionsTags, first)).resolves.toEqual(['storm'])
-    await expect(valueOf(CHANNELS.connectionsLink, first, second, 'Mentor')).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.connectionsLink, first, second, 'Mentor')).resolves.toHaveLength(
+      1
+    )
     await expect(valueOf(CHANNELS.connectionsLinks, second)).resolves.toHaveLength(1)
     await expect(valueOf(CHANNELS.connectionsUnlink, first, second, 'Mentor')).resolves.toEqual([])
     await expect(valueOf(CHANNELS.manuscriptDelete, first)).resolves.toMatchObject([{ id: second }])
@@ -384,25 +452,53 @@ describe('manuscript and connection handlers', () => {
       title: 'Mara'
     })
     await expect(valueOf(CHANNELS.bibleList, project)).resolves.toMatchObject([{ id: made.id }])
-    await expect(valueOf(CHANNELS.bibleRename, made.id, 'Marit')).resolves.toMatchObject({ title: 'Marit' })
+    await expect(valueOf(CHANNELS.bibleRename, made.id, 'Marit')).resolves.toMatchObject({
+      title: 'Marit'
+    })
     await expect(valueOf(CHANNELS.bibleSearch, project, 'marit')).resolves.toEqual([made.id])
     await expect(valueOf(CHANNELS.bibleAppearances, made.id)).resolves.toEqual([])
-    await expect(valueOf(CHANNELS.bibleGraph, project)).resolves.toEqual({ relations: [], mentions: [] })
+    await expect(valueOf(CHANNELS.bibleGraph, project)).resolves.toEqual({
+      relations: [],
+      mentions: []
+    })
     await expect(valueOf(CHANNELS.bibleMove, made.id, null)).resolves.toHaveLength(1)
-    await expect(valueOf(CHANNELS.bibleUpdate, made.id, { fields: { role: 'Keeper' } })).resolves.toMatchObject({
+    await expect(
+      valueOf(CHANNELS.bibleUpdate, made.id, { fields: { role: 'Keeper' } })
+    ).resolves.toMatchObject({
       fields: { role: 'Keeper' }
     })
-    await expect(valueOf(CHANNELS.bibleGet, made.id)).resolves.toMatchObject({ fields: { role: 'Keeper' } })
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 4, 0, 0, 0, 4])
+    await expect(valueOf(CHANNELS.bibleGet, made.id)).resolves.toMatchObject({
+      fields: { role: 'Keeper' }
+    })
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0,
+      4, 0, 0, 0, 4
+    ])
     const added = await valueOf<{ id: string }[]>(CHANNELS.imagesAdd, made.id, png, 'Portrait')
     await expect(valueOf(CHANNELS.imagesList, made.id)).resolves.toHaveLength(1)
-    await expect(valueOf(CHANNELS.imagesCaption, added[0].id, 'Later')).resolves.toMatchObject({ caption: 'Later' })
+    await expect(valueOf(CHANNELS.imagesCaption, added[0].id, 'Later')).resolves.toMatchObject({
+      caption: 'Later'
+    })
     await expect(valueOf(CHANNELS.imagesRemove, added[0].id)).resolves.toEqual([])
-    const written = await valueOf<{ id: string }>(CHANNELS.notesCreate, made.id, { typeKey: 'note', folderId: null, title: 'Voice' })
+    const written = await valueOf<{ id: string }>(CHANNELS.notesCreate, made.id, {
+      typeKey: 'note',
+      folderId: null,
+      title: 'Voice'
+    })
     await expect(valueOf(CHANNELS.notesList, made.id)).resolves.toHaveLength(1)
-    await expect(valueOf(CHANNELS.notesRename, written.id, 'Tone')).resolves.toMatchObject({ title: 'Tone' })
+    await expect(valueOf(CHANNELS.notesRename, written.id, 'Tone')).resolves.toMatchObject({
+      title: 'Tone'
+    })
     await expect(
-      valueOf(CHANNELS.notesSaveBody, written.id, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Soft #quiet' }] }] })
+      valueOf(CHANNELS.notesSaveBody, written.id, {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Soft #quiet' }]
+          }
+        ]
+      })
     ).resolves.toMatchObject({ wordCount: 2 })
     await expect(valueOf(CHANNELS.notesGet, written.id)).resolves.toMatchObject({ tags: ['quiet'] })
     await expect(valueOf(CHANNELS.notesMove, written.id, null)).resolves.toHaveLength(1)
@@ -486,7 +582,10 @@ describe('registerIpc', () => {
       { senderFrame: { url: `${appUrl}#/projects` } },
       input
     )
-    expect(result).toMatchObject({ ok: true, value: { title: 'From the app' } })
+    expect(result).toMatchObject({
+      ok: true,
+      value: { title: 'From the app' }
+    })
     expect(create).toHaveBeenCalledWith(input)
   })
 
@@ -512,8 +611,14 @@ describe('registerIpc', () => {
     const create = vi.spyOn(projects, 'create')
     for (const channel of Object.values(CHANNELS)) {
       await expect(
-        listeners.get(channel)!(event, { title: 'Intruder', blueprintId: 'blank' })
-      ).resolves.toEqual({ ok: false, error: { code: 'internal', message: expect.any(String) } })
+        listeners.get(channel)!(event, {
+          title: 'Intruder',
+          blueprintId: 'blank'
+        })
+      ).resolves.toEqual({
+        ok: false,
+        error: { code: 'internal', message: expect.any(String) }
+      })
     }
     expect(create).not.toHaveBeenCalled()
     expect(backups.runNow).not.toHaveBeenCalled()
@@ -523,7 +628,10 @@ describe('registerIpc', () => {
 })
 
 describe('snapshot handlers', () => {
-  const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Old' }] }] }
+  const body = {
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Old' }] }]
+  }
 
   it('takes, reads, restores and removes a snapshot', async () => {
     const project = (await newProject()).id
@@ -541,7 +649,9 @@ describe('snapshot handlers', () => {
       backup: { kind: 'restore' }
     })
     await expect(valueOf(CHANNELS.snapshotsRemove, taken.id)).resolves.toBeUndefined()
-    await expect(valueOf(CHANNELS.snapshotsList, made.id)).resolves.toMatchObject([{ kind: 'restore' }])
+    await expect(valueOf(CHANNELS.snapshotsList, made.id)).resolves.toMatchObject([
+      { kind: 'restore' }
+    ])
   })
 
   it.each<[Channel, unknown[]]>([
@@ -607,7 +717,9 @@ describe('writing sprint handlers', () => {
       id: started.id,
       endedAt: expect.any(String)
     })
-    await expect(valueOf(CHANNELS.sprintsList, project)).resolves.toMatchObject([{ id: started.id }])
+    await expect(valueOf(CHANNELS.sprintsList, project)).resolves.toMatchObject([
+      { id: started.id }
+    ])
   })
 
   it.each<[Channel, unknown[]]>([

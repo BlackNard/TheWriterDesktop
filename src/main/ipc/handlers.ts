@@ -10,6 +10,10 @@ import type { IdeasService } from '../services/ideasService'
 import type { LibraryService } from '../services/libraryService'
 import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
+import type { IdeaBoardService } from '../services/ideaBoardService'
+import type { ExportService } from '../export/exportService'
+import type { MusicService } from '../music/musicService'
+import type { PlotService } from '../services/plotService'
 import type { ProjectService } from '../services/projectService'
 import type { SnapshotService } from '../services/snapshotService'
 import type { SprintService } from '../services/sprintService'
@@ -27,6 +31,8 @@ export interface HandlerDeps {
   manuscript: ManuscriptService
   snapshots: SnapshotService
   tasks: TaskService
+  plot: PlotService
+  board: IdeaBoardService
   sprints: SprintService
   connections: ConnectionsService
   bible: BibleService
@@ -38,6 +44,17 @@ export interface HandlerDeps {
     openFolder(): Promise<void>
   }
   warnings: () => string[]
+  music: Pick<
+    MusicService,
+    | 'library'
+    | 'addFiles'
+    | 'addLink'
+    | 'removeTrack'
+    | 'createPlaylist'
+    | 'removePlaylist'
+    | 'setInPlaylist'
+  >
+  exports: Pick<ExportService, 'book' | 'save' | 'load'>
   onInternalError?: (error: unknown) => void
 }
 
@@ -58,7 +75,10 @@ function toFailure(error: unknown, report: Report): IpcResult<never> {
     return { ok: false, error: { code: error.code, message: error.message } }
   }
   report(error)
-  return { ok: false, error: { code: 'internal', message: INTERNAL_ERROR_MESSAGE } }
+  return {
+    ok: false,
+    error: { code: 'internal', message: INTERNAL_ERROR_MESSAGE }
+  }
 }
 
 function reporting(log: Report | undefined): Report {
@@ -85,7 +105,7 @@ function handling(report: Report) {
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
     deps
-  const { ideas, snapshots, tasks, sprints, bible, images, notes } = deps
+  const { ideas, snapshots, tasks, sprints, bible, images, notes, plot, board } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -98,6 +118,7 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const templateId = (value: unknown) => requireText(value, 'Template id')
   const itemId = (value: unknown) => requireText(value, 'Item id')
   const snapshotId = (value: unknown) => requireText(value, 'Snapshot id')
+  const markId = (value: unknown) => requireText(value, 'Beat or thread id')
   const taskId = (value: unknown) => requireText(value, 'To-do id')
   const sprintId = (value: unknown) => requireText(value, 'Sprint id')
   return {
@@ -117,6 +138,8 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.librarySetWriter]: handler((patch) => library.setWriter(patch)),
     [CHANNELS.libraryWriter]: handler(() => library.writer()),
     [CHANNELS.writingToday]: handler(() => library.today()),
+    [CHANNELS.writingHistory]: handler((year) => library.history(year)),
+    [CHANNELS.writingEdited]: handler((day) => library.edited(day)),
     [CHANNELS.workspaceGet]: handler((id) => workspace.get(projectId(id))),
     [CHANNELS.workspaceSave]: handler((id, layout) => workspace.save(projectId(id), layout)),
     [CHANNELS.workspaceEnableModule]: handler((id, moduleId) =>
@@ -158,6 +181,30 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.manuscriptSearch]: handler((id, query) =>
       manuscript.search(projectId(id), requireText(query, 'A search'))
     ),
+    [CHANNELS.boardGet]: handler((id) => board.get(projectId(id))),
+    [CHANNELS.boardPlace]: handler((id, patch) => board.place(itemId(id), patch)),
+    [CHANNELS.boardLink]: handler((first, second, on) => board.link(itemId(first), second, on)),
+    [CHANNELS.boardTurn]: handler((id, kind, owner) => board.turn(itemId(id), kind, owner)),
+    [CHANNELS.exportsBook]: handler((id, request) => deps.exports.book(projectId(id), request)),
+    [CHANNELS.exportsSave]: handler((id) => deps.exports.save(projectId(id))),
+    [CHANNELS.exportsLoad]: handler(() => deps.exports.load()),
+    [CHANNELS.musicLibrary]: handler(() => deps.music.library()),
+    [CHANNELS.musicAddFiles]: handler(() => deps.music.addFiles()),
+    [CHANNELS.musicAddLink]: handler((url) => deps.music.addLink(url)),
+    [CHANNELS.musicRemoveTrack]: handler((id) => deps.music.removeTrack(itemId(id))),
+    [CHANNELS.musicCreatePlaylist]: handler((name) => deps.music.createPlaylist(name)),
+    [CHANNELS.musicRemovePlaylist]: handler((id) => deps.music.removePlaylist(itemId(id))),
+    [CHANNELS.musicSetInPlaylist]: handler((id, track, on) =>
+      deps.music.setInPlaylist(itemId(id), track, on)
+    ),
+    [CHANNELS.plotGet]: handler((id) => plot.get(projectId(id))),
+    [CHANNELS.plotAdd]: handler((id, kind, titles) => plot.add(projectId(id), kind, titles)),
+    [CHANNELS.plotUpdate]: handler((id, patch) => plot.update(markId(id), patch)),
+    [CHANNELS.plotMove]: handler((id, step) => plot.move(markId(id), step)),
+    [CHANNELS.plotRemove]: handler((id) => plot.remove(markId(id))),
+    [CHANNELS.plotAssign]: handler((id, item, on) => plot.assign(markId(id), item, on)),
+    [CHANNELS.plotArrange]: handler((id, ids) => plot.arrange(projectId(id), ids)),
+    [CHANNELS.plotMoment]: handler((id, text) => plot.moment(itemId(id), text)),
     [CHANNELS.tasksList]: handler((id) => tasks.list(projectId(id))),
     [CHANNELS.tasksAdd]: handler((id, text) => tasks.add(projectId(id), text)),
     [CHANNELS.tasksUpdate]: handler((id, patch) => tasks.update(taskId(id), patch)),
@@ -188,7 +235,9 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.notesBacklinks]: handler((id) => notes.backlinks(itemId(id))),
     [CHANNELS.imagesList]: handler((id) => images.list(itemId(id))),
     [CHANNELS.imagesAdd]: handler((id, bytes, caption) => images.add(itemId(id), bytes, caption)),
-    [CHANNELS.imagesCaption]: handler((id, caption) => images.setCaption(requireText(id, 'Picture id'), caption)),
+    [CHANNELS.imagesCaption]: handler((id, caption) =>
+      images.setCaption(requireText(id, 'Picture id'), caption)
+    ),
     [CHANNELS.imagesRemove]: handler((id) => images.remove(requireText(id, 'Picture id'))),
     [CHANNELS.bibleRename]: handler((id, title) => bible.rename(itemId(id), title)),
     [CHANNELS.bibleMove]: handler((id, parentId) => bible.move(itemId(id), parentId)),

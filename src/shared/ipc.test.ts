@@ -58,6 +58,30 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'manuscript:groupScenes': ['p1', ['i1'], 'Act'],
   'manuscript:ungroup': ['i1'],
   'manuscript:search': ['p1', 'harbour'],
+  'board:get': ['p1'],
+  'board:place': ['d1', { x: 1 }],
+  'board:link': ['d1', 'd2', true],
+  'board:turn': ['d1', 'scene', null],
+  'exports:book': ['p1', { format: 'pdf', chapterId: null }],
+  'exports:save': ['p1'],
+  'exports:load': [],
+  'music:library': [],
+  'music:addFiles': [],
+  'music:addLink': ['https://youtu.be/x'],
+  'music:removeTrack': ['t1'],
+  'music:createPlaylist': ['Calm'],
+  'music:removePlaylist': ['l1'],
+  'music:setInPlaylist': ['l1', 't1', true],
+  'plot:get': ['p1'],
+  'plot:add': ['p1', 'beat', ['Setup']],
+  'plot:update': ['m1', { title: 'Turn' }],
+  'plot:move': ['m1', 1],
+  'plot:remove': ['m1'],
+  'plot:assign': ['m1', 'i1', true],
+  'plot:arrange': ['p1', ['i1']],
+  'plot:moment': ['i1', 'Spring'],
+  'writing:history': [2026],
+  'writing:edited': ['2026-03-05'],
   'tasks:list': ['p1'],
   'tasks:add': ['p1', 'Check the tides'],
   'tasks:update': ['t1', { done: true }],
@@ -122,7 +146,7 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       setWriter: method('library:setWriter'),
       writer: method('library:writer')
     },
-    writing: { today: method('writing:today') },
+    writing: { today: method('writing:today'), history: method('writing:history'), edited: method('writing:edited') },
     workspace: {
       get: method('workspace:get'),
       save: method('workspace:save'),
@@ -158,6 +182,36 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       current: method('sprints:current'),
       finish: method('sprints:finish'),
       list: method('sprints:list')
+    },
+    board: {
+      get: method('board:get'),
+      place: method('board:place'),
+      link: method('board:link'),
+      turn: method('board:turn')
+    },
+    exports: {
+      book: method('exports:book'),
+      save: method('exports:save'),
+      load: method('exports:load')
+    },
+    music: {
+      library: method('music:library'),
+      addFiles: method('music:addFiles'),
+      addLink: method('music:addLink'),
+      removeTrack: method('music:removeTrack'),
+      createPlaylist: method('music:createPlaylist'),
+      removePlaylist: method('music:removePlaylist'),
+      setInPlaylist: method('music:setInPlaylist')
+    },
+    plot: {
+      get: method('plot:get'),
+      add: method('plot:add'),
+      update: method('plot:update'),
+      move: method('plot:move'),
+      remove: method('plot:remove'),
+      assign: method('plot:assign'),
+      arrange: method('plot:arrange'),
+      moment: method('plot:moment')
     },
     tasks: {
       list: method('tasks:list'),

@@ -1,6 +1,6 @@
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, copyFileSync, writeFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -1545,6 +1545,296 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
   })
 
   await verifyAndClose(second)
+})
+
+test('plans structure, plot threads and a story timeline and keeps them', async () => {
+  const first = await launch()
+  const { page } = first
+  const tab = (target: Page, name: string) => target.getByRole('link', { name, exact: true })
+
+  await test.step('two scene cards to plan with', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openScenario(page)
+    await tab(page, 'Scenes').click()
+    for (const [index, title] of ['Landing', 'Storm'].entries()) {
+      await page.getByRole('button', { name: 'Add scene' }).click()
+      await page.getByRole('textbox', { name: `Title of scene ${index + 1}` }).fill(title)
+    }
+  })
+
+  await test.step('a template adds beats and a scene is linked to one', async () => {
+    await tab(page, 'Structure').click()
+    await page.getByRole('button', { name: 'Add beats' }).click()
+    await page
+      .getByRole('combobox', { name: 'Link a chapter or scene to Climax' })
+      .selectOption({ label: 'Scene 2: Storm' })
+    await expect(
+      page.getByRole('button', { name: 'Unlink Scene 2: Storm from Climax' })
+    ).toBeVisible()
+    await shot(page, 'structure')
+  })
+
+  await test.step('a thread is ticked across the scenes', async () => {
+    await tab(page, 'Threads').click()
+    await page.getByRole('textbox', { name: 'New thread name' }).fill('Love')
+    await page.keyboard.press('Enter')
+    const love = page.getByRole('checkbox', { name: 'Scene 2: Storm is in Love' })
+    await love.click()
+    await expect(love).toBeChecked()
+    await shot(page, 'threads')
+  })
+
+  await test.step('story order differs from reading order', async () => {
+    await tab(page, 'Story timeline').click()
+    await page.getByRole('button', { name: 'Place all in reading order' }).click()
+    await page.getByRole('button', { name: 'Move Scene 2: Storm earlier' }).click()
+    await page.getByRole('textbox', { name: 'Story time of Scene 2: Storm' }).fill('Day one')
+    await shot(page, 'story-timeline')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('the plan survives a restart, also in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await openScenario(again)
+    await tab(again, 'Story timeline').click()
+    const placed = again.getByRole('list', { name: 'In story order' }).getByRole('textbox')
+    await expect(placed.first()).toHaveAccessibleName('Story time of Scene 2: Storm')
+    await expect(placed.first()).toHaveValue('Day one')
+    await tab(again, 'Threads').click()
+    await expect(again.getByRole('checkbox', { name: 'Scene 2: Storm is in Love' })).toBeChecked()
+    await again.getByRole('button', { name: 'العربية' }).click()
+    await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
+    await tab(again, 'البنية').click()
+    await expect(again.getByRole('textbox', { name: 'اسم المحطة Climax' })).toBeVisible()
+    await shot(again, 'structure-arabic')
+  })
+
+  await verifyAndClose(second)
+})
+
+test('arranges ideas on a board, turns one into a chapter and draws prompts', async () => {
+  const first = await launch()
+  const { page } = first
+  const handle = (target: Page) =>
+    target.getByRole('button', { name: 'Move idea: A lighthouse that counts ships' })
+
+  await test.step('a drawn prompt and an idea reach the board', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Ideas', exact: true }).click()
+    await page.getByRole('button', { name: 'New idea' }).click()
+    await page.keyboard.type('A lighthouse that counts ships')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Prompts', exact: true }).click()
+    await page.getByRole('button', { name: 'Keep as an idea' }).first().click()
+    await page.getByRole('button', { name: 'Board', exact: true }).click()
+    await expect(page.getByRole('article')).toHaveCount(2)
+  })
+
+  await test.step('a card moves, takes a colour and a group, and becomes a chapter', async () => {
+    await handle(page).focus()
+    await page.keyboard.press('ArrowDown')
+    await page
+      .getByRole('combobox', { name: 'Colour of idea: A lighthouse that counts ships' })
+      .selectOption('blue')
+    await page
+      .getByRole('textbox', { name: 'Group of idea: A lighthouse that counts ships' })
+      .fill('Sea')
+    await page.keyboard.press('Enter')
+    await page
+      .getByRole('combobox', { name: 'Turn idea into: A lighthouse that counts ships' })
+      .selectOption('chapter')
+    await expect(page.getByRole('link', { name: 'Open the chapter' })).toBeVisible()
+    await shot(page, 'idea-board')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('the board survives a restart, also in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await openMenu(again)
+    await again.getByRole('link', { name: 'Ideas', exact: true }).click()
+    await again.getByRole('button', { name: 'Board', exact: true }).click()
+    await expect(
+      again.getByRole('textbox', { name: 'Group of idea: A lighthouse that counts ships' })
+    ).toHaveValue('Sea')
+    await again.getByRole('link', { name: 'Open the chapter' }).click()
+    await expect(textBox(again, 'A lighthouse that counts ships')).toContainText(
+      'A lighthouse that counts ships'
+    )
+    await openMenu(again)
+    await again.getByRole('link', { name: 'Ideas', exact: true }).click()
+    await again.getByRole('button', { name: 'Board', exact: true }).click()
+    await again.getByRole('button', { name: 'العربية' }).click()
+    await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(again.getByRole('article')).toHaveCount(2)
+    await shot(again, 'idea-board-arabic')
+  })
+
+  await verifyAndClose(second)
+})
+
+test('shows goals, the year of writing and the chapters of today', async () => {
+  const session = await launch()
+  const { page } = session
+
+  await test.step('a written chapter appears on the goals page', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name: 'Write the first chapter' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The sea kept its own counsel tonight')
+    await page.keyboard.press('Control+s')
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Customize' }).click()
+    await page.getByRole('button', { name: 'Add Writing goals' }).click()
+    await page.getByRole('link', { name: 'Writing goals', exact: true }).click()
+    await expect(page.getByText('Current streak (days): 1')).toBeVisible()
+    await page.getByRole('button', { name: /: 7 words$/ }).click()
+    await expect(page.getByRole('link', { name: 'Chapter 1', exact: true })).toBeVisible()
+    await shot(page, 'goals')
+  })
+
+  await test.step('the page reads right to left in Arabic', async () => {
+    await page.getByRole('button', { name: 'العربية' }).click()
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await shot(page, 'goals-arabic')
+  })
+
+  await verifyAndClose(session)
+})
+
+test('exports a novel to PDF, Word, Markdown and a backup file and imports it', async () => {
+  const session = await launch()
+  const { app, page } = session
+  const out = join(temporary, 'out')
+  mkdirSync(out)
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showSaveDialog = (async (...args: unknown[]) => {
+      const options = args.at(-1) as { defaultPath: string }
+      return { canceled: false, filePath: `${folder}/${options.defaultPath}` }
+    }) as never
+    dialog.showOpenDialog = (async (...args: unknown[]) => {
+      const options = args.at(-1) as { properties: string[] }
+      const picked = options.properties.includes('openDirectory')
+        ? folder
+        : `${folder}/${'Tides'}.twnovel`
+      return { canceled: false, filePaths: [picked] }
+    }) as never
+  }, out)
+
+  await test.step('a chapter is written', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, 'Tides')
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name: 'Write the first chapter' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The sea kept its own counsel. البحر يحفظ السر')
+    await page.keyboard.press('Control+s')
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
+  })
+
+  await test.step('every format is written to disk', async () => {
+    for (const format of ['pdf', 'docx', 'markdown', 'backup']) {
+      await page.getByRole('button', { name: 'Export', exact: true }).click()
+      await page.getByRole('combobox', { name: 'Format' }).selectOption(format)
+      await page.getByRole('button', { name: 'Choose where to save' }).click()
+      await expect(page.getByRole('dialog')).toBeHidden({ timeout: 30_000 })
+    }
+    expect(readFileSync(join(out, 'Tides.pdf')).subarray(0, 4).toString()).toBe('%PDF')
+    expect(readFileSync(join(out, 'Tides.docx')).subarray(0, 2).toString()).toBe('PK')
+    expect(readFileSync(join(out, 'Tides', '01 - Chapter 1.md'), 'utf8')).toContain('The sea')
+    copyFileSync(join(out, 'Tides.pdf'), join(process.cwd(), 'test-results', 'export-sample.pdf'))
+  })
+
+  await test.step('the backup file imports as a second novel', async () => {
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name: 'Import a novel file' }).click()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Tides' })).toHaveCount(2)
+  })
+
+  await verifyAndClose(session)
+})
+
+test('copies an audio file in, plays it across pages and keeps playlists', async () => {
+  const session = await launch()
+  const { app, page } = session
+  const song = join(temporary, 'Rain.wav')
+  const samples = 8000 * 60
+  const wave = Buffer.alloc(44 + samples)
+  wave.write('RIFF', 0)
+  wave.writeUInt32LE(36 + samples, 4)
+  wave.write('WAVEfmt ', 8)
+  wave.writeUInt32LE(16, 16)
+  wave.writeUInt16LE(1, 20)
+  wave.writeUInt16LE(1, 22)
+  wave.writeUInt32LE(8000, 24)
+  wave.writeUInt32LE(8000, 28)
+  wave.writeUInt16LE(1, 32)
+  wave.writeUInt16LE(8, 34)
+  wave.write('data', 36)
+  wave.writeUInt32LE(samples, 40)
+  wave.fill(128, 44)
+  writeFileSync(song, wave)
+  await app.evaluate(({ dialog }, file) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [file] })) as never
+  }, song)
+
+  await test.step('a file is added and played, also after moving to another page', async () => {
+    await page.getByRole('button', { name: 'Music', exact: true }).click()
+    await page.getByRole('button', { name: 'Add audio files' }).click()
+    await page.getByRole('button', { name: 'Play Rain' }).click()
+    const audio = page.locator('audio')
+    await expect
+      .poll(() => audio.evaluate((element: HTMLAudioElement) => element.duration))
+      .toBe(60)
+    await page.getByRole('textbox', { name: 'New playlist name' }).fill('Calm')
+    await page.keyboard.press('Enter')
+    await page.getByRole('combobox', { name: 'Add Rain to a playlist' }).selectOption('Calm')
+    await shot(page, 'music')
+    await page.getByRole('button', { name: 'Music', exact: true }).click()
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await expect(audio).toHaveCount(1)
+  })
+
+  await verifyAndClose(session)
+})
+
+test('explains how to recover a damaged library and refuses permissions', async () => {
+  mkdirSync(userData, { recursive: true })
+  const library = join(userData, 'library.db')
+  writeFileSync(library, 'this is not a database'.repeat(200))
+
+  await test.step('the failure says what to do and is logged', async () => {
+    const child = spawn(ELECTRON, appArguments(join(temporary, 'net-damaged.json')), {
+      env: environment()
+    })
+    let output = ''
+    child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
+    const code = await new Promise((done) => child.on('close', done))
+    expect(code).toBe(1)
+    expect(output).toContain('Do not delete anything.')
+    expect(readFileSync(join(userData, 'logs', 'thewriter.log'), 'utf8')).toContain(
+      'startup failed (corrupt)'
+    )
+  })
+
+  await test.step('a working library asks for no permissions and reaches settings', async () => {
+    rmSync(library)
+    const session = await launch()
+    const { page } = session
+    expect(await page.evaluate(() => Notification.requestPermission())).toBe('denied')
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+    await verifyAndClose(session)
+  })
 })
 
 test('keeps a library of novels with details, covers and a writing streak', async () => {

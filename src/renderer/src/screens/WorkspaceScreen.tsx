@@ -2,7 +2,7 @@ import { visibleModules } from '@shared/workspace'
 import type { WorkspaceLayout } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { getApi } from '../api'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { Frame, type Crumb } from '../components/Frame'
@@ -44,6 +44,10 @@ function WorkspaceMenu(props: { projectId: string; layout: WorkspaceLayout; clos
       </div>
       {panel === 'customize' && <CustomizePanel layout={props.layout} />}
       {panel === 'templates' && <TemplatesPanel />}
+      <Link className="nav-link" to="/settings" onClick={props.close}>
+        <Icon name="settings" size={18} />
+        {t('settings.title')}
+      </Link>
     </>
   )
 }

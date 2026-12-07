@@ -101,6 +101,7 @@ export function FreeWriting({ projectId, items }: { projectId: string; items: Ma
       item={{ ...page, title: t('free.title') }}
       body={body}
       header={header}
+      locked={moving.busy}
       onDirection={async (direction) => {
         await update(page.id, { direction })
         setLoaded((now) =>

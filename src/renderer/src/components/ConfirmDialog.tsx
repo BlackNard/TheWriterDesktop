@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog } from './Dialog'
 import { useSingleFlight } from './useSingleFlight'
@@ -6,20 +6,22 @@ import { useSingleFlight } from './useSingleFlight'
 export function ConfirmDialog(props: {
   title: string
   confirmLabel: string
+  tone?: 'primary' | 'danger'
   onConfirm(): Promise<void>
   onCancel(): void
   children: ReactNode
 }) {
   const { t } = useTranslation()
   const request = useSingleFlight()
+  const description = useId()
 
   function cancel() {
     if (!request.isRunning()) props.onCancel()
   }
 
   return (
-    <Dialog title={props.title} onClose={cancel}>
-      {props.children}
+    <Dialog title={props.title} describedBy={description} onClose={cancel}>
+      <div id={description}>{props.children}</div>
       {request.failure && (
         <p className="error" role="alert">
           {t(request.failure)}
@@ -31,7 +33,7 @@ export function ConfirmDialog(props: {
         </button>
         <button
           type="button"
-          className="danger"
+          className={props.tone ?? 'danger'}
           onClick={() => void request.run(props.onConfirm)}
           disabled={request.busy}
         >

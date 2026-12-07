@@ -1,3 +1,6 @@
+import type { MusicLibrary } from './music'
+import type { CardPatch, IdeaBoard, TurnKind } from './ideaBoard'
+import type { MarkKind, MarkPatch, PlotBoard } from './plot'
 import type {
   Appearance,
   AppSettings,
@@ -40,6 +43,9 @@ import type {
   TaskPatch,
   WorkspaceLayout,
   Writer,
+  EditedChapter,
+  ExportRequest,
+  WritingHistory,
   WritingToday
 } from './types'
 
@@ -78,6 +84,8 @@ export const CHANNELS = {
   librarySetWriter: 'library:setWriter',
   libraryWriter: 'library:writer',
   writingToday: 'writing:today',
+  writingHistory: 'writing:history',
+  writingEdited: 'writing:edited',
   ideasList: 'ideas:list',
   ideasKeep: 'ideas:keep',
   workspaceGet: 'workspace:get',
@@ -105,6 +113,28 @@ export const CHANNELS = {
   manuscriptGroupScenes: 'manuscript:groupScenes',
   manuscriptUngroup: 'manuscript:ungroup',
   manuscriptSearch: 'manuscript:search',
+  boardGet: 'board:get',
+  boardPlace: 'board:place',
+  boardLink: 'board:link',
+  boardTurn: 'board:turn',
+  exportsBook: 'exports:book',
+  exportsSave: 'exports:save',
+  exportsLoad: 'exports:load',
+  musicLibrary: 'music:library',
+  musicAddFiles: 'music:addFiles',
+  musicAddLink: 'music:addLink',
+  musicRemoveTrack: 'music:removeTrack',
+  musicCreatePlaylist: 'music:createPlaylist',
+  musicRemovePlaylist: 'music:removePlaylist',
+  musicSetInPlaylist: 'music:setInPlaylist',
+  plotGet: 'plot:get',
+  plotAdd: 'plot:add',
+  plotUpdate: 'plot:update',
+  plotMove: 'plot:move',
+  plotRemove: 'plot:remove',
+  plotAssign: 'plot:assign',
+  plotArrange: 'plot:arrange',
+  plotMoment: 'plot:moment',
   tasksList: 'tasks:list',
   tasksAdd: 'tasks:add',
   tasksUpdate: 'tasks:update',
@@ -179,6 +209,8 @@ export interface WriterApi {
   }
   writing: {
     today(): Promise<WritingToday>
+    history(year: number): Promise<WritingHistory>
+    edited(day: string): Promise<EditedChapter[]>
   }
   workspace: {
     get(projectId: string): Promise<WorkspaceLayout>
@@ -221,6 +253,36 @@ export interface WriterApi {
     ): Promise<{ id: string; items: ManuscriptItem[] }>
     ungroup(id: string): Promise<ManuscriptItem[]>
     search(projectId: string, query: string): Promise<ChapterMatches[]>
+  }
+  board: {
+    get(projectId: string): Promise<IdeaBoard>
+    place(ideaId: string, patch: CardPatch): Promise<IdeaBoard>
+    link(firstId: string, secondId: string, on: boolean): Promise<IdeaBoard>
+    turn(ideaId: string, kind: TurnKind, ownerId: string | null): Promise<IdeaBoard>
+  }
+  exports: {
+    book(projectId: string, request: ExportRequest): Promise<{ saved: boolean }>
+    save(projectId: string): Promise<{ saved: boolean }>
+    load(): Promise<{ projectId: string | null }>
+  }
+  music: {
+    library(): Promise<MusicLibrary>
+    addFiles(): Promise<MusicLibrary>
+    addLink(url: string): Promise<MusicLibrary>
+    removeTrack(id: string): Promise<MusicLibrary>
+    createPlaylist(name: string): Promise<MusicLibrary>
+    removePlaylist(id: string): Promise<MusicLibrary>
+    setInPlaylist(playlistId: string, trackId: string, on: boolean): Promise<MusicLibrary>
+  }
+  plot: {
+    get(projectId: string): Promise<PlotBoard>
+    add(projectId: string, kind: MarkKind, titles: string[]): Promise<PlotBoard>
+    update(id: string, patch: MarkPatch): Promise<PlotBoard>
+    move(id: string, step: 1 | -1): Promise<PlotBoard>
+    remove(id: string): Promise<PlotBoard>
+    assign(id: string, itemId: string, on: boolean): Promise<PlotBoard>
+    arrange(projectId: string, itemIds: string[]): Promise<PlotBoard>
+    moment(itemId: string, text: string): Promise<PlotBoard>
   }
   tasks: {
     list(projectId: string): Promise<Task[]>
@@ -303,7 +365,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board, exports: files, music } = bridge
   const { bible, images, notes } = bridge
   return {
     projects: {
@@ -325,7 +387,9 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       writer: unwrapping(library.writer)
     },
     writing: {
-      today: unwrapping(writing.today)
+      today: unwrapping(writing.today),
+      history: unwrapping(writing.history),
+      edited: unwrapping(writing.edited)
     },
     workspace: {
       get: unwrapping(workspace.get),
@@ -361,6 +425,36 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       groupScenes: unwrapping(manuscript.groupScenes),
       ungroup: unwrapping(manuscript.ungroup),
       search: unwrapping(manuscript.search)
+    },
+    board: {
+      get: unwrapping(board.get),
+      place: unwrapping(board.place),
+      link: unwrapping(board.link),
+      turn: unwrapping(board.turn)
+    },
+    exports: {
+      book: unwrapping(files.book),
+      save: unwrapping(files.save),
+      load: unwrapping(files.load)
+    },
+    music: {
+      library: unwrapping(music.library),
+      addFiles: unwrapping(music.addFiles),
+      addLink: unwrapping(music.addLink),
+      removeTrack: unwrapping(music.removeTrack),
+      createPlaylist: unwrapping(music.createPlaylist),
+      removePlaylist: unwrapping(music.removePlaylist),
+      setInPlaylist: unwrapping(music.setInPlaylist)
+    },
+    plot: {
+      get: unwrapping(plot.get),
+      add: unwrapping(plot.add),
+      update: unwrapping(plot.update),
+      move: unwrapping(plot.move),
+      remove: unwrapping(plot.remove),
+      assign: unwrapping(plot.assign),
+      arrange: unwrapping(plot.arrange),
+      moment: unwrapping(plot.moment)
     },
     tasks: {
       list: unwrapping(tasks.list),

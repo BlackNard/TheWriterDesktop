@@ -1,23 +1,24 @@
-import { app, dialog, ipcMain, Menu, session, shell, type BrowserWindow } from 'electron'
+import { MusicService } from './music/musicService'
+import { chooseAudioFiles, reserveMusicScheme, serveMusic } from './music/protocol'
+import { join } from 'node:path'
+import { ExportService } from './export/exportService'
+import { fileChoices, printFonts } from './export/fileChoices'
+import { app, dialog, ipcMain, Menu, session, shell, BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { inspect } from 'node:util'
 import { detectLanguage } from '@shared/language'
 import type { Language } from '@shared/types'
 import { createBackup, listBackups, pruneBackups } from './backup'
 import { bootstrap } from './bootstrap'
-import {
-  createBackupTracker,
-  guardClose,
-  requestFlush,
-  type CloseProblem
-} from './closeGuard'
+import { createBackupTracker, guardClose, requestFlush, type CloseProblem } from './closeGuard'
 import { closeQuestion } from './closeMessages'
 import type { Db } from './db/db'
 import type { SprintService } from './services/sprintService'
 import { buildHandlers, type HandlerDeps } from './ipc/handlers'
 import { registerIpc } from './ipc/register'
 import { getUserDataFolder, isHeadless } from './launchOptions'
-import { blockDictionaryDownloads } from './security'
+import { blockDictionaryDownloads, denyPermissions, hardenContents } from './security'
+import { appendLog } from './logFile'
 import { startupMessage, type StartupFailureReason } from './startupMessages'
 import { shrinkGalleryPicture, shrinkPicture } from './shrinkPicture'
 import { createMainWindow, getAppUrl } from './window'
@@ -87,6 +88,15 @@ function applyUserDataFolder(): void {
 
 function logError(context: string, error: unknown): void {
   process.stderr.write(`TheWriter ${context}: ${inspect(error)}\n`)
+  record(`${context}: ${inspect(error)}`)
+}
+
+function record(line: string): void {
+  try {
+    appendLog(app.getPath('userData'), line)
+  } catch (error) {
+    process.stderr.write(`TheWriter could not write its log: ${inspect(error)}\n`)
+  }
 }
 
 function closeDatabase(): void {
@@ -115,7 +125,12 @@ function currentLocale(): string {
 
 function abortStartup(reason: StartupFailureReason, detail: string, backupsDir?: string): void {
   closeDatabase()
-  const { title, body } = startupMessage(currentLocale(), { reason, detail, backupsDir })
+  record(`startup failed (${reason}): ${detail}`)
+  const { title, body } = startupMessage(currentLocale(), {
+    reason,
+    detail,
+    backupsDir
+  })
   if (isHeadless(process.env)) {
     process.stderr.write(`${title} (${reason}): ${body}\n`)
     app.exit(1)
@@ -148,6 +163,7 @@ async function start(): Promise<void> {
   let backupsDir: string | undefined
   try {
     blockDictionaryDownloads(session.defaultSession)
+    denyPermissions(session.defaultSession)
     const result = await bootstrap({
       userDataDir: app.getPath('userData'),
       locale: app.getLocale(),
@@ -160,13 +176,27 @@ async function start(): Promise<void> {
       return
     }
     database = result.db
+    for (const warning of result.warnings) record(`startup warning: ${warning}`)
     backupsDir = result.paths.backupsDir
     if (quitting) {
       closeDatabase()
       return
     }
+    const music = new MusicService(
+      result.db,
+      join(result.paths.assetsDir, 'music'),
+      chooseAudioFiles
+    )
+    serveMusic((id) => music.fileOf(id))
     const handlers = buildHandlers({
+      music,
       ...result.services,
+      exports: new ExportService(
+        result.db,
+        result.services,
+        fileChoices(() => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]),
+        printFonts
+      ),
       backups: backupsIn(result.db, backupsDir),
       warnings: () => result.warnings,
       onInternalError: (error) => logError('internal error', error)
@@ -188,11 +218,13 @@ function launch(): void {
   }
   Menu.setApplicationMenu(null)
 
+  reserveMusicScheme()
   if (!app.requestSingleInstanceLock()) {
     app.quit()
     return
   }
   app.on('second-instance', focusMainWindow)
+  app.on('web-contents-created', (_event, contents) => hardenContents(contents))
   app.on('window-all-closed', () => app.quit())
   app.on('will-quit', () => {
     quitting = true

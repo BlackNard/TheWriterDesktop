@@ -251,6 +251,7 @@ export class ManuscriptService {
       const gained = typed ? Math.max(0, wordCount - row.wordCount) : 0
       const day = localDay(this.now())
       if (gained > 0) this.library.addWords(row.projectId, day, gained)
+      if (typed && row.typeKey === 'chapter') this.library.edited(day, row.id)
       this.projects.touch(row.projectId, updatedAt)
       const sprintWords = typed ? this.countInSprint(row.projectId, gained) : null
       return { wordCount, updatedAt, gained, wordsToday: this.library.wordsOn(day), sprintWords }

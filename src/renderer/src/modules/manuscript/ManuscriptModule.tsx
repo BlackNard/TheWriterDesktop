@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Icon } from '../../components/Icon'
+import { ExportDialog } from './ExportDialog'
 import { BookView } from './BookView'
 import { ChapterEditor } from './ChapterEditor'
 import { FreeWriting } from './FreeWriting'
@@ -10,6 +13,7 @@ import { useManuscript } from './useManuscript'
 export function ManuscriptModule({ projectId, itemId }: { projectId: string; itemId?: string }) {
   const { t } = useTranslation()
   const { items, failure, loadFailure, reload } = useManuscript(projectId)
+  const [exporting, setExporting] = useState(false)
 
   if (loadFailure) {
     return (
@@ -50,7 +54,22 @@ export function ManuscriptModule({ projectId, itemId }: { projectId: string; ite
           next={writable[index + 1]}
         />
       ) : (
-        <Outline projectId={projectId} items={items} />
+        <>
+          <div className="export-bar">
+            <button type="button" className="quiet" onClick={() => setExporting(true)}>
+              <Icon name="file-output" size={16} />
+              {t('export.open')}
+            </button>
+          </div>
+          <Outline projectId={projectId} items={items} />
+          {exporting && (
+            <ExportDialog
+              projectId={projectId}
+              items={items}
+              onClose={() => setExporting(false)}
+            />
+          )}
+        </>
       )}
     </>
   )

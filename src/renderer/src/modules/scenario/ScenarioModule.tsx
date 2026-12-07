@@ -4,9 +4,10 @@ import { arrivalOf } from '../../commands/arrival'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useManuscript } from '../manuscript/useManuscript'
 import { EventsView } from './EventsView'
+import { PlotViews } from './PlotViews'
 import { ScenesBoard } from './ScenesBoard'
 
-const VIEWS = ['events', 'scenes'] as const
+const VIEWS = ['events', 'scenes', 'structure', 'threads', 'timeline'] as const
 
 export function ScenarioModule({ projectId, itemId }: { projectId: string; itemId?: string }) {
   const { t } = useTranslation()
@@ -16,7 +17,8 @@ export function ScenarioModule({ projectId, itemId }: { projectId: string; itemI
   const location = useLocation()
   const arrival = arrivalOf(location.state).card ? location.key : ''
 
-  if (view !== 'events' && view !== 'scenes') return <Navigate to={base} replace />
+  const known = VIEWS.find((name) => name === view)
+  if (!known) return <Navigate to={base} replace />
 
   if (loadFailure) {
     return (
@@ -51,10 +53,12 @@ export function ScenarioModule({ projectId, itemId }: { projectId: string; itemI
       )}
       {!items ? (
         <p role="status">{t('common.loading')}</p>
-      ) : view === 'events' ? (
+      ) : known === 'events' ? (
         <EventsView key={arrival} items={items} />
-      ) : (
+      ) : known === 'scenes' ? (
         <ScenesBoard key={arrival} items={items} />
+      ) : (
+        <PlotViews key={known} view={known} projectId={projectId} items={items} />
       )}
     </section>
   )

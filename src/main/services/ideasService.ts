@@ -37,7 +37,9 @@ export class IdeasService {
       throw new NotFoundError(`Unknown project: ${projectId}`)
     }
     const time = this.now().toISOString()
-    const createdAt = this.repo.get(id)?.createdAt ?? time
+    const previous = this.repo.get(id)
+    const createdAt = previous?.createdAt ?? time
+    if (previous && previous.projectId !== projectId) this.repo.detach(id)
     const idea: Idea = { id, projectId, text, createdAt, updatedAt: time }
     this.repo.put(idea)
     return idea
