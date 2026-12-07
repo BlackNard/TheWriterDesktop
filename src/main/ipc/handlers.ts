@@ -13,6 +13,7 @@ import type { ManuscriptService } from '../services/manuscriptService'
 import type { IdeaBoardService } from '../services/ideaBoardService'
 import type { ExportService } from '../export/exportService'
 import type { MusicService } from '../music/musicService'
+import type { VaultService } from '../vault/vaultService'
 import type { PlotService } from '../services/plotService'
 import type { ProjectService } from '../services/projectService'
 import type { SnapshotService } from '../services/snapshotService'
@@ -44,6 +45,7 @@ export interface HandlerDeps {
     openFolder(): Promise<void>
   }
   warnings: () => string[]
+  vault: Pick<VaultService, 'scan' | 'apply'>
   music: Pick<
     MusicService,
     | 'library'
@@ -196,6 +198,11 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.musicRemovePlaylist]: handler((id) => deps.music.removePlaylist(itemId(id))),
     [CHANNELS.musicSetInPlaylist]: handler((id, track, on) =>
       deps.music.setInPlaylist(itemId(id), track, on)
+    ),
+    [CHANNELS.notesTransfer]: handler((id, owner) => deps.notes.transfer(itemId(id), owner)),
+    [CHANNELS.vaultScan]: handler(() => deps.vault.scan()),
+    [CHANNELS.vaultApply]: handler((project, choices) =>
+      deps.vault.apply(projectId(project), choices)
     ),
     [CHANNELS.plotGet]: handler((id) => plot.get(projectId(id))),
     [CHANNELS.plotAdd]: handler((id, kind, titles) => plot.add(projectId(id), kind, titles)),

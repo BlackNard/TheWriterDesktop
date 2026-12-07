@@ -127,7 +127,7 @@ describe('the questionnaire', () => {
 describe('pictures', () => {
   it('adds, captions and removes a picture', async () => {
     const user = await open('c1')
-    expect(screen.getByText(b.noPictures)).toBeVisible()
+    expect(await screen.findByText(b.noPictures)).toBeVisible()
     await user.upload(screen.getByLabelText(b.addPicture), picture())
     const image = await screen.findByRole('img', { name: 'Picture 1 of Mara' })
     expect(image).toHaveAttribute('src', expect.stringMatching(/^data:image/))

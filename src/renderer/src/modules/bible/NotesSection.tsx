@@ -178,6 +178,20 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
     }
   }
 
+  async function transferSelected(ownerId: string) {
+    if (!document) return
+    const { id } = document
+    try {
+      await flushSave(noteKey(id))
+      const left = await trackSave(getApi().notes.transfer(id, ownerId))
+      setNotes(left)
+      setSelectedId(null)
+      void refresh()
+    } catch (error) {
+      setFailure(errorKey(error))
+    }
+  }
+
   function open(id: string) {
     const target = targets.find((candidate) => candidate.id === id)
     if (!target) {
@@ -322,6 +336,22 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
                   {folder.title}
                 </option>
               ))}
+            </select>
+            <select
+              aria-label={t('bible.moveToProfile')}
+              value=""
+              onChange={(event) => {
+                if (event.target.value) void transferSelected(event.target.value)
+              }}
+            >
+              <option value="">{t('bible.moveToProfile')}</option>
+              {targets
+                .filter((target) => target.typeKey !== 'note' && target.id !== entry.id)
+                .map((target) => (
+                  <option key={target.id} value={target.id}>
+                    {target.title}
+                  </option>
+                ))}
             </select>
             <button type="button" className="danger" onClick={() => setDeleting(notes?.find((note) => note.id === document.id) ?? null)}>
               {t('common.delete')}

@@ -97,6 +97,7 @@ beforeEach(async () => {
     snapshots,
     tasks,
     plot,
+    vault: { scan: vi.fn(), apply: vi.fn() },
     music: {
       library: vi.fn(),
       addFiles: vi.fn(),
@@ -321,6 +322,7 @@ describe('buildHandlers', () => {
       snapshots,
       tasks,
       plot,
+      vault: { scan: vi.fn(), apply: vi.fn() },
       music: {
         library: vi.fn(),
         addFiles: vi.fn(),

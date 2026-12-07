@@ -128,6 +128,15 @@ export function fakeApi(projects: Project[] = []) {
     },
     tasks: fakeTasks(),
     music: fakeMusic(),
+    vault: {
+      scan: vi.fn<WriterApi['vault']['scan']>(async () => null),
+      apply: vi.fn<WriterApi['vault']['apply']>(async () => ({
+        profiles: 0,
+        notes: 0,
+        ideas: 0,
+        chapters: 0
+      }))
+    },
     plot: fakePlot(),
     sprints,
     bible,

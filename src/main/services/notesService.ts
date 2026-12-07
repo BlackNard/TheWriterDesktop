@@ -96,6 +96,49 @@ export class NotesService {
     })
   }
 
+  bulk(projectId: string) {
+    const rows = this.items.list(projectId, 'note')
+    const known = new Set([...this.items.list(projectId, 'entity'), ...rows].map((row) => row.id))
+    const counts = new Map<string, number>()
+    for (const row of rows.filter((candidate) => candidate.typeKey === 'note')) {
+      const ownerId = this.ownerIdOf(row, rows)
+      counts.set(ownerId, (counts.get(ownerId) ?? 0) + 1)
+    }
+    return {
+      add: (ownerId: string, rawTitle: string): string => {
+        const owner = this.requireOwner(ownerId)
+        const count = counts.get(owner.id) ?? 0
+        if (owner.projectId !== projectId) throw new ValidationError('That is another novel')
+        if (count >= NOTE_LIMITS.notes) {
+          throw new ValidationError(`There is a limit of ${NOTE_LIMITS.notes} notes`)
+        }
+        const timestamp = this.timestamp()
+        const id = this.newId()
+        this.items.insert({
+          id,
+          projectId,
+          kind: 'note',
+          typeKey: 'note',
+          parentId: owner.id,
+          position: this.items.childIds(projectId, 'note', owner.id).length,
+          title: normalizeTitle(rawTitle),
+          attributes: '{}',
+          direction: owner.direction,
+          wordCount: 0,
+          createdAt: timestamp,
+          updatedAt: timestamp
+        })
+        counts.set(owner.id, count + 1)
+        known.add(id)
+        return id
+      },
+      fill: (id: string, body: unknown): void => {
+        const { doc, json } = serializeDoc(body)
+        this.writeBody(id, projectId, doc, json, this.timestamp(), known)
+      }
+    }
+  }
+
   get(id: string): NoteDocument {
     const row = this.requireNote(id)
     const owner = this.ownerOf(row)
@@ -139,6 +182,28 @@ export class NotesService {
         this.projects.touch(row.projectId, this.timestamp())
       }
       return this.entries(owner)
+    })
+  }
+
+  transfer(id: string, ownerId: unknown): NoteEntry[] {
+    const row = this.requireNote(id)
+    if (row.typeKey === 'folder') throw new ValidationError('A folder stays with its profile')
+    const from = this.ownerOf(row)
+    const to = this.requireOwner(typeof ownerId === 'string' ? ownerId : '')
+    if (to.projectId !== from.projectId) throw new ValidationError('That is another novel')
+    return this.db.transaction(() => {
+      if (to.id !== from.id) {
+        if (this.entries(to).filter((note) => note.typeKey === 'note').length >= NOTE_LIMITS.notes) {
+          throw new ValidationError(`There is a limit of ${NOTE_LIMITS.notes} notes`)
+        }
+        const left = this.items
+          .childIds(row.projectId, 'note', row.parentId)
+          .filter((sibling) => sibling !== row.id)
+        this.items.arrange(row.parentId, left)
+        this.items.arrange(to.id, [...this.items.childIds(row.projectId, 'note', to.id), row.id])
+        this.projects.touch(row.projectId, this.timestamp())
+      }
+      return this.entries(from)
     })
   }
 
@@ -214,15 +279,20 @@ export class NotesService {
     projectId: string,
     doc: DocNode,
     json: string,
-    timestamp: string
+    timestamp: string,
+    cached?: Set<string>
   ): number {
     const text = plainText(doc)
     const wordCount = countWords(text)
     this.items.saveBody(id, { json, text, wordCount, updatedAt: timestamp })
     this.tagRows.replaceText(id, hashTags(text))
-    const known = new Set(
-      [...this.items.list(projectId, 'entity'), ...this.items.list(projectId, 'note')].map((row) => row.id)
-    )
+    const known =
+      cached ??
+      new Set(
+        [...this.items.list(projectId, 'entity'), ...this.items.list(projectId, 'note')].map(
+          (row) => row.id
+        )
+      )
     this.linkRows.replaceMentions(
       id,
       mentionIds(doc).filter((target) => target !== id && known.has(target))

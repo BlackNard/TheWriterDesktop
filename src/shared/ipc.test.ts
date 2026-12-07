@@ -72,6 +72,9 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'music:createPlaylist': ['Calm'],
   'music:removePlaylist': ['l1'],
   'music:setInPlaylist': ['l1', 't1', true],
+  'notes:transfer': ['n1', 'e1'],
+  'vault:scan': [],
+  'vault:apply': ['p1', []],
   'plot:get': ['p1'],
   'plot:add': ['p1', 'beat', ['Setup']],
   'plot:update': ['m1', { title: 'Turn' }],
@@ -203,6 +206,10 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       removePlaylist: method('music:removePlaylist'),
       setInPlaylist: method('music:setInPlaylist')
     },
+    vault: {
+      scan: method('vault:scan'),
+      apply: method('vault:apply')
+    },
     plot: {
       get: method('plot:get'),
       add: method('plot:add'),
@@ -244,6 +251,7 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       get: method('notes:get'),
       rename: method('notes:rename'),
       move: method('notes:move'),
+      transfer: method('notes:transfer'),
       delete: method('notes:delete'),
       saveBody: method('notes:saveBody'),
       linkables: method('notes:linkables'),

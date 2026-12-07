@@ -262,6 +262,13 @@ export function fakeNotes(bible: ReturnType<typeof fakeBible>) {
       note.folderId = folderId
       return listOf(note.ownerId)
     }),
+    transfer: vi.fn<NotesApi['transfer']>(async (id, ownerId) => {
+      const note = find(id)
+      const from = note.ownerId
+      note.ownerId = ownerId
+      note.folderId = null
+      return listOf(from)
+    }),
     delete: vi.fn<NotesApi['delete']>(async (id) => {
       const note = find(id)
       const gone = new Set([id, ...stored.filter((other) => other.folderId === id).map((other) => other.id)])
