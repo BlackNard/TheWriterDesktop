@@ -11,6 +11,7 @@ import type { LibraryService } from '../services/libraryService'
 import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
 import type { IdeaBoardService } from '../services/ideaBoardService'
+import type { ExportService } from '../export/exportService'
 import type { PlotService } from '../services/plotService'
 import type { ProjectService } from '../services/projectService'
 import type { SnapshotService } from '../services/snapshotService'
@@ -42,6 +43,7 @@ export interface HandlerDeps {
     openFolder(): Promise<void>
   }
   warnings: () => string[]
+  exports: Pick<ExportService, 'book' | 'save' | 'load'>
   onInternalError?: (error: unknown) => void
 }
 
@@ -169,6 +171,9 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.boardPlace]: handler((id, patch) => board.place(itemId(id), patch)),
     [CHANNELS.boardLink]: handler((first, second, on) => board.link(itemId(first), second, on)),
     [CHANNELS.boardTurn]: handler((id, kind, owner) => board.turn(itemId(id), kind, owner)),
+    [CHANNELS.exportsBook]: handler((id, request) => deps.exports.book(projectId(id), request)),
+    [CHANNELS.exportsSave]: handler((id) => deps.exports.save(projectId(id))),
+    [CHANNELS.exportsLoad]: handler(() => deps.exports.load()),
     [CHANNELS.plotGet]: handler((id) => plot.get(projectId(id))),
     [CHANNELS.plotAdd]: handler((id, kind, titles) => plot.add(projectId(id), kind, titles)),
     [CHANNELS.plotUpdate]: handler((id, patch) => plot.update(markId(id), patch)),

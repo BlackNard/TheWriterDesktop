@@ -1,4 +1,6 @@
-import { app, dialog, ipcMain, Menu, session, shell, type BrowserWindow } from 'electron'
+import { ExportService } from './export/exportService'
+import { fileChoices, printFonts } from './export/fileChoices'
+import { app, dialog, ipcMain, Menu, session, shell, BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { inspect } from 'node:util'
 import { detectLanguage } from '@shared/language'
@@ -167,6 +169,12 @@ async function start(): Promise<void> {
     }
     const handlers = buildHandlers({
       ...result.services,
+      exports: new ExportService(
+        result.db,
+        result.services,
+        fileChoices(() => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]),
+        printFonts
+      ),
       backups: backupsIn(result.db, backupsDir),
       warnings: () => result.warnings,
       onInternalError: (error) => logError('internal error', error)

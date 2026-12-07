@@ -1075,5 +1075,25 @@
     "sprints": "Sprint history",
     "noSprints": "No sprints in this novel yet.",
     "sprint": "{{date}}: {{minutes}} min, {{words}} words (goal {{goal}})"
+  },
+  "export": {
+    "open": "Export",
+    "title": "Export this novel",
+    "run": "Choose where to save",
+    "done": "Saved",
+    "format": "Format",
+    "what": "Content",
+    "whole": "Whole book",
+    "hint": "The title page carries the name set in Settings.",
+    "backupHint": "One file with the whole novel, to keep or move to another computer.",
+    "import": "Import a novel file",
+    "importFailed": "That file could not be imported.",
+    "imported": "The novel was imported",
+    "kind": {
+      "pdf": "PDF",
+      "docx": "Word (DOCX)",
+      "markdown": "Markdown folder",
+      "backup": "Novel backup file"
+    }
   }
 }

@@ -43,6 +43,7 @@ import type {
   WorkspaceLayout,
   Writer,
   EditedChapter,
+  ExportRequest,
   WritingHistory,
   WritingToday
 } from './types'
@@ -115,6 +116,9 @@ export const CHANNELS = {
   boardPlace: 'board:place',
   boardLink: 'board:link',
   boardTurn: 'board:turn',
+  exportsBook: 'exports:book',
+  exportsSave: 'exports:save',
+  exportsLoad: 'exports:load',
   plotGet: 'plot:get',
   plotAdd: 'plot:add',
   plotUpdate: 'plot:update',
@@ -248,6 +252,11 @@ export interface WriterApi {
     link(firstId: string, secondId: string, on: boolean): Promise<IdeaBoard>
     turn(ideaId: string, kind: TurnKind, ownerId: string | null): Promise<IdeaBoard>
   }
+  exports: {
+    book(projectId: string, request: ExportRequest): Promise<{ saved: boolean }>
+    save(projectId: string): Promise<{ saved: boolean }>
+    load(): Promise<{ projectId: string | null }>
+  }
   plot: {
     get(projectId: string): Promise<PlotBoard>
     add(projectId: string, kind: MarkKind, titles: string[]): Promise<PlotBoard>
@@ -339,7 +348,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board, exports: files } = bridge
   const { bible, images, notes } = bridge
   return {
     projects: {
@@ -405,6 +414,11 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       place: unwrapping(board.place),
       link: unwrapping(board.link),
       turn: unwrapping(board.turn)
+    },
+    exports: {
+      book: unwrapping(files.book),
+      save: unwrapping(files.save),
+      load: unwrapping(files.load)
     },
     plot: {
       get: unwrapping(plot.get),

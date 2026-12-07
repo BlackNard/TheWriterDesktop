@@ -6,6 +6,7 @@ import { useSingleFlight } from './useSingleFlight'
 export function ConfirmDialog(props: {
   title: string
   confirmLabel: string
+  tone?: 'primary' | 'danger'
   onConfirm(): Promise<void>
   onCancel(): void
   children: ReactNode
@@ -31,7 +32,7 @@ export function ConfirmDialog(props: {
         </button>
         <button
           type="button"
-          className="danger"
+          className={props.tone ?? 'danger'}
           onClick={() => void request.run(props.onConfirm)}
           disabled={request.busy}
         >

@@ -2809,3 +2809,8 @@ button.novel-continue {
 .heat-day[data-start='6'] {
   grid-row-start: 7;
 }
+
+.export-bar {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -120,6 +120,11 @@ export function fakeApi(projects: Project[] = []) {
     startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
     manuscript,
     snapshots: fakeSnapshots(manuscript),
+    exports: {
+      book: vi.fn<WriterApi['exports']['book']>(async () => ({ saved: true })),
+      save: vi.fn<WriterApi['exports']['save']>(async () => ({ saved: true })),
+      load: vi.fn<WriterApi['exports']['load']>(async () => ({ projectId: null }))
+    },
     tasks: fakeTasks(),
     plot: fakePlot(),
     sprints,

@@ -79,6 +79,11 @@ const bridge: Bridge<WriterApi> = {
     link: invoking(CHANNELS.boardLink),
     turn: invoking(CHANNELS.boardTurn)
   },
+  exports: {
+    book: invoking(CHANNELS.exportsBook),
+    save: invoking(CHANNELS.exportsSave),
+    load: invoking(CHANNELS.exportsLoad)
+  },
   plot: {
     get: invoking(CHANNELS.plotGet),
     add: invoking(CHANNELS.plotAdd),

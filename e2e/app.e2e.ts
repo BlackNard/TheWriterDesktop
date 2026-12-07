@@ -1,6 +1,6 @@
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -1667,10 +1667,11 @@ test('arranges ideas on a board, turns one into a chapter and draws prompts', as
     await expect(textBox(again, 'A lighthouse that counts ships')).toContainText(
       'A lighthouse that counts ships'
     )
-    await again.getByRole('button', { name: 'العربية' }).click()
     await openMenu(again)
-    await again.getByRole('link', { name: 'الأفكار', exact: true }).click()
-    await again.getByRole('button', { name: 'اللوحة', exact: true }).click()
+    await again.getByRole('link', { name: 'Ideas', exact: true }).click()
+    await again.getByRole('button', { name: 'Board', exact: true }).click()
+    await again.getByRole('button', { name: 'العربية' }).click()
+    await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
     await expect(again.getByRole('article')).toHaveCount(2)
     await shot(again, 'idea-board-arabic')
   })
@@ -1692,7 +1693,6 @@ test('shows goals, the year of writing and the chapters of today', async () => {
     await openMenu(page)
     await page.getByRole('button', { name: 'Customize' }).click()
     await page.getByRole('button', { name: 'Add Writing goals' }).click()
-    await openMenu(page)
     await page.getByRole('link', { name: 'Writing goals', exact: true }).click()
     await expect(page.getByText('Current streak (days): 1')).toBeVisible()
     await page.getByRole('button', { name: /: 7 words$/ }).click()
@@ -1704,6 +1704,58 @@ test('shows goals, the year of writing and the chapters of today', async () => {
     await page.getByRole('button', { name: 'العربية' }).click()
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
     await shot(page, 'goals-arabic')
+  })
+
+  await verifyAndClose(session)
+})
+
+test('exports a novel to PDF, Word, Markdown and a backup file and imports it', async () => {
+  const session = await launch()
+  const { app, page } = session
+  const out = join(temporary, 'out')
+  mkdirSync(out)
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showSaveDialog = (async (...args: unknown[]) => {
+      const options = args.at(-1) as { defaultPath: string }
+      return { canceled: false, filePath: `${folder}/${options.defaultPath}` }
+    }) as never
+    dialog.showOpenDialog = (async (...args: unknown[]) => {
+      const options = args.at(-1) as { properties: string[] }
+      const picked = options.properties.includes('openDirectory')
+        ? folder
+        : `${folder}/${'Tides'}.twnovel`
+      return { canceled: false, filePaths: [picked] }
+    }) as never
+  }, out)
+
+  await test.step('a chapter is written', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, 'Tides')
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name: 'Write the first chapter' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The sea kept its own counsel. البحر يحفظ السر')
+    await page.keyboard.press('Control+s')
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
+  })
+
+  await test.step('every format is written to disk', async () => {
+    for (const format of ['pdf', 'docx', 'markdown', 'backup']) {
+      await page.getByRole('button', { name: 'Export', exact: true }).click()
+      await page.getByRole('combobox', { name: 'Format' }).selectOption(format)
+      await page.getByRole('button', { name: 'Choose where to save' }).click()
+      await expect(page.getByRole('dialog')).toBeHidden({ timeout: 30_000 })
+    }
+    expect(readFileSync(join(out, 'Tides.pdf')).subarray(0, 4).toString()).toBe('%PDF')
+    expect(readFileSync(join(out, 'Tides.docx')).subarray(0, 2).toString()).toBe('PK')
+    expect(readFileSync(join(out, 'Tides', '01 - Chapter 1.md'), 'utf8')).toContain('The sea')
+    copyFileSync(join(out, 'Tides.pdf'), join(process.cwd(), 'test-results', 'export-sample.pdf'))
+  })
+
+  await test.step('the backup file imports as a second novel', async () => {
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name: 'Import a novel file' }).click()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Tides' })).toHaveCount(2)
   })
 
   await verifyAndClose(session)

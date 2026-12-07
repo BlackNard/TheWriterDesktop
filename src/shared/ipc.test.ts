@@ -62,6 +62,9 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'board:place': ['d1', { x: 1 }],
   'board:link': ['d1', 'd2', true],
   'board:turn': ['d1', 'scene', null],
+  'exports:book': ['p1', { format: 'pdf', chapterId: null }],
+  'exports:save': ['p1'],
+  'exports:load': [],
   'plot:get': ['p1'],
   'plot:add': ['p1', 'beat', ['Setup']],
   'plot:update': ['m1', { title: 'Turn' }],
@@ -178,6 +181,11 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       place: method('board:place'),
       link: method('board:link'),
       turn: method('board:turn')
+    },
+    exports: {
+      book: method('exports:book'),
+      save: method('exports:save'),
+      load: method('exports:load')
     },
     plot: {
       get: method('plot:get'),

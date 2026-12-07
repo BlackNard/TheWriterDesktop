@@ -1,3 +1,4 @@
+import { ImportNovel } from './library/ImportNovel'
 import type { Novel } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -105,6 +106,7 @@ export function LibraryScreen() {
               <Icon name="plus" size={16} />
               {t('library.createFirst')}
             </button>
+            <ImportNovel onImported={reload} />
           </section>
         )}
         {overview && !empty && (
@@ -112,6 +114,7 @@ export function LibraryScreen() {
             <header className="screen-header">
               <h2>{t('library.novels')}</h2>
               <span className="muted">{novels.length}</span>
+              <ImportNovel onImported={reload} />
               <button
                 type="button"
                 className="primary"

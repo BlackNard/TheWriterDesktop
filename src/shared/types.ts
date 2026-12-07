@@ -384,3 +384,10 @@ export interface EditedChapter {
   novel: string
   title: string
 }
+
+export type ExportFormat = 'pdf' | 'docx' | 'markdown'
+
+export interface ExportRequest {
+  format: ExportFormat
+  chapterId: string | null
+}
