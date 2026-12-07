@@ -1054,5 +1054,26 @@
       "19": "What if the town remembered a different story?",
       "20": "What if the hero had to choose only one of them?"
     }
+  },
+  "goals": {
+    "loadFailed": "Your progress could not be loaded",
+    "today": "Words today: {{number}}",
+    "todayOfGoal": "Words today: {{number}} of {{goal}}",
+    "progress": "Today's goal",
+    "streak": "Current streak (days): {{number}}",
+    "best": "Best streak (days): {{number}}",
+    "novelWords": "This novel: {{number}} of {{goal}} words",
+    "deadline": "Deadline: {{date}}.",
+    "pace": "Words a day to make it: {{number}}",
+    "year": "Writing in {{year}}",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "map": "Words written each day, all novels",
+    "day": "{{date}}: {{number}} words",
+    "wordsThatDay": "Words written: {{number}}",
+    "noChapters": "No chapter edits recorded for this day.",
+    "sprints": "Sprint history",
+    "noSprints": "No sprints in this novel yet.",
+    "sprint": "{{date}}: {{minutes}} min, {{words}} words (goal {{goal}})"
   }
 }

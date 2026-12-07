@@ -70,6 +70,8 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'plot:assign': ['m1', 'i1', true],
   'plot:arrange': ['p1', ['i1']],
   'plot:moment': ['i1', 'Spring'],
+  'writing:history': [2026],
+  'writing:edited': ['2026-03-05'],
   'tasks:list': ['p1'],
   'tasks:add': ['p1', 'Check the tides'],
   'tasks:update': ['t1', { done: true }],
@@ -134,7 +136,7 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       setWriter: method('library:setWriter'),
       writer: method('library:writer')
     },
-    writing: { today: method('writing:today') },
+    writing: { today: method('writing:today'), history: method('writing:history'), edited: method('writing:edited') },
     workspace: {
       get: method('workspace:get'),
       save: method('workspace:save'),

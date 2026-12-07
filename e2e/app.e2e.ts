@@ -1678,6 +1678,37 @@ test('arranges ideas on a board, turns one into a chapter and draws prompts', as
   await verifyAndClose(second)
 })
 
+test('shows goals, the year of writing and the chapters of today', async () => {
+  const session = await launch()
+  const { page } = session
+
+  await test.step('a written chapter appears on the goals page', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name: 'Write the first chapter' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.type('The sea kept its own counsel tonight')
+    await page.keyboard.press('Control+s')
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Customize' }).click()
+    await page.getByRole('button', { name: 'Add Writing goals' }).click()
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Writing goals', exact: true }).click()
+    await expect(page.getByText('Current streak (days): 1')).toBeVisible()
+    await page.getByRole('button', { name: /: 7 words$/ }).click()
+    await expect(page.getByRole('link', { name: 'Chapter 1', exact: true })).toBeVisible()
+    await shot(page, 'goals')
+  })
+
+  await test.step('the page reads right to left in Arabic', async () => {
+    await page.getByRole('button', { name: 'العربية' }).click()
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await shot(page, 'goals-arabic')
+  })
+
+  await verifyAndClose(session)
+})
+
 test('keeps a library of novels with details, covers and a writing streak', async () => {
   const first = await launch()
   const { page } = first

@@ -42,6 +42,8 @@ import type {
   TaskPatch,
   WorkspaceLayout,
   Writer,
+  EditedChapter,
+  WritingHistory,
   WritingToday
 } from './types'
 
@@ -80,6 +82,8 @@ export const CHANNELS = {
   librarySetWriter: 'library:setWriter',
   libraryWriter: 'library:writer',
   writingToday: 'writing:today',
+  writingHistory: 'writing:history',
+  writingEdited: 'writing:edited',
   ideasList: 'ideas:list',
   ideasKeep: 'ideas:keep',
   workspaceGet: 'workspace:get',
@@ -193,6 +197,8 @@ export interface WriterApi {
   }
   writing: {
     today(): Promise<WritingToday>
+    history(year: number): Promise<WritingHistory>
+    edited(day: string): Promise<EditedChapter[]>
   }
   workspace: {
     get(projectId: string): Promise<WorkspaceLayout>
@@ -355,7 +361,9 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       writer: unwrapping(library.writer)
     },
     writing: {
-      today: unwrapping(writing.today)
+      today: unwrapping(writing.today),
+      history: unwrapping(writing.history),
+      edited: unwrapping(writing.edited)
     },
     workspace: {
       get: unwrapping(workspace.get),

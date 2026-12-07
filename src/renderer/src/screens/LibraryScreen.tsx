@@ -41,6 +41,12 @@ export function LibraryScreen() {
   }, [load])
 
   useEffect(() => {
+    const again = () => void reload()
+    window.addEventListener('focus', again)
+    return () => window.removeEventListener('focus', again)
+  }, [reload])
+
+  useEffect(() => {
     void reload()
   }, [reload])
 

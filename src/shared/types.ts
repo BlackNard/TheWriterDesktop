@@ -372,3 +372,15 @@ export interface Backlink {
   ownerId: string
   ownerTitle: string
 }
+
+export interface WritingHistory {
+  year: number
+  days: { day: string; words: number }[]
+}
+
+export interface EditedChapter {
+  chapterId: string
+  projectId: string
+  novel: string
+  title: string
+}

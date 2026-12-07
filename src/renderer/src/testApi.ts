@@ -82,7 +82,9 @@ export function fakeApi(projects: Project[] = []) {
       today: vi.fn<WriterApi['writing']['today']>(async () => ({
         wordsToday: library.state.wordsToday,
         dailyGoal: (await library.writer()).dailyGoal
-      }))
+      })),
+      history: vi.fn<WriterApi['writing']['history']>(async (year) => ({ year, days: [] })),
+      edited: vi.fn<WriterApi['writing']['edited']>(async () => [])
     },
     ideas,
     board: fakeBoard(() => ideas.list()),

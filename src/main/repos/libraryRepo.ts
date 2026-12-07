@@ -1,3 +1,4 @@
+import type { EditedChapter } from '@shared/types'
 import type { NovelDetails, Project } from '@shared/types'
 import type { Db } from '../db/db'
 
@@ -76,6 +77,34 @@ export class LibraryRepo {
       projectId,
       day,
       words
+    )
+  }
+
+  edited(day: string, chapterId: string): void {
+    this.db.run(
+      'INSERT INTO writing_day_chapters (day, chapter_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+      day,
+      chapterId
+    )
+  }
+
+  history(year: number): { day: string; words: number }[] {
+    return this.db.all<{ day: string; words: number }>(
+      `SELECT day, sum(words) AS words FROM writing_days
+       WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day`,
+      `${year}-01-01`,
+      `${year}-12-31`
+    )
+  }
+
+  editedOn(day: string): EditedChapter[] {
+    return this.db.all<EditedChapter>(
+      `SELECT items.id AS chapterId, projects.id AS projectId, projects.title AS novel, items.title
+       FROM writing_day_chapters
+       JOIN items ON items.id = chapter_id
+       JOIN projects ON projects.id = items.project_id
+       WHERE day = ? ORDER BY projects.title, items.position`,
+      day
     )
   }
 

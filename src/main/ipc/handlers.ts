@@ -122,6 +122,8 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.librarySetWriter]: handler((patch) => library.setWriter(patch)),
     [CHANNELS.libraryWriter]: handler(() => library.writer()),
     [CHANNELS.writingToday]: handler(() => library.today()),
+    [CHANNELS.writingHistory]: handler((year) => library.history(year)),
+    [CHANNELS.writingEdited]: handler((day) => library.edited(day)),
     [CHANNELS.workspaceGet]: handler((id) => workspace.get(projectId(id))),
     [CHANNELS.workspaceSave]: handler((id, layout) => workspace.save(projectId(id), layout)),
     [CHANNELS.workspaceEnableModule]: handler((id, moduleId) =>

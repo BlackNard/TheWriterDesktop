@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { isDay, localDay, NOVEL_LIMITS, streaks } from '@shared/novel'
-import type { LibraryOverview, Novel, Writer, WritingToday } from '@shared/types'
+import type {
+  EditedChapter,
+  LibraryOverview,
+  Novel,
+  Writer,
+  WritingHistory,
+  WritingToday
+} from '@shared/types'
 import { isRecord, normalizeTitle, rejectNull, ValidationError } from '@shared/validation'
 import type { Db } from '../db/db'
 import { LibraryRepo, type ChapterRow, type NovelRow } from '../repos/libraryRepo'
@@ -70,6 +77,18 @@ export class LibraryService {
       writer: this.writer(),
       novels: this.repo.novels().map((row) => this.describe(row, chapters))
     }
+  }
+
+  history(year: unknown): WritingHistory {
+    if (typeof year !== 'number' || !Number.isInteger(year) || year < 1970 || year > 9999) {
+      throw new ValidationError('A year is a whole number')
+    }
+    return { year, days: this.repo.history(year) }
+  }
+
+  edited(day: unknown): EditedChapter[] {
+    if (typeof day !== 'string' || !isDay(day)) throw new ValidationError('A day is needed')
+    return this.repo.editedOn(day)
   }
 
   today(): WritingToday {
