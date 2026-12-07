@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
@@ -183,5 +184,43 @@ describe('toasts', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
     await user.click(screen.getByRole('button', { name: en.frame.toastClose }))
     expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
+  })
+})
+
+describe('focus and descriptions', () => {
+  function Rows() {
+    const [rows, setRows] = useState(['one', 'two'])
+    return (
+      <ul>
+        {rows.map((row) => (
+          <li key={row}>
+            <button type="button" onClick={() => setRows(rows.filter((other) => other !== row))}>
+              {row}
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  it('keeps focus in the page when the focused item is removed', async () => {
+    const user = show(
+      <Frame crumbs={[]} menu={() => null}>
+        <Rows />
+      </Frame>
+    )
+    await user.tab()
+    screen.getByRole('button', { name: 'one' }).focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'two' })).toHaveFocus())
+  })
+
+  it('describes a confirmation', () => {
+    show(
+      <ConfirmDialog title="Delete" confirmLabel="Yes" onConfirm={async () => {}} onCancel={() => {}}>
+        <p>This cannot be undone.</p>
+      </ConfirmDialog>
+    )
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('This cannot be undone.')
   })
 })

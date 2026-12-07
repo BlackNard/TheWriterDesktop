@@ -4,7 +4,9 @@ import {
   buildCsp,
   buildMetaCsp,
   isNavigationAllowed,
-  SECURE_WEB_PREFERENCES
+  SECURE_WEB_PREFERENCES,
+  denyPermissions,
+  hardenContents
 } from './security'
 
 describe('blockDictionaryDownloads', () => {
@@ -28,6 +30,31 @@ describe('SECURE_WEB_PREFERENCES', () => {
       webSecurity: true,
       allowRunningInsecureContent: false
     })
+  })
+})
+
+describe('permissions and new contents', () => {
+  it('refuses every permission except writing to the clipboard', () => {
+    const session = { setPermissionRequestHandler: vi.fn(), setPermissionCheckHandler: vi.fn() }
+    denyPermissions(session)
+    const request = session.setPermissionRequestHandler.mock.calls[0][0]
+    const check = session.setPermissionCheckHandler.mock.calls[0][0]
+    for (const permission of ['media', 'geolocation', 'notifications', 'openExternal']) {
+      const answer = vi.fn()
+      request(null, permission, answer)
+      expect(answer).toHaveBeenCalledWith(false)
+      expect(check(null, permission)).toBe(false)
+    }
+    expect(check(null, 'clipboard-sanitized-write')).toBe(true)
+  })
+
+  it('denies new windows and webviews', () => {
+    const contents = { setWindowOpenHandler: vi.fn(), on: vi.fn() }
+    hardenContents(contents)
+    expect(contents.setWindowOpenHandler.mock.calls[0][0]()).toEqual({ action: 'deny' })
+    const event = { preventDefault: vi.fn() }
+    contents.on.mock.calls[0][1](event)
+    expect(event.preventDefault).toHaveBeenCalled()
   })
 })
 

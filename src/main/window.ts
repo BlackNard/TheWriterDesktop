@@ -20,6 +20,8 @@ export function createMainWindow(): BrowserWindow {
     title: 'TheWriter',
     width: 1280,
     height: 800,
+    minWidth: 760,
+    minHeight: 520,
     show: false,
     webPreferences: {
       ...SECURE_WEB_PREFERENCES,

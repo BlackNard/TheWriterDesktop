@@ -1805,6 +1805,38 @@ test('copies an audio file in, plays it across pages and keeps playlists', async
   await verifyAndClose(session)
 })
 
+test('explains how to recover a damaged library and refuses permissions', async () => {
+  mkdirSync(userData, { recursive: true })
+  const library = join(userData, 'library.db')
+  writeFileSync(library, 'this is not a database'.repeat(200))
+
+  await test.step('the failure says what to do and is logged', async () => {
+    const child = spawn(ELECTRON, appArguments(join(temporary, 'net-damaged.json')), {
+      env: environment()
+    })
+    let output = ''
+    child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
+    const code = await new Promise((done) => child.on('close', done))
+    expect(code).toBe(1)
+    expect(output).toContain('Do not delete anything.')
+    expect(readFileSync(join(userData, 'logs', 'thewriter.log'), 'utf8')).toContain(
+      'startup failed (corrupt)'
+    )
+  })
+
+  await test.step('a working library asks for no permissions and reaches settings', async () => {
+    rmSync(library)
+    const session = await launch()
+    const { page } = session
+    expect(await page.evaluate(() => Notification.requestPermission())).toBe('denied')
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+    await verifyAndClose(session)
+  })
+})
+
 test('keeps a library of novels with details, covers and a writing streak', async () => {
   const first = await launch()
   const { page } = first

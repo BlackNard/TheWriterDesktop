@@ -17,7 +17,8 @@ import type { SprintService } from './services/sprintService'
 import { buildHandlers, type HandlerDeps } from './ipc/handlers'
 import { registerIpc } from './ipc/register'
 import { getUserDataFolder, isHeadless } from './launchOptions'
-import { blockDictionaryDownloads } from './security'
+import { blockDictionaryDownloads, denyPermissions, hardenContents } from './security'
+import { appendLog } from './logFile'
 import { startupMessage, type StartupFailureReason } from './startupMessages'
 import { shrinkGalleryPicture, shrinkPicture } from './shrinkPicture'
 import { createMainWindow, getAppUrl } from './window'
@@ -87,6 +88,15 @@ function applyUserDataFolder(): void {
 
 function logError(context: string, error: unknown): void {
   process.stderr.write(`TheWriter ${context}: ${inspect(error)}\n`)
+  record(`${context}: ${inspect(error)}`)
+}
+
+function record(line: string): void {
+  try {
+    appendLog(app.getPath('userData'), line)
+  } catch (error) {
+    process.stderr.write(`TheWriter could not write its log: ${inspect(error)}\n`)
+  }
 }
 
 function closeDatabase(): void {
@@ -115,6 +125,7 @@ function currentLocale(): string {
 
 function abortStartup(reason: StartupFailureReason, detail: string, backupsDir?: string): void {
   closeDatabase()
+  record(`startup failed (${reason}): ${detail}`)
   const { title, body } = startupMessage(currentLocale(), {
     reason,
     detail,
@@ -152,6 +163,7 @@ async function start(): Promise<void> {
   let backupsDir: string | undefined
   try {
     blockDictionaryDownloads(session.defaultSession)
+    denyPermissions(session.defaultSession)
     const result = await bootstrap({
       userDataDir: app.getPath('userData'),
       locale: app.getLocale(),
@@ -164,6 +176,7 @@ async function start(): Promise<void> {
       return
     }
     database = result.db
+    for (const warning of result.warnings) record(`startup warning: ${warning}`)
     backupsDir = result.paths.backupsDir
     if (quitting) {
       closeDatabase()
@@ -211,6 +224,7 @@ function launch(): void {
     return
   }
   app.on('second-instance', focusMainWindow)
+  app.on('web-contents-created', (_event, contents) => hardenContents(contents))
   app.on('window-all-closed', () => app.quit())
   app.on('will-quit', () => {
     quitting = true

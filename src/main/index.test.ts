@@ -49,6 +49,8 @@ const mocks = vi.hoisted(() => {
   }
 })
 
+vi.mock('./logFile', () => ({ appendLog: vi.fn() }))
+
 vi.mock('electron', () => ({
   protocol: { registerSchemesAsPrivileged: vi.fn(), handle: vi.fn() },
   app: mocks.app,
@@ -62,7 +64,9 @@ vi.mock('electron', () => ({
   session: {
     defaultSession: {
       setSpellCheckerDictionaryDownloadURL: mocks.setDictionaryUrl,
-      webRequest: { onBeforeSendHeaders: vi.fn() }
+      webRequest: { onBeforeSendHeaders: vi.fn() },
+      setPermissionRequestHandler: vi.fn(),
+      setPermissionCheckHandler: vi.fn()
     }
   }
 }))

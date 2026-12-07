@@ -6,6 +6,7 @@ import { useCommands } from '../state/commandStore'
 import { useSettingsStore } from '../state/settingsStore'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
+import { useKeptFocus } from './useKeptFocus'
 
 export interface Crumb {
   label: string
@@ -113,6 +114,8 @@ export function Frame(props: {
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const close = () => setOpen(false)
+  const body = useRef<HTMLElement>(null)
+  useKeptFocus(body)
 
   return (
     <div className="frame">
@@ -136,7 +139,7 @@ export function Frame(props: {
           <Controls actions={props.actions} />
         </header>
       )}
-      <main className={['frame-body', props.bodyClassName].filter(Boolean).join(' ')}>
+      <main ref={body} className={['frame-body', props.bodyClassName].filter(Boolean).join(' ')}>
         {props.children}
       </main>
       {open && (

@@ -14,14 +14,14 @@
 - The command palette has no characters, places or ideas yet; add them with the story bible and idea board.
 - A failed upgrade can leave an older non-WAL library switched to WAL (data unaffected).
 - A broken link that existed before an upgrade blocks every upgrade, and the message gives no way forward.
-- Startup warnings are not logged and carry raw text; the daily backup runs only at startup; the damaged-library message gives no restore steps; startup detail lines are English.
-- No permission request handler; window hardening is per window; `file:` `'self'` reach is unverified.
+- The daily backup runs only at startup; startup warnings and technical detail lines are English.
+- `file:` `'self'` reach is unverified.
 - `THEWRITER_HEADLESS` is honoured by packaged builds; a headless second launch can focus a visible first instance.
-- Electron fuses are at defaults; there is no app icon; the installer is unsigned.
+- The installer is unsigned.
 - Workspace changes do not update a project's "last updated" order.
 - The Arabic article is decided for manuscript search by matching parts of words; the item search index (`items_fts`) still matches from the start of a word.
 - Windows logoff or shutdown is not handled, so the last moments of typing may be lost.
-- Focus can drop after dialog failures and after Add, Remove or move; dialogs lack `aria-describedby`; no Settings link inside a workspace; narrow windows squeeze the main area; stale or silent save-failure notices.
+- Focus can drop after dialog failures; dialogs other than confirmations lack `aria-describedby`; stale or silent save-failure notices.
 - Label trimming differs between module and group names; Arabic digits are inconsistent; Arabic wording needs a native review.
 - Successful backup results expose full file paths to the renderer.
 - The spell-check network test is meaningful only where Windows lacks German spell checking.
