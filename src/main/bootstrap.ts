@@ -18,6 +18,7 @@ import { ManuscriptService } from './services/manuscriptService'
 import { ProjectService } from './services/projectService'
 import { SnapshotService } from './services/snapshotService'
 import { SprintService } from './services/sprintService'
+import { PlotService } from './services/plotService'
 import { TaskService } from './services/taskService'
 import { WorkspaceService } from './services/workspaceService'
 
@@ -37,6 +38,7 @@ export interface AppServices {
   manuscript: ManuscriptService
   snapshots: SnapshotService
   tasks: TaskService
+  plot: PlotService
   sprints: SprintService
   connections: ConnectionsService
   bible: BibleService
@@ -209,6 +211,7 @@ function buildServices(
     manuscript,
     snapshots: new SnapshotService(db, manuscript),
     tasks: new TaskService(db),
+    plot: new PlotService(db),
     sprints: new SprintService(db),
     connections: new ConnectionsService(db),
     bible: new BibleService(db),

@@ -58,6 +58,14 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'manuscript:groupScenes': ['p1', ['i1'], 'Act'],
   'manuscript:ungroup': ['i1'],
   'manuscript:search': ['p1', 'harbour'],
+  'plot:get': ['p1'],
+  'plot:add': ['p1', 'beat', ['Setup']],
+  'plot:update': ['m1', { title: 'Turn' }],
+  'plot:move': ['m1', 1],
+  'plot:remove': ['m1'],
+  'plot:assign': ['m1', 'i1', true],
+  'plot:arrange': ['p1', ['i1']],
+  'plot:moment': ['i1', 'Spring'],
   'tasks:list': ['p1'],
   'tasks:add': ['p1', 'Check the tides'],
   'tasks:update': ['t1', { done: true }],
@@ -158,6 +166,16 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       current: method('sprints:current'),
       finish: method('sprints:finish'),
       list: method('sprints:list')
+    },
+    plot: {
+      get: method('plot:get'),
+      add: method('plot:add'),
+      update: method('plot:update'),
+      move: method('plot:move'),
+      remove: method('plot:remove'),
+      assign: method('plot:assign'),
+      arrange: method('plot:arrange'),
+      moment: method('plot:moment')
     },
     tasks: {
       list: method('tasks:list'),

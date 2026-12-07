@@ -71,6 +71,16 @@ const bridge: Bridge<WriterApi> = {
     ungroup: invoking(CHANNELS.manuscriptUngroup),
     search: invoking(CHANNELS.manuscriptSearch)
   },
+  plot: {
+    get: invoking(CHANNELS.plotGet),
+    add: invoking(CHANNELS.plotAdd),
+    update: invoking(CHANNELS.plotUpdate),
+    move: invoking(CHANNELS.plotMove),
+    remove: invoking(CHANNELS.plotRemove),
+    assign: invoking(CHANNELS.plotAssign),
+    arrange: invoking(CHANNELS.plotArrange),
+    moment: invoking(CHANNELS.plotMoment)
+  },
   tasks: {
     list: invoking(CHANNELS.tasksList),
     add: invoking(CHANNELS.tasksAdd),

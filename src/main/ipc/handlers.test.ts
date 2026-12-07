@@ -1,3 +1,4 @@
+import { PlotService } from '../services/plotService'
 import { CHANNELS, INTERNAL_ERROR_MESSAGE, type Channel, type IpcResult } from '@shared/ipc'
 import type { BackupInfo, BackupResult, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import type { IpcMain } from 'electron'
@@ -34,6 +35,7 @@ let settings: SettingsRepo
 let manuscript: ManuscriptService
 let snapshots: SnapshotService
 let tasks: TaskService
+let plot: PlotService
 let sprints: SprintService
 let connections: ConnectionsService
 let bible: BibleService
@@ -58,6 +60,7 @@ beforeEach(async () => {
   manuscript = new ManuscriptService(database.db)
   snapshots = new SnapshotService(database.db, manuscript)
   tasks = new TaskService(database.db)
+  plot = new PlotService(database.db)
   sprints = new SprintService(database.db)
   connections = new ConnectionsService(database.db)
   bible = new BibleService(database.db)
@@ -80,6 +83,7 @@ beforeEach(async () => {
     manuscript,
     snapshots,
     tasks,
+    plot,
     sprints,
     connections,
     bible,
@@ -278,6 +282,7 @@ describe('buildHandlers', () => {
       manuscript,
       snapshots,
       tasks,
+      plot,
       sprints,
       connections,
       bible,

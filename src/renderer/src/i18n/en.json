@@ -408,7 +408,10 @@
       "violet": "Violet"
     },
     "results": "Matching cards",
-    "noResults": "No cards match."
+    "noResults": "No cards match.",
+    "structure": "Structure",
+    "threads": "Threads",
+    "timeline": "Story timeline"
   },
   "events": {
     "empty": "No event cards yet. Lay out what happens in your story.",
@@ -875,6 +878,95 @@
       "argument": "An argument starts over something small. What is it really about?",
       "journey": "Describe the first hour of a journey nobody wanted to take.",
       "object": "Pick an object from your story and tell its history in one paragraph."
+    }
+  },
+  "plot": {
+    "loadFailed": "The plan could not be loaded",
+    "structure": "Story structure",
+    "addBeats": "Add beats",
+    "newBeat": "New beat",
+    "noBeats": "No beats yet. Choose a structure and add its beats.",
+    "beatName": "Name of beat {{name}}",
+    "beatNote": "Note for {{name}}",
+    "notePlaceholder": "What happens here?",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "remove": "Delete {{name}}",
+    "removeBody": "Chapters and scenes are not deleted.",
+    "link": "Link a chapter or scene to {{name}}",
+    "linkChoose": "Link a chapter or scene",
+    "unlink": "Unlink {{name}} from {{beat}}",
+    "scene": "Scene {{number}}",
+    "sceneNamed": "Scene {{number}}: {{about}}",
+    "newThread": "New thread name",
+    "addThread": "Add thread",
+    "noThreads": "No plot threads yet.",
+    "threadName": "Name of thread {{name}}",
+    "threadColour": "Colour of {{name}}",
+    "sceneCount": "Scenes: {{number}}",
+    "noScenes": "No scenes yet. Add scene cards under Scenes.",
+    "show": "Show",
+    "everyScene": "Every scene",
+    "sceneColumn": "Scene",
+    "inThread": "{{scene}} is in {{thread}}",
+    "storyOrder": "In story order",
+    "notPlaced": "Not on the timeline",
+    "noStory": "Place scenes to put them in the order they happen.",
+    "storyTime": "Story time of {{name}}",
+    "storyTimePlaceholder": "When? e.g. day 2",
+    "earlier": "Move {{name}} earlier",
+    "later": "Move {{name}} later",
+    "takeOff": "Take {{name}} off the timeline",
+    "place": "Place {{name}}",
+    "placeShort": "Place",
+    "placeAll": "Place all in reading order",
+    "templates": {
+      "three": "Three acts",
+      "hero": "Hero's journey",
+      "cat": "Save the Cat",
+      "custom": "My own beat"
+    },
+    "template": {
+      "three": {
+        "setup": "Setup",
+        "inciting": "Inciting incident",
+        "firstTurn": "First turning point",
+        "midpoint": "Midpoint",
+        "secondTurn": "Second turning point",
+        "climax": "Climax",
+        "resolution": "Resolution"
+      },
+      "hero": {
+        "ordinary": "Ordinary world",
+        "call": "Call to adventure",
+        "refusal": "Refusal of the call",
+        "mentor": "Meeting the mentor",
+        "threshold": "Crossing the threshold",
+        "tests": "Tests, allies and enemies",
+        "approach": "Approach",
+        "ordeal": "Ordeal",
+        "reward": "Reward",
+        "roadBack": "The road back",
+        "resurrection": "Resurrection",
+        "return": "Return with the prize"
+      },
+      "cat": {
+        "openingImage": "Opening image",
+        "themeStated": "Theme stated",
+        "setup": "Setup",
+        "catalyst": "Catalyst",
+        "debate": "Debate",
+        "breakIntoTwo": "Break into act two",
+        "bStory": "B story",
+        "fun": "Fun and games",
+        "midpoint": "Midpoint",
+        "badGuys": "Bad guys close in",
+        "allLost": "All is lost",
+        "darkNight": "Dark night of the soul",
+        "breakIntoThree": "Break into act three",
+        "finale": "Finale",
+        "finalImage": "Final image"
+      }
     }
   }
 }

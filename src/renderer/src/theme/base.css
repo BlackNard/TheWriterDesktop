@@ -2578,3 +2578,78 @@ button.novel-continue {
   margin: 0 0 var(--space-2);
   white-space: pre-wrap;
 }
+
+.plot-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.plot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.plot-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plot-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.plot-card input[type='text'],
+.plot-name {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.plot-moment {
+  width: 12rem;
+}
+
+.plot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plot-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.plot-scroll {
+  overflow-x: auto;
+}
+
+.plot-table {
+  border-collapse: collapse;
+}
+
+.plot-table th,
+.plot-table td {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  text-align: start;
+}

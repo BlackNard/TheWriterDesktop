@@ -1,3 +1,4 @@
+import type { MarkKind, MarkPatch, PlotBoard } from './plot'
 import type {
   Appearance,
   AppSettings,
@@ -105,6 +106,14 @@ export const CHANNELS = {
   manuscriptGroupScenes: 'manuscript:groupScenes',
   manuscriptUngroup: 'manuscript:ungroup',
   manuscriptSearch: 'manuscript:search',
+  plotGet: 'plot:get',
+  plotAdd: 'plot:add',
+  plotUpdate: 'plot:update',
+  plotMove: 'plot:move',
+  plotRemove: 'plot:remove',
+  plotAssign: 'plot:assign',
+  plotArrange: 'plot:arrange',
+  plotMoment: 'plot:moment',
   tasksList: 'tasks:list',
   tasksAdd: 'tasks:add',
   tasksUpdate: 'tasks:update',
@@ -222,6 +231,16 @@ export interface WriterApi {
     ungroup(id: string): Promise<ManuscriptItem[]>
     search(projectId: string, query: string): Promise<ChapterMatches[]>
   }
+  plot: {
+    get(projectId: string): Promise<PlotBoard>
+    add(projectId: string, kind: MarkKind, titles: string[]): Promise<PlotBoard>
+    update(id: string, patch: MarkPatch): Promise<PlotBoard>
+    move(id: string, step: 1 | -1): Promise<PlotBoard>
+    remove(id: string): Promise<PlotBoard>
+    assign(id: string, itemId: string, on: boolean): Promise<PlotBoard>
+    arrange(projectId: string, itemIds: string[]): Promise<PlotBoard>
+    moment(itemId: string, text: string): Promise<PlotBoard>
+  }
   tasks: {
     list(projectId: string): Promise<Task[]>
     add(projectId: string, text: string): Promise<Task>
@@ -303,7 +322,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot } = bridge
   const { bible, images, notes } = bridge
   return {
     projects: {
@@ -361,6 +380,16 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       groupScenes: unwrapping(manuscript.groupScenes),
       ungroup: unwrapping(manuscript.ungroup),
       search: unwrapping(manuscript.search)
+    },
+    plot: {
+      get: unwrapping(plot.get),
+      add: unwrapping(plot.add),
+      update: unwrapping(plot.update),
+      move: unwrapping(plot.move),
+      remove: unwrapping(plot.remove),
+      assign: unwrapping(plot.assign),
+      arrange: unwrapping(plot.arrange),
+      moment: unwrapping(plot.moment)
     },
     tasks: {
       list: unwrapping(tasks.list),

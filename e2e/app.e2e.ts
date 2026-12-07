@@ -1547,6 +1547,74 @@ test('plans a scenario with event and scene cards, apart from the chapters', asy
   await verifyAndClose(second)
 })
 
+test('plans structure, plot threads and a story timeline and keeps them', async () => {
+  const first = await launch()
+  const { page } = first
+  const tab = (target: Page, name: string) => target.getByRole('link', { name, exact: true })
+
+  await test.step('two scene cards to plan with', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openScenario(page)
+    await tab(page, 'Scenes').click()
+    for (const [index, title] of ['Landing', 'Storm'].entries()) {
+      await page.getByRole('button', { name: 'Add scene' }).click()
+      await page.getByRole('textbox', { name: `Title of scene ${index + 1}` }).fill(title)
+    }
+  })
+
+  await test.step('a template adds beats and a scene is linked to one', async () => {
+    await tab(page, 'Structure').click()
+    await page.getByRole('button', { name: 'Add beats' }).click()
+    await page
+      .getByRole('combobox', { name: 'Link a chapter or scene to Climax' })
+      .selectOption({ label: 'Scene 2: Storm' })
+    await expect(
+      page.getByRole('button', { name: 'Unlink Scene 2: Storm from Climax' })
+    ).toBeVisible()
+    await shot(page, 'structure')
+  })
+
+  await test.step('a thread is ticked across the scenes', async () => {
+    await tab(page, 'Threads').click()
+    await page.getByRole('textbox', { name: 'New thread name' }).fill('Love')
+    await page.keyboard.press('Enter')
+    const love = page.getByRole('checkbox', { name: 'Scene 2: Storm is in Love' })
+    await love.click()
+    await expect(love).toBeChecked()
+    await shot(page, 'threads')
+  })
+
+  await test.step('story order differs from reading order', async () => {
+    await tab(page, 'Story timeline').click()
+    await page.getByRole('button', { name: 'Place all in reading order' }).click()
+    await page.getByRole('button', { name: 'Move Scene 2: Storm earlier' }).click()
+    await page.getByRole('textbox', { name: 'Story time of Scene 2: Storm' }).fill('Day one')
+    await shot(page, 'story-timeline')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('the plan survives a restart, also in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await openScenario(again)
+    await tab(again, 'Story timeline').click()
+    const placed = again.getByRole('list', { name: 'In story order' }).getByRole('textbox')
+    await expect(placed.first()).toHaveAccessibleName('Story time of Scene 2: Storm')
+    await expect(placed.first()).toHaveValue('Day one')
+    await tab(again, 'Threads').click()
+    await expect(again.getByRole('checkbox', { name: 'Scene 2: Storm is in Love' })).toBeChecked()
+    await again.getByRole('button', { name: 'العربية' }).click()
+    await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
+    await tab(again, 'البنية').click()
+    await expect(again.getByRole('textbox', { name: 'اسم المحطة Climax' })).toBeVisible()
+    await shot(again, 'structure-arabic')
+  })
+
+  await verifyAndClose(second)
+})
+
 test('keeps a library of novels with details, covers and a writing streak', async () => {
   const first = await launch()
   const { page } = first

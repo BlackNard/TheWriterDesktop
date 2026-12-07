@@ -408,7 +408,10 @@
       "violet": "بنفسجي"
     },
     "results": "البطاقات المطابقة",
-    "noResults": "لا توجد بطاقات مطابقة."
+    "noResults": "لا توجد بطاقات مطابقة.",
+    "structure": "البنية",
+    "threads": "الخيوط",
+    "timeline": "الخط الزمني"
   },
   "events": {
     "empty": "لا توجد بطاقات أحداث بعد. رتّب ما يحدث في قصتك.",
@@ -875,6 +878,95 @@
       "argument": "يبدأ جدال على أمر صغير. ما حقيقة سببه؟",
       "journey": "صف الساعة الأولى من رحلة لم يرغب أحد في القيام بها.",
       "object": "اختر شيئًا من قصتك واروِ تاريخه في فقرة واحدة."
+    }
+  },
+  "plot": {
+    "loadFailed": "تعذّر تحميل الخطة",
+    "structure": "بنية القصة",
+    "addBeats": "إضافة المحطات",
+    "newBeat": "محطة جديدة",
+    "noBeats": "لا محطات بعد. اختر بنية وأضف محطاتها.",
+    "beatName": "اسم المحطة {{name}}",
+    "beatNote": "ملاحظة {{name}}",
+    "notePlaceholder": "ماذا يحدث هنا؟",
+    "moveUp": "نقل {{name}} إلى أعلى",
+    "moveDown": "نقل {{name}} إلى أسفل",
+    "remove": "حذف {{name}}",
+    "removeBody": "لا تُحذف الفصول ولا المشاهد.",
+    "link": "ربط فصل أو مشهد بـ {{name}}",
+    "linkChoose": "اربط فصلاً أو مشهداً",
+    "unlink": "فك ربط {{name}} من {{beat}}",
+    "scene": "المشهد {{number}}",
+    "sceneNamed": "المشهد {{number}}: {{about}}",
+    "newThread": "اسم الخيط الجديد",
+    "addThread": "إضافة خيط",
+    "noThreads": "لا خيوط حبكة بعد.",
+    "threadName": "اسم الخيط {{name}}",
+    "threadColour": "لون {{name}}",
+    "sceneCount": "المشاهد: {{number}}",
+    "noScenes": "لا مشاهد بعد. أضف بطاقات المشاهد في «المشاهد».",
+    "show": "عرض",
+    "everyScene": "كل المشاهد",
+    "sceneColumn": "المشهد",
+    "inThread": "{{scene}} ضمن {{thread}}",
+    "storyOrder": "بترتيب أحداث القصة",
+    "notPlaced": "خارج الخط الزمني",
+    "noStory": "ضع المشاهد لترتيبها حسب وقت حدوثها.",
+    "storyTime": "زمن {{name}} في القصة",
+    "storyTimePlaceholder": "متى؟ مثلاً اليوم الثاني",
+    "earlier": "تقديم {{name}}",
+    "later": "تأخير {{name}}",
+    "takeOff": "إزالة {{name}} من الخط الزمني",
+    "place": "وضع {{name}}",
+    "placeShort": "وضع",
+    "placeAll": "وضع الكل بترتيب القراءة",
+    "templates": {
+      "three": "ثلاثة فصول",
+      "hero": "رحلة البطل",
+      "cat": "أنقذ القطة",
+      "custom": "محطة من عندي"
+    },
+    "template": {
+      "three": {
+        "setup": "التمهيد",
+        "inciting": "الحدث المحرّك",
+        "firstTurn": "نقطة التحول الأولى",
+        "midpoint": "المنتصف",
+        "secondTurn": "نقطة التحول الثانية",
+        "climax": "الذروة",
+        "resolution": "الحل"
+      },
+      "hero": {
+        "ordinary": "العالم المألوف",
+        "call": "نداء المغامرة",
+        "refusal": "رفض النداء",
+        "mentor": "لقاء المرشد",
+        "threshold": "عبور العتبة",
+        "tests": "اختبارات وحلفاء وأعداء",
+        "approach": "الاقتراب",
+        "ordeal": "المحنة",
+        "reward": "المكافأة",
+        "roadBack": "طريق العودة",
+        "resurrection": "البعث",
+        "return": "العودة بالغنيمة"
+      },
+      "cat": {
+        "openingImage": "الصورة الافتتاحية",
+        "themeStated": "طرح الفكرة",
+        "setup": "التمهيد",
+        "catalyst": "الشرارة",
+        "debate": "التردد",
+        "breakIntoTwo": "دخول الفصل الثاني",
+        "bStory": "القصة الثانوية",
+        "fun": "لبّ المتعة",
+        "midpoint": "المنتصف",
+        "badGuys": "تضييق الخناق",
+        "allLost": "ضياع كل شيء",
+        "darkNight": "ليلة الروح المظلمة",
+        "breakIntoThree": "دخول الفصل الثالث",
+        "finale": "الخاتمة",
+        "finalImage": "الصورة الأخيرة"
+      }
     }
   }
 }

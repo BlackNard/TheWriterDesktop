@@ -10,6 +10,7 @@ import type { IdeasService } from '../services/ideasService'
 import type { LibraryService } from '../services/libraryService'
 import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
+import type { PlotService } from '../services/plotService'
 import type { ProjectService } from '../services/projectService'
 import type { SnapshotService } from '../services/snapshotService'
 import type { SprintService } from '../services/sprintService'
@@ -27,6 +28,7 @@ export interface HandlerDeps {
   manuscript: ManuscriptService
   snapshots: SnapshotService
   tasks: TaskService
+  plot: PlotService
   sprints: SprintService
   connections: ConnectionsService
   bible: BibleService
@@ -85,7 +87,7 @@ function handling(report: Report) {
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
     deps
-  const { ideas, snapshots, tasks, sprints, bible, images, notes } = deps
+  const { ideas, snapshots, tasks, sprints, bible, images, notes, plot } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -98,6 +100,7 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const templateId = (value: unknown) => requireText(value, 'Template id')
   const itemId = (value: unknown) => requireText(value, 'Item id')
   const snapshotId = (value: unknown) => requireText(value, 'Snapshot id')
+  const markId = (value: unknown) => requireText(value, 'Beat or thread id')
   const taskId = (value: unknown) => requireText(value, 'To-do id')
   const sprintId = (value: unknown) => requireText(value, 'Sprint id')
   return {
@@ -158,6 +161,14 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.manuscriptSearch]: handler((id, query) =>
       manuscript.search(projectId(id), requireText(query, 'A search'))
     ),
+    [CHANNELS.plotGet]: handler((id) => plot.get(projectId(id))),
+    [CHANNELS.plotAdd]: handler((id, kind, titles) => plot.add(projectId(id), kind, titles)),
+    [CHANNELS.plotUpdate]: handler((id, patch) => plot.update(markId(id), patch)),
+    [CHANNELS.plotMove]: handler((id, step) => plot.move(markId(id), step)),
+    [CHANNELS.plotRemove]: handler((id) => plot.remove(markId(id))),
+    [CHANNELS.plotAssign]: handler((id, item, on) => plot.assign(markId(id), item, on)),
+    [CHANNELS.plotArrange]: handler((id, ids) => plot.arrange(projectId(id), ids)),
+    [CHANNELS.plotMoment]: handler((id, text) => plot.moment(itemId(id), text)),
     [CHANNELS.tasksList]: handler((id) => tasks.list(projectId(id))),
     [CHANNELS.tasksAdd]: handler((id, text) => tasks.add(projectId(id), text)),
     [CHANNELS.tasksUpdate]: handler((id, patch) => tasks.update(taskId(id), patch)),

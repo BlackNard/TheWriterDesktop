@@ -7,6 +7,7 @@ import { vi } from 'vitest'
 import { fakeBible, fakeConnections, fakeImages, fakeNotes } from './testBible'
 import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
+import { fakePlot } from './testPlot'
 import { fakeManuscript } from './testManuscript'
 import { fakeSnapshots } from './testSnapshots'
 import { fakeSprints } from './testSprints'
@@ -115,6 +116,7 @@ export function fakeApi(projects: Project[] = []) {
     manuscript,
     snapshots: fakeSnapshots(manuscript),
     tasks: fakeTasks(),
+    plot: fakePlot(),
     sprints,
     bible,
     images: fakeImages(),
