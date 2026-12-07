@@ -44,9 +44,9 @@ const TEXTS: Record<Language, Texts> = {
   }
 }
 
-const LEFT_TO_RIGHT = '‪'
-const RIGHT_TO_LEFT = '‫'
-const END_DIRECTION = '‬'
+const LEFT_TO_RIGHT = '\u202a'
+const RIGHT_TO_LEFT = '\u202b'
+const END_DIRECTION = '\u202c'
 
 export function startupMessage(
   locale: string,

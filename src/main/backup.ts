@@ -19,6 +19,8 @@ const KEPT: Record<BackupKind, number> = { daily: 7, premigrate: 5, manual: 10 }
 const STARTING_VERSION = /^premigrate-v(\d+)-/
 const SIDECAR_SUFFIXES = ['-journal', '-wal', '-shm']
 const NO_FOLDER_CODES = ['ENOENT', 'ENOTDIR']
+const LEFTOVER = /^(daily|premigrate|manual)-.+\.db\.[0-9a-f-]{36}\.tmp(-journal|-wal|-shm)?$/
+const LEFTOVER_AGE_MS = 6 * 60 * 60 * 1000
 
 export async function createBackup(
   db: Db,
@@ -75,6 +77,22 @@ export function pruneBackups(dir: string, now: Date = new Date()): void {
     const surplus =
       kind === 'premigrate' ? surplusUpgradeCopies(newestFirst) : newestFirst.slice(KEPT[kind])
     for (const backup of surplus) removeIfPossible(backup.file)
+  }
+  removeLeftovers(dir, now)
+}
+
+function removeLeftovers(dir: string, now: Date): void {
+  for (const name of readNames(dir).filter((entry) => LEFTOVER.test(entry))) {
+    const file = join(dir, name)
+    if (now.getTime() - modifiedAt(file) > LEFTOVER_AGE_MS) removeIfPossible(file)
+  }
+}
+
+function modifiedAt(file: string): number {
+  try {
+    return statSync(file).mtimeMs
+  } catch {
+    return Number.POSITIVE_INFINITY
   }
 }
 

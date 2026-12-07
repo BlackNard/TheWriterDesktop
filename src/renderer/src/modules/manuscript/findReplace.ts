@@ -39,6 +39,24 @@ interface Change extends Partial<Search> {
 const key = new PluginKey<MatchState>('findReplace')
 const EMPTY: MatchState = { term: '', caseSensitive: false, matches: [], current: 0 }
 const BREAK = '\u0000'
+const ARABIC_MARK = /[\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e4\u06e7\u06e8\u06ea-\u06ed]/
+
+function withoutMarks(text: string): { bare: string; positions: number[] } {
+  let bare = ''
+  const positions: number[] = []
+  for (let index = 0; index < text.length; index += 1) {
+    if (ARABIC_MARK.test(text[index])) continue
+    bare += text[index]
+    positions.push(index)
+  }
+  return { bare, positions }
+}
+
+function endOf(text: string, last: number): number {
+  let end = last + 1
+  while (end < text.length && ARABIC_MARK.test(text[end])) end += 1
+  return end
+}
 
 export function matchState(state: EditorState): MatchState {
   return key.getState(state) ?? EMPTY
@@ -60,17 +78,20 @@ function lower(text: string): string {
 function findMatches(doc: DocumentNode, { term, caseSensitive }: Search): Match[] {
   if (!term) return []
   const fold = (value: string) => plainSpaces(caseSensitive ? value : lower(value))
-  const needle = fold(term)
+  const needle = withoutMarks(fold(term)).bare
+  if (!needle) return []
   const matches: Match[] = []
   doc.descendants((node, position) => {
     if (!node.isTextblock) return true
     const text = node.textBetween(0, node.content.size, '', BREAK)
-    const haystack = fold(text)
-    let index = haystack.indexOf(needle)
+    const folded = fold(text)
+    const { bare, positions } = withoutMarks(folded)
+    let index = bare.indexOf(needle)
     while (index !== -1) {
-      const from = position + 1 + index
-      matches.push({ from, to: from + needle.length })
-      index = haystack.indexOf(needle, index + 1)
+      const start = positions[index]
+      const end = endOf(folded, positions[index + needle.length - 1])
+      matches.push({ from: position + 1 + start, to: position + 1 + end })
+      index = bare.indexOf(needle, index + 1)
     }
     return false
   })

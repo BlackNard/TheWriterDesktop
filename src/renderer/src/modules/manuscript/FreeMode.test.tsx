@@ -180,6 +180,14 @@ describe('free writing page', () => {
     expect(within(box).getByText('precious')).toBeInTheDocument()
   })
 
+  it('does not take typing while the page is being moved', async () => {
+    const { user, box } = await open()
+    await type(box, 'moving')
+    api.manuscript.makeChapter.mockReturnValue(new Promise(() => undefined))
+    await user.click(screen.getByRole('button', { name: f.makeChapter }))
+    await waitFor(() => expect(box).toHaveAttribute('contenteditable', 'false'))
+  })
+
   it('changes writing direction on the page', async () => {
     const { user } = await open()
     await user.click(screen.getByRole('button', { name: en.editor.rightToLeft }))
