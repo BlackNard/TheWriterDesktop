@@ -1837,6 +1837,45 @@ test('explains how to recover a damaged library and refuses permissions', async 
   })
 })
 
+test('imports an Obsidian vault, sorting each note, and moves a note afterwards', async () => {
+  const session = await launch()
+  const { app, page } = session
+  const vault = join(temporary, 'Vault')
+  mkdirSync(join(vault, 'Characters'), { recursive: true })
+  writeFileSync(join(vault, 'Characters', 'Mara.md'), 'Sails from [[Pier]].')
+  writeFileSync(join(vault, 'Characters', 'Jonas.md'), '')
+  writeFileSync(join(vault, 'Pier.md'), '## Grey\nA **cold** pier near [[Mara]].')
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [folder] })) as never
+  }, vault)
+
+  await test.step('each note is placed before importing', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Story bible' }).click()
+    await page.getByRole('button', { name: 'Import from Obsidian' }).click()
+    await page.getByRole('combobox', { name: 'Where Pier goes' }).selectOption('note')
+    await page
+      .getByRole('combobox', { name: 'Profile for Pier' })
+      .selectOption('k:Characters/Mara.md')
+    await shot(page, 'vault-import')
+    await page.getByRole('button', { name: 'Import notes: 3' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'New profiles: 2' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
+  })
+
+  await test.step('the note is readable and can move to another profile', async () => {
+    await page.getByRole('link', { name: 'Mara' }).click()
+    await page.getByRole('button', { name: 'Pier', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: /Pier/ })).toContainText('A cold pier near Mara.')
+    await page.getByRole('combobox', { name: 'Move to another profile…' }).selectOption('Jonas')
+    await page.getByRole('link', { name: 'Jonas' }).click()
+    await expect(page.getByRole('button', { name: 'Pier', exact: true })).toBeVisible()
+  })
+
+  await verifyAndClose(session)
+})
+
 test('keeps a library of novels with details, covers and a writing streak', async () => {
   const first = await launch()
   const { page } = first

@@ -10,6 +10,7 @@ import { EntryList } from './EntryList'
 import { ProfileBody } from './ProfileBody'
 import { ProfileHeader } from './ProfileHeader'
 import { useBible } from './useBible'
+import { VaultImport } from './VaultImport'
 
 export function BibleModule({ projectId, itemId }: { projectId: string; itemId?: string }) {
   const { t } = useTranslation()
@@ -42,6 +43,7 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
         <h1>
           <bdi>{entry ? moduleLabel(entry, t) : t('module.bible.title')}</bdi>
         </h1>
+        <VaultImport projectId={projectId} entries={entries} onDone={() => void reload()} />
       </header>
       <div className="bible-layout">
         <EntryList

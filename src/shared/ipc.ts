@@ -1,3 +1,4 @@
+import type { VaultChoice, VaultResult, VaultScan } from './vault'
 import type { MusicLibrary } from './music'
 import type { CardPatch, IdeaBoard, TurnKind } from './ideaBoard'
 import type { MarkKind, MarkPatch, PlotBoard } from './plot'
@@ -127,6 +128,9 @@ export const CHANNELS = {
   musicCreatePlaylist: 'music:createPlaylist',
   musicRemovePlaylist: 'music:removePlaylist',
   musicSetInPlaylist: 'music:setInPlaylist',
+  notesTransfer: 'notes:transfer',
+  vaultScan: 'vault:scan',
+  vaultApply: 'vault:apply',
   plotGet: 'plot:get',
   plotAdd: 'plot:add',
   plotUpdate: 'plot:update',
@@ -274,6 +278,10 @@ export interface WriterApi {
     removePlaylist(id: string): Promise<MusicLibrary>
     setInPlaylist(playlistId: string, trackId: string, on: boolean): Promise<MusicLibrary>
   }
+  vault: {
+    scan(): Promise<VaultScan | null>
+    apply(projectId: string, choices: VaultChoice[]): Promise<VaultResult>
+  }
   plot: {
     get(projectId: string): Promise<PlotBoard>
     add(projectId: string, kind: MarkKind, titles: string[]): Promise<PlotBoard>
@@ -324,6 +332,7 @@ export interface WriterApi {
     get(id: string): Promise<NoteDocument>
     rename(id: string, title: string): Promise<NoteEntry>
     move(id: string, folderId: string | null): Promise<NoteEntry[]>
+    transfer(id: string, ownerId: string): Promise<NoteEntry[]>
     delete(id: string): Promise<NoteEntry[]>
     saveBody(id: string, body: DocNode): Promise<SavedNote>
     linkables(projectId: string): Promise<LinkTarget[]>
@@ -365,7 +374,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board, exports: files, music } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board, exports: files, music, vault } = bridge
   const { bible, images, notes } = bridge
   return {
     projects: {
@@ -446,6 +455,10 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       removePlaylist: unwrapping(music.removePlaylist),
       setInPlaylist: unwrapping(music.setInPlaylist)
     },
+    vault: {
+      scan: unwrapping(vault.scan),
+      apply: unwrapping(vault.apply)
+    },
     plot: {
       get: unwrapping(plot.get),
       add: unwrapping(plot.add),
@@ -493,6 +506,7 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       get: unwrapping(notes.get),
       rename: unwrapping(notes.rename),
       move: unwrapping(notes.move),
+      transfer: unwrapping(notes.transfer),
       delete: unwrapping(notes.delete),
       saveBody: unwrapping(notes.saveBody),
       linkables: unwrapping(notes.linkables),

@@ -858,7 +858,8 @@
     "backToBible": "Back to the story bible",
     "connections": "Connections",
     "mentions": "mentions",
-    "linkMissing": "That entry no longer exists."
+    "linkMissing": "That entry no longer exists.",
+    "moveToProfile": "Move to another profile…"
   },
   "biblePanel": {
     "title": "Story bible",
@@ -1115,5 +1116,37 @@
     "remove": "Delete {{name}}",
     "stop": "Stop",
     "offline": "This link needs an internet connection."
+  },
+  "vault": {
+    "open": "Import from Obsidian",
+    "title": "Notes from {{name}}",
+    "hint": "Choose where each note goes. Your vault is not changed. Pictures and attachments are not imported.",
+    "skipped": "Files too large or over the limit: {{number}}",
+    "none": "No Markdown notes were found in that folder.",
+    "folder": "Show folder",
+    "allFolders": "All folders",
+    "top": "Top of the vault",
+    "moveAll": "Move all shown to…",
+    "ownerAll": "Profile for all shown notes",
+    "placeFor": "Where {{name}} goes",
+    "profileFor": "Profile for {{name}}",
+    "chooseProfile": "Choose a profile…",
+    "newProfile": "{{name}} (new)",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}",
+    "homeless": "Notes still needing a profile: {{number}}",
+    "run": "Import notes: {{number}}",
+    "done": "Imported. New profiles: {{profiles}}. Notes: {{notes}}. Ideas: {{ideas}}. Chapters: {{chapters}}.",
+    "close": "Close",
+    "kind": {
+      "character": "Character",
+      "location": "Place",
+      "term": "Term",
+      "note": "Note on a profile",
+      "idea": "Idea",
+      "chapter": "Chapter",
+      "skip": "Do not import"
+    }
   }
 }

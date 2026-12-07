@@ -142,6 +142,28 @@ export class NotesService {
     })
   }
 
+  transfer(id: string, ownerId: unknown): NoteEntry[] {
+    const row = this.requireNote(id)
+    if (row.typeKey === 'folder') throw new ValidationError('A folder stays with its profile')
+    const from = this.ownerOf(row)
+    const to = this.requireOwner(typeof ownerId === 'string' ? ownerId : '')
+    if (to.projectId !== from.projectId) throw new ValidationError('That is another novel')
+    return this.db.transaction(() => {
+      if (to.id !== from.id) {
+        if (this.entries(to).filter((note) => note.typeKey === 'note').length >= NOTE_LIMITS.notes) {
+          throw new ValidationError(`There is a limit of ${NOTE_LIMITS.notes} notes`)
+        }
+        const left = this.items
+          .childIds(row.projectId, 'note', row.parentId)
+          .filter((sibling) => sibling !== row.id)
+        this.items.arrange(row.parentId, left)
+        this.items.arrange(to.id, [...this.items.childIds(row.projectId, 'note', to.id), row.id])
+        this.projects.touch(row.projectId, this.timestamp())
+      }
+      return this.entries(from)
+    })
+  }
+
   delete(id: string): NoteEntry[] {
     const row = this.requireNote(id)
     const owner = this.ownerOf(row)

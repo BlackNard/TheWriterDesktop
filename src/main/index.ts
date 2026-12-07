@@ -1,3 +1,4 @@
+import { VaultService } from './vault/vaultService'
 import { MusicService } from './music/musicService'
 import { chooseAudioFiles, reserveMusicScheme, serveMusic } from './music/protocol'
 import { join } from 'node:path'
@@ -188,13 +189,17 @@ async function start(): Promise<void> {
       chooseAudioFiles
     )
     serveMusic((id) => music.fileOf(id))
+    const files = fileChoices(
+      () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    )
     const handlers = buildHandlers({
       music,
+      vault: new VaultService(result.db, result.services, () => files.folder()),
       ...result.services,
       exports: new ExportService(
         result.db,
         result.services,
-        fileChoices(() => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]),
+        files,
         printFonts
       ),
       backups: backupsIn(result.db, backupsDir),

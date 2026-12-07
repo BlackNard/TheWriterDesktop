@@ -93,6 +93,10 @@ const bridge: Bridge<WriterApi> = {
     removePlaylist: invoking(CHANNELS.musicRemovePlaylist),
     setInPlaylist: invoking(CHANNELS.musicSetInPlaylist)
   },
+  vault: {
+    scan: invoking(CHANNELS.vaultScan),
+    apply: invoking(CHANNELS.vaultApply)
+  },
   plot: {
     get: invoking(CHANNELS.plotGet),
     add: invoking(CHANNELS.plotAdd),
@@ -140,6 +144,7 @@ const bridge: Bridge<WriterApi> = {
     get: invoking(CHANNELS.notesGet),
     rename: invoking(CHANNELS.notesRename),
     move: invoking(CHANNELS.notesMove),
+    transfer: invoking(CHANNELS.notesTransfer),
     delete: invoking(CHANNELS.notesDelete),
     saveBody: invoking(CHANNELS.notesSaveBody),
     linkables: invoking(CHANNELS.notesLinkables),
