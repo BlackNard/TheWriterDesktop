@@ -33,6 +33,11 @@ export class IdeasRepo {
     )
   }
 
+  detach(id: string): void {
+    this.db.run('DELETE FROM idea_links WHERE first_id = ? OR second_id = ?', id, id)
+    this.db.run("UPDATE idea_cards SET became_id = NULL, became_kind = '' WHERE idea_id = ?", id)
+  }
+
   remove(id: string): void {
     this.db.run('DELETE FROM ideas WHERE id = ?', id)
   }

@@ -5,6 +5,11 @@ import { currentVersion } from '../db/migrate'
 import { NotFoundError } from '../services/errors'
 
 const FORMAT = 'thewriter-novel'
+const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+const WHOLE_ID = new RegExp(`^${UUID}$`)
+const ANY_ID = new RegExp(UUID, 'g')
+const LOOSE_REFS = ['last_chapter_id', 'became_id']
+const JSON_COLUMNS = ['body_json', 'attributes']
 
 interface TableSpec {
   name: string
@@ -104,46 +109,66 @@ export function importNovel(db: Db, text: string): string {
     for (const row of tables[name]) {
       for (const column of ids) {
         const old = row[column]
-        if (typeof old !== 'string' || !old || renamed.has(old)) refuse()
+        if (typeof old !== 'string' || !WHOLE_ID.test(old) || renamed.has(old)) refuse()
         renamed.set(old, randomUUID())
       }
     }
   }
-  const pattern = new RegExp(
-    [...renamed.keys()]
-      .sort((first, second) => second.length - first.length)
-      .map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('|'),
-    'g'
-  )
   const created = new Set(renamed.values())
 
   const bound = (value: Stored): SqlParam => {
     if (value === null || typeof value === 'number') return value
-    if (typeof value === 'string') return value.replace(pattern, (id) => renamed.get(id)!)
+    if (typeof value === 'string') return value.replace(ANY_ID, (id) => renamed.get(id) ?? id)
     if (isRecord(value) && typeof value.blob === 'string') return Buffer.from(value.blob, 'base64')
     return refuse()
+  }
+
+  const checked = (column: string, type: string, value: SqlParam): SqlParam => {
+    if (value === null) return value
+    const fits =
+      type === 'TEXT'
+        ? typeof value === 'string'
+        : type === 'BLOB'
+          ? value instanceof Uint8Array
+          : typeof value === 'number'
+    if (!fits) refuse()
+    if (column === 'language' && value !== 'en' && value !== 'ar') refuse()
+    if (JSON_COLUMNS.includes(column)) JSON.parse(value as string)
+    return value
   }
 
   try {
     db.transaction(() => {
       db.exec('PRAGMA defer_foreign_keys = ON')
       for (const { name, ids, refs } of TABLES) {
-        const columns = db
-          .all<{ name: string }>(`SELECT name FROM pragma_table_info('${name}')`)
-          .map((column) => column.name)
-          .filter((column) => column !== 'seq')
+        const types = new Map(
+          db
+            .all<{ name: string; type: string }>(
+              `SELECT name, type FROM pragma_table_info('${name}')`
+            )
+            .filter((column) => column.name !== 'seq')
+            .map((column) => [column.name, column.type.toUpperCase()])
+        )
+        const columns = [...types.keys()]
         for (const row of tables[name]) {
           const used = columns.filter((column) => Object.hasOwn(row, column))
           if ([...ids, ...refs].some((column) => columns.includes(column) && !used.includes(column))) {
             const optional = ['last_chapter_id', 'parent_id', 'became_id']
             if ([...ids, ...refs].some((c) => !used.includes(c) && !optional.includes(c))) refuse()
           }
-          const values = new Map(used.map((column) => [column, bound(row[column])]))
-          for (const column of refs) {
+          const values = new Map(
+            used.map((column) => [column, checked(column, types.get(column)!, bound(row[column]))])
+          )
+          const outside = (column: string) => {
             const value = values.get(column)
-            if (value !== undefined && value !== null && !created.has(value as string)) refuse()
+            return value !== undefined && value !== null && !created.has(value as string)
           }
+          if (name === 'idea_links' && refs.some(outside)) continue
+          for (const column of LOOSE_REFS.filter(outside)) {
+            values.set(column, null)
+            if (column === 'became_id') values.set('became_kind', '')
+          }
+          if (refs.some(outside)) refuse()
           if (name === 'idea_links') {
             const pair = [values.get('first_id') as string, values.get('second_id') as string].sort()
             values.set('first_id', pair[0])

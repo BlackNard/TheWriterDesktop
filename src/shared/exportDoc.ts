@@ -122,7 +122,7 @@ export function bookToHtml(book: Book, fonts: string): string {
         )}</section>`
     )
     .join('')
-  return `<!doctype html><html lang="${book.language}"><head><meta charset="utf-8"><title>${escapeMarkup(
+  return `<!doctype html><html lang="${direction === 'rtl' ? 'ar' : 'en'}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"><title>${escapeMarkup(
     book.title
   )}</title><style>${fonts}${PRINT_STYLES}</style></head><body>${cover}${title}${chapters}</body></html>`
 }

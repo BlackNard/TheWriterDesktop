@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { copyFileSync, mkdirSync, rmSync, statSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync } from 'node:fs'
+import { copyFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import {
   AUDIO_EXTENSIONS,
@@ -60,16 +61,22 @@ export class MusicService {
   async addFiles(): Promise<MusicLibrary> {
     const chosen = await this.choose()
     mkdirSync(this.folder, { recursive: true })
-    for (const source of chosen) {
+    const room = MUSIC_LIMITS.tracks - this.library().tracks.length
+    if (chosen.length > room) {
+      throw new ValidationError(`There is a limit of ${MUSIC_LIMITS.tracks}`)
+    }
+    const wanted = chosen.map((source) => {
       const extension = extname(source).slice(1).toLowerCase()
       if (!(AUDIO_EXTENSIONS as readonly string[]).includes(extension)) {
         throw new ValidationError('That is not an audio file')
       }
       if (statSync(source).size > LARGEST_FILE) throw new ValidationError('The file is too large')
-      this.requireRoom('tracks', MUSIC_LIMITS.tracks)
+      return { source, extension }
+    })
+    for (const { source, extension } of wanted) {
       const id = randomUUID()
       const file = `${id}.${extension}`
-      copyFileSync(source, join(this.folder, file))
+      await copyFile(source, join(this.folder, file))
       const title = basename(source, extname(source)).slice(0, MUSIC_LIMITS.title) || file
       this.db.run('INSERT INTO tracks (id, title, file) VALUES (?, ?, ?)', id, title, file)
     }

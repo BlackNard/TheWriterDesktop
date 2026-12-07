@@ -68,6 +68,12 @@ describe('MusicService', () => {
     expect(existsSync(copy)).toBe(false)
   })
 
+  it('adds nothing when one of the chosen files is not audio', async () => {
+    chosen = [chosen[0], join(folder, 'writer.db')]
+    await expect(music.addFiles()).rejects.toThrow(ValidationError)
+    expect(music.library().tracks).toEqual([])
+  })
+
   it('refuses other files and links', async () => {
     chosen = [join(folder, 'writer.db')]
     await expect(music.addFiles()).rejects.toThrow(ValidationError)

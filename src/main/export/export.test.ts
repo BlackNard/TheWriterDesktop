@@ -179,6 +179,34 @@ describe('ExportService', () => {
     expect(db.all('SELECT id FROM projects')).toHaveLength(3)
   })
 
+  it('imports a novel whose last chapter is gone and whose idea moved away', async () => {
+    const ideas = new IdeasService(db)
+    const board = new IdeaBoardService(db, {
+      manuscript,
+      bible: new BibleService(db),
+      notes: new NotesService(db)
+    })
+    const first = '11111111-1111-4111-8111-111111111111'
+    const second = '22222222-2222-4222-8222-222222222222'
+    ideas.keep(first, project, 'Lighthouse')
+    ideas.keep(second, project, 'Storm')
+    board.link(first, second, true)
+    ideas.keep(second, null, 'Storm')
+    expect(db.all('SELECT * FROM idea_links')).toEqual([])
+    db.run('UPDATE projects SET last_chapter_id = ?', second)
+    await exports.save(project)
+    await expect(exports.load()).resolves.toMatchObject({ projectId: expect.any(String) })
+  })
+
+  it('refuses a language that would reach the print page as markup', async () => {
+    const path = join(folder, 'Tides.twnovel')
+    await exports.save(project)
+    const file = JSON.parse(readFileSync(path, 'utf8'))
+    file.tables.projects[0].language = 'en"><img src="x">'
+    writeFileSync(path, JSON.stringify(file))
+    await expect(exports.load()).rejects.toThrow(ValidationError)
+  })
+
   it('refuses files that are not novels or point outside themselves', async () => {
     const path = join(folder, 'Tides.twnovel')
     writeFileSync(path, 'not json')

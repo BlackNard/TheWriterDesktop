@@ -102,7 +102,11 @@ export class ExportService {
       NOVEL_EXTENSION
     )
     if (!file) return { saved: false }
-    writeWhole(file, exportNovel(this.db, project.id))
+    const novel = exportNovel(this.db, project.id)
+    if (Buffer.byteLength(novel) > LARGEST_IMPORT) {
+      throw new ValidationError('The novel is too large for one file')
+    }
+    writeWhole(file, novel)
     return { saved: true }
   }
 
