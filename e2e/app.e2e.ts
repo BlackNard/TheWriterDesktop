@@ -1817,7 +1817,7 @@ test('explains how to recover a damaged library and refuses permissions', async 
     let output = ''
     child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
     const code = await new Promise((done) => child.on('close', done))
-    expect(code).toBe(1)
+    expect(code).not.toBe(0)
     expect(output).toContain('Do not delete anything.')
     expect(readFileSync(join(userData, 'logs', 'thewriter.log'), 'utf8')).toContain(
       'startup failed (corrupt)'

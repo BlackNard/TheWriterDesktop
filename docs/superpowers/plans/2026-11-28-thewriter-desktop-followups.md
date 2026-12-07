@@ -29,6 +29,7 @@
 - Unsaved changes in the novel card editor are discarded without asking when a shortcut, navigation or closing the window leaves the Library.
 - A one-character idea can remain if the Library capture line is erased and the page is left by keyboard without the line losing focus.
 - The Playwright worker crashed with code 3221226505, seen twice in full end-to-end runs on 2026-12-05; the cause is unknown and it did not recur in 150 repeated short tests.
+- A headless start that fails sometimes crashes while exiting (access violation after the message and log are written); the dialog path was not tried.
 - Undoing a deletion that was already saved counts those words again.
 - A failed sprint recovery shows the generic backup warning.
 - Search time on a very large novel is unmeasured.
