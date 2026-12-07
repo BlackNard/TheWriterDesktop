@@ -2,6 +2,9 @@ import { CHANNELS, INTERNAL_ERROR_MESSAGE, type Channel, type IpcResult } from '
 import type { AppSettings, BackupInfo, BackupResult } from '@shared/types'
 import { isRecord, ValidationError } from '@shared/validation'
 import type { SettingsRepo } from '../repos/settingsRepo'
+import type { BibleService } from '../services/bibleService'
+import type { NotesService } from '../services/notesService'
+import type { ProfileImageService } from '../services/profileImageService'
 import type { ConnectionsService } from '../services/connectionsService'
 import type { IdeasService } from '../services/ideasService'
 import type { LibraryService } from '../services/libraryService'
@@ -26,6 +29,9 @@ export interface HandlerDeps {
   tasks: TaskService
   sprints: SprintService
   connections: ConnectionsService
+  bible: BibleService
+  images: ProfileImageService
+  notes: NotesService
   backups: {
     runNow(): Promise<BackupResult>
     list(): BackupInfo[]
@@ -79,7 +85,7 @@ function handling(report: Report) {
 export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
   const { projects, library, workspace, settings, manuscript, connections, backups, warnings } =
     deps
-  const { ideas, snapshots, tasks, sprints } = deps
+  const { ideas, snapshots, tasks, sprints, bible, images, notes } = deps
   const report = reporting(deps.onInternalError)
   const handler = handling(report)
   const runBackup = async (): Promise<BackupResult> => {
@@ -167,6 +173,31 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.snapshotsCreate]: handler((id, name) => snapshots.create(itemId(id), name)),
     [CHANNELS.snapshotsRemove]: handler((id) => snapshots.remove(snapshotId(id))),
     [CHANNELS.snapshotsRestore]: handler((id) => snapshots.restore(snapshotId(id))),
+    [CHANNELS.bibleList]: handler((id) => bible.list(projectId(id))),
+    [CHANNELS.bibleCreate]: handler((id, input) => bible.create(projectId(id), input)),
+    [CHANNELS.bibleGet]: handler((id) => bible.get(itemId(id))),
+    [CHANNELS.bibleUpdate]: handler((id, patch) => bible.update(itemId(id), patch)),
+    [CHANNELS.notesList]: handler((id) => notes.list(itemId(id))),
+    [CHANNELS.notesCreate]: handler((id, input) => notes.create(itemId(id), input)),
+    [CHANNELS.notesGet]: handler((id) => notes.get(itemId(id))),
+    [CHANNELS.notesRename]: handler((id, title) => notes.rename(itemId(id), title)),
+    [CHANNELS.notesMove]: handler((id, folder) => notes.move(itemId(id), folder)),
+    [CHANNELS.notesDelete]: handler((id) => notes.delete(itemId(id))),
+    [CHANNELS.notesSaveBody]: handler((id, body) => notes.saveBody(itemId(id), body)),
+    [CHANNELS.notesLinkables]: handler((id) => notes.linkables(projectId(id))),
+    [CHANNELS.notesBacklinks]: handler((id) => notes.backlinks(itemId(id))),
+    [CHANNELS.imagesList]: handler((id) => images.list(itemId(id))),
+    [CHANNELS.imagesAdd]: handler((id, bytes, caption) => images.add(itemId(id), bytes, caption)),
+    [CHANNELS.imagesCaption]: handler((id, caption) => images.setCaption(requireText(id, 'Picture id'), caption)),
+    [CHANNELS.imagesRemove]: handler((id) => images.remove(requireText(id, 'Picture id'))),
+    [CHANNELS.bibleRename]: handler((id, title) => bible.rename(itemId(id), title)),
+    [CHANNELS.bibleMove]: handler((id, parentId) => bible.move(itemId(id), parentId)),
+    [CHANNELS.bibleDelete]: handler((id) => bible.delete(itemId(id))),
+    [CHANNELS.bibleSearch]: handler((id, query) =>
+      bible.search(projectId(id), requireText(query, 'A search'))
+    ),
+    [CHANNELS.bibleAppearances]: handler((id) => bible.appearances(itemId(id))),
+    [CHANNELS.bibleGraph]: handler((id) => bible.graph(projectId(id))),
     [CHANNELS.connectionsTags]: handler((id) => connections.tags(itemId(id))),
     [CHANNELS.connectionsSetTags]: handler((id, tags) => connections.setTags(itemId(id), tags)),
     [CHANNELS.connectionsLinks]: handler((id) => connections.links(itemId(id))),

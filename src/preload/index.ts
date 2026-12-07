@@ -90,6 +90,35 @@ const bridge: Bridge<WriterApi> = {
     remove: invoking(CHANNELS.snapshotsRemove),
     restore: invoking(CHANNELS.snapshotsRestore)
   },
+  bible: {
+    list: invoking(CHANNELS.bibleList),
+    create: invoking(CHANNELS.bibleCreate),
+    get: invoking(CHANNELS.bibleGet),
+    update: invoking(CHANNELS.bibleUpdate),
+    rename: invoking(CHANNELS.bibleRename),
+    move: invoking(CHANNELS.bibleMove),
+    delete: invoking(CHANNELS.bibleDelete),
+    search: invoking(CHANNELS.bibleSearch),
+    appearances: invoking(CHANNELS.bibleAppearances),
+    graph: invoking(CHANNELS.bibleGraph)
+  },
+  notes: {
+    list: invoking(CHANNELS.notesList),
+    create: invoking(CHANNELS.notesCreate),
+    get: invoking(CHANNELS.notesGet),
+    rename: invoking(CHANNELS.notesRename),
+    move: invoking(CHANNELS.notesMove),
+    delete: invoking(CHANNELS.notesDelete),
+    saveBody: invoking(CHANNELS.notesSaveBody),
+    linkables: invoking(CHANNELS.notesLinkables),
+    backlinks: invoking(CHANNELS.notesBacklinks)
+  },
+  images: {
+    list: invoking(CHANNELS.imagesList),
+    add: invoking(CHANNELS.imagesAdd),
+    caption: invoking(CHANNELS.imagesCaption),
+    remove: invoking(CHANNELS.imagesRemove)
+  },
   connections: {
     tags: invoking(CHANNELS.connectionsTags),
     setTags: invoking(CHANNELS.connectionsSetTags),

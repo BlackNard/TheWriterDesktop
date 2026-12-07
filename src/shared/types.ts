@@ -276,3 +276,99 @@ export interface Idea {
   createdAt: string
   updatedAt: string
 }
+
+export type BibleType = 'character' | 'location' | 'term'
+
+export interface BibleEntry {
+  id: string
+  projectId: string
+  typeKey: BibleType
+  parentId: string | null
+  position: number
+  title: string
+  tags: string[]
+  updatedAt: string
+}
+
+export interface NewBibleEntry {
+  typeKey: BibleType
+  parentId: string | null
+  title: string
+}
+
+export interface BibleProfile extends BibleEntry {
+  direction: Direction
+  fields: Record<string, string>
+  answers: Record<string, string>
+}
+
+export interface BibleProfilePatch {
+  direction?: Direction
+  fields?: Record<string, string>
+  answers?: Record<string, string>
+}
+
+export interface ProfileImage {
+  id: string
+  itemId: string
+  caption: string
+  url: string
+  position: number
+}
+
+export type NoteType = 'note' | 'folder'
+
+export interface NoteEntry {
+  id: string
+  ownerId: string
+  folderId: string | null
+  typeKey: NoteType
+  position: number
+  title: string
+  wordCount: number
+  tags: string[]
+  updatedAt: string
+}
+
+export interface NoteDocument extends NoteEntry {
+  body: DocNode | null
+}
+
+export interface SavedNote {
+  wordCount: number
+  updatedAt: string
+}
+
+export interface NewNote {
+  typeKey: NoteType
+  folderId: string | null
+  title: string
+  body?: DocNode
+}
+
+export interface LinkTarget {
+  id: string
+  title: string
+  typeKey: BibleType | 'note'
+  ownerId: string
+  ownerTitle: string
+}
+
+export interface Appearance {
+  id: string
+  title: string
+  typeKey: string
+  position: number
+}
+
+export interface BibleGraph {
+  relations: ItemLink[]
+  mentions: ItemLink[]
+}
+
+export interface Backlink {
+  noteId: string
+  noteTitle: string
+  ownerId: string
+  ownerTitle: string
+}

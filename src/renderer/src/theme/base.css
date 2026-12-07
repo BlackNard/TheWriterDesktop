@@ -2224,3 +2224,357 @@ button.novel-continue {
   max-inline-size: 80rem;
   margin-inline: auto;
 }
+
+.bible {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-block-size: 0;
+}
+
+.bible-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.bible-list,
+.bible-profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.bible-tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.bible-tabs [role='tab'] {
+  flex: 1 1 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+}
+
+.bible-tabs [role='tab'][aria-selected='true'] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.bible-entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bible-regions {
+  margin-inline-start: var(--space-5);
+  margin-block-start: var(--space-1);
+}
+
+.bible-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-small);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.bible-entry[aria-current='page'] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.profile-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.profile-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.profile-name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.profile-region {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 760px) {
+  .bible-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.profile-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.profile-section h2 {
+  margin-block: 0 var(--space-3);
+  font-size: 1.1rem;
+}
+
+.questionnaire summary {
+  cursor: pointer;
+  margin-block-end: var(--space-3);
+}
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pictures li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pictures img {
+  inline-size: 100%;
+  block-size: 9rem;
+  object-fit: cover;
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+}
+
+.notes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-end: var(--space-3);
+}
+
+.note-list,
+.note-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.note-list ul {
+  padding-inline-start: var(--space-4);
+}
+
+.note-item,
+.note-folder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.note-item[aria-current='true'] {
+  font-weight: 600;
+  background: var(--color-surface-alt, var(--color-border));
+}
+
+.note-open {
+  margin-block-start: var(--space-3);
+}
+
+.note-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+
+.note-head input {
+  flex: 1 1 12rem;
+}
+
+.note-page {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  padding: var(--space-3);
+  min-height: 8rem;
+}
+
+.note-page .ProseMirror {
+  outline: none;
+  min-height: 6rem;
+}
+
+.note-page .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-text-muted);
+}
+
+.wiki-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wiki-suggestions {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.wiki-suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+
+.wiki-suggestions li[aria-selected='true'] {
+  background: var(--color-surface-alt, var(--color-border));
+}
+
+.backlinks {
+  margin-block-start: var(--space-3);
+}
+
+.relation-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-end: var(--space-3);
+}
+
+.relations,
+.appearances,
+.graph-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.relations li,
+.graph-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding-block: var(--space-1);
+}
+
+.relation-label {
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.graph-canvas {
+  width: 100%;
+  max-height: 60vh;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.graph-edge line {
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+
+.graph-edge.mention line {
+  stroke-dasharray: 5 4;
+  stroke-width: 1;
+}
+
+.graph-edge text,
+.graph-node text {
+  fill: var(--color-text);
+  font-size: 13px;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 4px;
+}
+
+.graph-node {
+  cursor: pointer;
+}
+
+.graph-node circle {
+  fill: var(--color-accent);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.graph-node.location circle {
+  fill: var(--color-text-muted);
+}
+
+.graph-node.term circle {
+  fill: var(--color-danger);
+}
+
+.graph-node:focus-visible circle {
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}
+
+.panel-list button {
+  inline-size: 100%;
+  text-align: start;
+}
+
+.panel-profile {
+  margin: var(--space-2) 0 0;
+}
+
+.panel-profile dt {
+  font-weight: 600;
+}
+
+.panel-profile dd {
+  margin: 0 0 var(--space-2);
+  white-space: pre-wrap;
+}

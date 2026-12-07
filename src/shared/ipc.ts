@@ -1,5 +1,15 @@
 import type {
+  Appearance,
   AppSettings,
+  BibleEntry,
+  BibleGraph,
+  BibleProfile,
+  BibleProfilePatch,
+  Backlink,
+  LinkTarget,
+  NewNote,
+  NoteDocument,
+  NoteEntry,
   BackupInfo,
   BackupResult,
   BlueprintId,
@@ -13,10 +23,13 @@ import type {
   ManuscriptPatch,
   ModuleId,
   NewManuscriptItem,
+  NewBibleEntry,
   Novel,
   NovelPatch,
   Project,
+  ProfileImage,
   SavedBody,
+  SavedNote,
   DocNode,
   Restored,
   Snapshot,
@@ -105,6 +118,29 @@ export const CHANNELS = {
   snapshotsCreate: 'snapshots:create',
   snapshotsRemove: 'snapshots:remove',
   snapshotsRestore: 'snapshots:restore',
+  bibleList: 'bible:list',
+  bibleCreate: 'bible:create',
+  bibleGet: 'bible:get',
+  bibleUpdate: 'bible:update',
+  bibleRename: 'bible:rename',
+  bibleMove: 'bible:move',
+  bibleDelete: 'bible:delete',
+  bibleSearch: 'bible:search',
+  bibleAppearances: 'bible:appearances',
+  bibleGraph: 'bible:graph',
+  notesList: 'notes:list',
+  notesCreate: 'notes:create',
+  notesGet: 'notes:get',
+  notesRename: 'notes:rename',
+  notesMove: 'notes:move',
+  notesDelete: 'notes:delete',
+  notesSaveBody: 'notes:saveBody',
+  notesLinkables: 'notes:linkables',
+  notesBacklinks: 'notes:backlinks',
+  imagesList: 'images:list',
+  imagesAdd: 'images:add',
+  imagesCaption: 'images:caption',
+  imagesRemove: 'images:remove',
   connectionsTags: 'connections:tags',
   connectionsSetTags: 'connections:setTags',
   connectionsLinks: 'connections:links',
@@ -205,6 +241,38 @@ export interface WriterApi {
     remove(id: string): Promise<void>
     restore(id: string): Promise<Restored>
   }
+  bible: {
+    list(projectId: string): Promise<BibleEntry[]>
+    create(
+      projectId: string,
+      input: NewBibleEntry
+    ): Promise<{ id: string; entries: BibleEntry[] }>
+    get(id: string): Promise<BibleProfile>
+    update(id: string, patch: BibleProfilePatch): Promise<BibleProfile>
+    rename(id: string, title: string): Promise<BibleEntry>
+    move(id: string, parentId: string | null): Promise<BibleEntry[]>
+    delete(id: string): Promise<BibleEntry[]>
+    search(projectId: string, query: string): Promise<string[]>
+    appearances(id: string): Promise<Appearance[]>
+    graph(projectId: string): Promise<BibleGraph>
+  }
+  notes: {
+    list(ownerId: string): Promise<NoteEntry[]>
+    create(ownerId: string, input: NewNote): Promise<{ id: string; notes: NoteEntry[] }>
+    get(id: string): Promise<NoteDocument>
+    rename(id: string, title: string): Promise<NoteEntry>
+    move(id: string, folderId: string | null): Promise<NoteEntry[]>
+    delete(id: string): Promise<NoteEntry[]>
+    saveBody(id: string, body: DocNode): Promise<SavedNote>
+    linkables(projectId: string): Promise<LinkTarget[]>
+    backlinks(itemId: string): Promise<Backlink[]>
+  }
+  images: {
+    list(itemId: string): Promise<ProfileImage[]>
+    add(itemId: string, bytes: Uint8Array, caption: string): Promise<ProfileImage[]>
+    caption(id: string, caption: string): Promise<ProfileImage>
+    remove(id: string): Promise<ProfileImage[]>
+  }
   connections: {
     tags(itemId: string): Promise<string[]>
     setTags(itemId: string, tags: string[]): Promise<string[]>
@@ -236,6 +304,7 @@ function unwrapping<A extends unknown[], R>(
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
   const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints } = bridge
+  const { bible, images, notes } = bridge
   return {
     projects: {
       list: unwrapping(projects.list),
@@ -311,6 +380,35 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       create: unwrapping(snapshots.create),
       remove: unwrapping(snapshots.remove),
       restore: unwrapping(snapshots.restore)
+    },
+    bible: {
+      list: unwrapping(bible.list),
+      create: unwrapping(bible.create),
+      get: unwrapping(bible.get),
+      update: unwrapping(bible.update),
+      rename: unwrapping(bible.rename),
+      move: unwrapping(bible.move),
+      delete: unwrapping(bible.delete),
+      search: unwrapping(bible.search),
+      appearances: unwrapping(bible.appearances),
+      graph: unwrapping(bible.graph)
+    },
+    notes: {
+      list: unwrapping(notes.list),
+      create: unwrapping(notes.create),
+      get: unwrapping(notes.get),
+      rename: unwrapping(notes.rename),
+      move: unwrapping(notes.move),
+      delete: unwrapping(notes.delete),
+      saveBody: unwrapping(notes.saveBody),
+      linkables: unwrapping(notes.linkables),
+      backlinks: unwrapping(notes.backlinks)
+    },
+    images: {
+      list: unwrapping(images.list),
+      add: unwrapping(images.add),
+      caption: unwrapping(images.caption),
+      remove: unwrapping(images.remove)
     },
     connections: {
       tags: unwrapping(connections.tags),

@@ -1,6 +1,7 @@
 import { MODULES } from '@shared/modules'
 import type { ModuleId } from '@shared/types'
 import type { ComponentType } from 'react'
+import { BibleModule } from './bible/BibleModule'
 import { IdeasModule } from './ideas/IdeasModule'
 import { ManuscriptModule } from './manuscript/ManuscriptModule'
 import { ModulePlaceholder } from './ModulePlaceholder'
@@ -19,6 +20,7 @@ export const MODULE_COMPONENTS: Record<ModuleId, ModuleComponent> = {
     MODULES.map((module) => [module.id, placeholder(module.id)])
   ) as Record<ModuleId, ModuleComponent>),
   manuscript: ManuscriptModule,
+  bible: BibleModule,
   ideas: IdeasModule,
   plot: ScenarioModule
 }

@@ -44,6 +44,18 @@ export class ItemsRepo {
       .map((row) => ({ ...row }))
   }
 
+  manuscriptTexts(projectId: string): { id: string; title: string; typeKey: string; searchBody: string }[] {
+    return this.db
+      .all<{ id: string; title: string; typeKey: string; searchBody: string }>(
+        `SELECT id, title, type_key AS typeKey, COALESCE(search_body, '') AS searchBody
+         FROM items
+         WHERE project_id = ? AND kind = 'manuscript' AND type_key IN ('chapter', 'scene')
+         ORDER BY position, seq`,
+        projectId
+      )
+      .map((row) => ({ ...row }))
+  }
+
   childIds(projectId: string, kind: ItemKind, parentId: string | null): string[] {
     return this.db
       .all<{ id: string }>(
@@ -115,6 +127,21 @@ export class ItemsRepo {
     )
   }
 
+  rewriteBody(id: string, body: { json: string; text: string; wordCount: number }): void {
+    this.db.run(
+      'UPDATE items SET body_json = ?, body_text = ?, search_body = ?, word_count = ? WHERE id = ?',
+      body.json,
+      body.text,
+      foldForSearch(body.text),
+      body.wordCount,
+      id
+    )
+  }
+
+  saveText(id: string, text: string): void {
+    this.db.run('UPDATE items SET body_text = ?, search_body = ? WHERE id = ?', text, foldForSearch(text), id)
+  }
+
   arrange(parentId: string | null, ids: readonly string[]): void {
     ids.forEach((id, position) => {
       this.db.run('UPDATE items SET parent_id = ?, position = ? WHERE id = ?', parentId, position, id)
@@ -125,16 +152,18 @@ export class ItemsRepo {
     this.db.run('DELETE FROM items WHERE id = ?', id)
   }
 
-  search(projectId: string, query: string): string[] {
+  search(projectId: string, query: string, kinds: readonly ItemKind[] = []): string[] {
     const terms = searchTerms(query)
     if (terms.length === 0) return []
+    const only = kinds.length === 0 ? '' : ` AND items.kind IN (${kinds.map(() => '?').join(', ')})`
     return this.db
       .all<{ id: string }>(
         `SELECT items.id AS id FROM items_fts JOIN items ON items.seq = items_fts.rowid
-         WHERE items_fts MATCH ? AND items.project_id = ?
+         WHERE items_fts MATCH ? AND items.project_id = ?${only}
          ORDER BY items_fts.rank LIMIT ?`,
         terms.map((term) => `"${term}"*`).join(' '),
         projectId,
+        ...kinds,
         SEARCH_LIMIT
       )
       .map((row) => row.id)

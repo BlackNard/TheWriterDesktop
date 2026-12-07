@@ -452,6 +452,9 @@
       "chapter": "Chapter",
       "scene": "Scene",
       "event": "Event",
+      "character": "Character",
+      "location": "Place",
+      "term": "Term",
       "project": "Novel"
     },
     "hint": "Search or jump to anything"
@@ -624,5 +627,254 @@
     "length": "Minutes: {{number}}",
     "finished": "Sprint finished. Words: {{words}}",
     "finishedOfTarget": "Sprint finished. Words: {{words}} of {{target}}"
+  },
+  "bible": {
+    "profiles": "Profiles",
+    "kinds": "Kinds",
+    "tab": {
+      "character": "Characters",
+      "location": "Places",
+      "term": "Terms"
+    },
+    "new": {
+      "character": "New character",
+      "location": "New place",
+      "term": "New term"
+    },
+    "empty": {
+      "character": "No characters yet",
+      "location": "No places yet",
+      "term": "No terms yet"
+    },
+    "search": "Search profiles",
+    "results": "Search results",
+    "noMatches": "No profile matches",
+    "searchFailed": "The search failed. Try again.",
+    "name": "Name",
+    "newName": "Name of the new profile",
+    "add": "Add",
+    "choose": "Choose a profile, or add a new one.",
+    "regionOf": "Inside",
+    "noRegion": "Not inside another place",
+    "deleteHeading": "Delete {{name}}?",
+    "deleteConfirm": "Delete profile",
+    "deleteBody": {
+      "character": "The character and everything kept with it will be removed. This cannot be undone.",
+      "location": "The place and everything kept with it will be removed. Its regions stay as places of their own. This cannot be undone.",
+      "term": "The term and everything kept with it will be removed. This cannot be undone."
+    },
+    "loadFailed": "The story bible could not be loaded.",
+    "overview": "Overview",
+    "questionnaire": "Questionnaire",
+    "answered": "{{done}} of {{total}} answered",
+    "pictures": "Pictures",
+    "addPicture": "Add a picture",
+    "caption": "Caption",
+    "noPictures": "No pictures yet",
+    "pictureAlt": "Picture {{number}} of {{name}}",
+    "removePicture": "Remove picture {{number}}",
+    "removeHeading": "Remove this picture?",
+    "removeBody": "The picture is deleted from this profile. This cannot be undone.",
+    "removeConfirm": "Remove picture",
+    "pictureProblem": "Choose a PNG or JPEG picture of at most 10 MB.",
+    "pictureLimit": "A profile holds at most {{count}} pictures.",
+    "profileFailed": "This profile could not be loaded.",
+    "field": {
+      "character": {
+        "aliases": "Other names",
+        "role": "Role",
+        "age": "Age",
+        "appearance": "Appearance",
+        "personality": "Personality",
+        "background": "Background",
+        "goal": "Goal",
+        "flaw": "Flaw"
+      },
+      "location": {
+        "aliases": "Other names",
+        "kind": "Kind of place",
+        "description": "Description",
+        "atmosphere": "Atmosphere",
+        "history": "History"
+      },
+      "term": {
+        "aliases": "Other spellings",
+        "definition": "Definition",
+        "origin": "Origin"
+      }
+    },
+    "question": {
+      "character": {
+        "fear": "What is this character most afraid of?",
+        "secret": "What secret are they keeping?",
+        "wantsMost": "What do they want most?",
+        "belief": "What do they believe that is not true?",
+        "strength": "What is their greatest strength?",
+        "habit": "What habit or gesture gives them away?",
+        "childhood": "What shaped their childhood?",
+        "enemy": "Who is their greatest enemy, and why?",
+        "friend": "Who would they trust with their life?",
+        "ifLost": "What would they never give up?",
+        "changeBy": "How will they have changed by the end?"
+      },
+      "location": {
+        "sounds": "What sounds fill this place?",
+        "smells": "What does it smell like?",
+        "inhabitants": "Who lives or works here?",
+        "secret": "What is hidden here?",
+        "visitors": "Who comes here, and why?"
+      }
+    },
+    "notes": "Notes",
+    "untitledNote": "Untitled note",
+    "untitledFolder": "New folder",
+    "newNote": "New note",
+    "newFolder": "New folder",
+    "fromTemplate": "From a template",
+    "filterNotes": "Filter notes by tag",
+    "allTags": "All tags",
+    "noNotes": "No notes yet",
+    "noteList": "Notes",
+    "noteTitle": "Note title",
+    "folder": "Folder",
+    "noFolder": "No folder",
+    "linkedFrom": "Linked from",
+    "thisProfile": "this profile",
+    "notePlaceholder": "Write a note. Type #tag for a tag or [[ to link.",
+    "linkSuggestions": "Link suggestions",
+    "deleteNoteHeading": "Delete {{name}}?",
+    "deleteNoteConfirm": "Delete",
+    "deleteNoteBody": "The note is deleted. This cannot be undone.",
+    "deleteFolderBody": "The folder and every note in it are deleted. This cannot be undone.",
+    "noteText": "Text of {{name}}",
+    "noteOf": "Note in {{name}}",
+    "deleteFolder": "Delete folder {{name}}",
+    "tags": "Tags",
+    "tagsHint": "Separate tags with commas",
+    "tagsOfNotes": "From notes",
+    "kind": {
+      "character": "Character",
+      "location": "Place",
+      "term": "Term"
+    },
+    "template": {
+      "character": {
+        "backstory": {
+          "title": "Backstory",
+          "early": "Early life",
+          "turning": "Turning points",
+          "now": "Where they are now"
+        },
+        "voice": {
+          "title": "Voice",
+          "speech": "How they speak",
+          "habits": "Verbal habits",
+          "sample": "Sample lines"
+        },
+        "relationships": {
+          "title": "Relationships",
+          "family": "Family",
+          "allies": "Allies",
+          "rivals": "Rivals"
+        },
+        "arc": {
+          "title": "Character arc",
+          "start": "Beginning",
+          "middle": "Middle",
+          "end": "End"
+        },
+        "scenes": {
+          "title": "Scenes",
+          "appears": "Where they appear",
+          "wants": "What they want",
+          "changes": "What changes"
+        }
+      },
+      "location": {
+        "senses": {
+          "title": "Senses",
+          "sights": "Sights",
+          "sounds": "Sounds",
+          "smells": "Smells"
+        },
+        "history": {
+          "title": "History",
+          "founding": "Founding",
+          "events": "Events",
+          "secrets": "Secrets"
+        },
+        "layout": {
+          "title": "Layout",
+          "entrances": "Entrances",
+          "rooms": "Rooms",
+          "nearby": "Nearby"
+        },
+        "life": {
+          "title": "Daily life",
+          "people": "People",
+          "customs": "Customs",
+          "trade": "Trade"
+        }
+      },
+      "term": {
+        "usage": {
+          "title": "Usage",
+          "meaning": "Meaning",
+          "example": "Example",
+          "related": "Related words"
+        },
+        "lore": {
+          "title": "Lore",
+          "origin": "Origin",
+          "rules": "Rules",
+          "exceptions": "Exceptions"
+        }
+      }
+    },
+    "appearsIn": "Appears in",
+    "appearsNowhere": "Not named in any chapter or scene yet",
+    "appearsFailed": "The chapters could not be searched.",
+    "relationships": "Relationships",
+    "relatedProfile": "Related profile",
+    "relationType": "Relationship",
+    "relationExample": "for example sister of",
+    "pickProfile": "Choose a profile",
+    "addRelationship": "Add relationship",
+    "noRelationships": "No relationships yet",
+    "openProfile": "Open",
+    "removeShort": "Remove",
+    "removeRelationship": "Remove {{label}} with {{name}}",
+    "openMap": "Relationship map",
+    "openGraph": "Notes graph",
+    "mapTitle": "Relationship map",
+    "graphTitle": "Notes graph",
+    "mapHint": "Characters and how they relate. Choose one to open its profile.",
+    "graphHint": "Every profile, with relationships and links written in notes. Choose one to open it.",
+    "graphEmpty": "Nothing to show yet",
+    "graphFailed": "The connections could not be loaded.",
+    "backToBible": "Back to the story bible",
+    "connections": "Connections",
+    "mentions": "mentions",
+    "linkMissing": "That entry no longer exists."
+  },
+  "biblePanel": {
+    "title": "Story bible",
+    "show": "Show",
+    "filter": "Filter by name",
+    "none": "Nothing here yet",
+    "empty": "Nothing written in this profile yet",
+    "ideas": "Ideas",
+    "noIdeas": "No ideas yet",
+    "prompts": "Prompts",
+    "prompt": {
+      "door": "A character stands at a door they have avoided for years. What is behind it?",
+      "letter": "Someone finds a letter that was never meant for them.",
+      "weather": "Let the weather change the mood of the scene without naming the mood.",
+      "secret": "A character almost tells their secret. What stops them?",
+      "meal": "Write a meal where two people say one thing and mean another.",
+      "argument": "An argument starts over something small. What is it really about?",
+      "journey": "Describe the first hour of a journey nobody wanted to take.",
+      "object": "Pick an object from your story and tell its history in one paragraph."
+    }
   }
 }

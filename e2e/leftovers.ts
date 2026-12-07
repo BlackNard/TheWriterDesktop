@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { rmSync } from 'node:fs'
 import { sep } from 'node:path'
 
 export interface RunningProcess {
@@ -37,4 +38,17 @@ export function stopLeftovers(root: string, name = 'electron.exe'): number[] {
       return false
     }
   })
+}
+
+export function removeRunFolder(
+  root: string,
+  remove: (path: string) => void = (path) =>
+    rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+): string | null {
+  try {
+    remove(root)
+    return null
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
 }

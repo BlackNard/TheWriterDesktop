@@ -4,6 +4,9 @@ import type { IpcMain } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestDatabase, NON_STRING_IDS } from '../db/testDatabase'
 import { SettingsRepo } from '../repos/settingsRepo'
+import { NotesService } from '../services/notesService'
+import { ProfileImageService } from '../services/profileImageService'
+import { BibleService } from '../services/bibleService'
 import { ConnectionsService } from '../services/connectionsService'
 import { IdeasService } from '../services/ideasService'
 import { LibraryService } from '../services/libraryService'
@@ -33,6 +36,9 @@ let snapshots: SnapshotService
 let tasks: TaskService
 let sprints: SprintService
 let connections: ConnectionsService
+let bible: BibleService
+let images: ProfileImageService
+let notes: NotesService
 let library: LibraryService
 let ideas: IdeasService
 let backups: {
@@ -54,6 +60,9 @@ beforeEach(async () => {
   tasks = new TaskService(database.db)
   sprints = new SprintService(database.db)
   connections = new ConnectionsService(database.db)
+  bible = new BibleService(database.db)
+  images = new ProfileImageService(database.db)
+  notes = new NotesService(database.db)
   library = new LibraryService(database.db)
   ideas = new IdeasService(database.db)
   backups = {
@@ -73,6 +82,9 @@ beforeEach(async () => {
     tasks,
     sprints,
     connections,
+    bible,
+    images,
+    notes,
     backups,
     warnings: () => ['Backup failed'],
     onInternalError
@@ -268,6 +280,9 @@ describe('buildHandlers', () => {
       tasks,
       sprints,
       connections,
+      bible,
+      images,
+      notes,
       library,
       ideas,
       backups,
@@ -361,7 +376,67 @@ describe('manuscript and connection handlers', () => {
     await expect(valueOf(CHANNELS.manuscriptList, project)).resolves.toMatchObject([{ id: second }])
   })
 
+  it('passes story bible calls through to the service', async () => {
+    const { id: project } = await newProject()
+    const made = await valueOf<{ id: string }>(CHANNELS.bibleCreate, project, {
+      typeKey: 'character',
+      parentId: null,
+      title: 'Mara'
+    })
+    await expect(valueOf(CHANNELS.bibleList, project)).resolves.toMatchObject([{ id: made.id }])
+    await expect(valueOf(CHANNELS.bibleRename, made.id, 'Marit')).resolves.toMatchObject({ title: 'Marit' })
+    await expect(valueOf(CHANNELS.bibleSearch, project, 'marit')).resolves.toEqual([made.id])
+    await expect(valueOf(CHANNELS.bibleAppearances, made.id)).resolves.toEqual([])
+    await expect(valueOf(CHANNELS.bibleGraph, project)).resolves.toEqual({ relations: [], mentions: [] })
+    await expect(valueOf(CHANNELS.bibleMove, made.id, null)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.bibleUpdate, made.id, { fields: { role: 'Keeper' } })).resolves.toMatchObject({
+      fields: { role: 'Keeper' }
+    })
+    await expect(valueOf(CHANNELS.bibleGet, made.id)).resolves.toMatchObject({ fields: { role: 'Keeper' } })
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 4, 0, 0, 0, 4])
+    const added = await valueOf<{ id: string }[]>(CHANNELS.imagesAdd, made.id, png, 'Portrait')
+    await expect(valueOf(CHANNELS.imagesList, made.id)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.imagesCaption, added[0].id, 'Later')).resolves.toMatchObject({ caption: 'Later' })
+    await expect(valueOf(CHANNELS.imagesRemove, added[0].id)).resolves.toEqual([])
+    const written = await valueOf<{ id: string }>(CHANNELS.notesCreate, made.id, { typeKey: 'note', folderId: null, title: 'Voice' })
+    await expect(valueOf(CHANNELS.notesList, made.id)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.notesRename, written.id, 'Tone')).resolves.toMatchObject({ title: 'Tone' })
+    await expect(
+      valueOf(CHANNELS.notesSaveBody, written.id, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Soft #quiet' }] }] })
+    ).resolves.toMatchObject({ wordCount: 2 })
+    await expect(valueOf(CHANNELS.notesGet, written.id)).resolves.toMatchObject({ tags: ['quiet'] })
+    await expect(valueOf(CHANNELS.notesMove, written.id, null)).resolves.toHaveLength(1)
+    await expect(valueOf(CHANNELS.notesLinkables, project)).resolves.toHaveLength(2)
+    await expect(valueOf(CHANNELS.notesBacklinks, made.id)).resolves.toEqual([])
+    await expect(valueOf(CHANNELS.notesDelete, written.id)).resolves.toEqual([])
+    await expect(valueOf(CHANNELS.bibleDelete, made.id)).resolves.toEqual([])
+  })
+
   it.each<[Channel, unknown[]]>([
+    [CHANNELS.bibleList, [7]],
+    [CHANNELS.bibleCreate, [null, {}]],
+    [CHANNELS.bibleRename, [undefined, 'x']],
+    [CHANNELS.bibleMove, [{}, null]],
+    [CHANNELS.bibleDelete, [true]],
+    [CHANNELS.bibleGet, [3]],
+    [CHANNELS.bibleUpdate, [null, {}]],
+    [CHANNELS.notesList, [1]],
+    [CHANNELS.notesCreate, [null, {}]],
+    [CHANNELS.notesGet, [{}]],
+    [CHANNELS.notesRename, [3, 'x']],
+    [CHANNELS.notesMove, [4, null]],
+    [CHANNELS.notesDelete, [true]],
+    [CHANNELS.notesSaveBody, [null, {}]],
+    [CHANNELS.notesLinkables, [5]],
+    [CHANNELS.notesBacklinks, [6]],
+    [CHANNELS.imagesList, [{}]],
+    [CHANNELS.imagesAdd, [7, new Uint8Array(), '']],
+    [CHANNELS.imagesCaption, [7, 'x']],
+    [CHANNELS.imagesRemove, [null]],
+    [CHANNELS.bibleSearch, [null, 'x']],
+    [CHANNELS.bibleSearch, ['p', 4]],
+    [CHANNELS.bibleAppearances, [null]],
+    [CHANNELS.bibleGraph, [5]],
     [CHANNELS.manuscriptList, [7]],
     [CHANNELS.manuscriptGet, [undefined]],
     [CHANNELS.manuscriptCreate, [null, {}]],

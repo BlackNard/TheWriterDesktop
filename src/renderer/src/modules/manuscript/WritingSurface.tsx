@@ -10,6 +10,7 @@ import { flushSave } from '../../state/autosave'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { useWritingModes } from '../../state/writingModes'
 import { DirectionSwitch } from './DirectionSwitch'
+import { BiblePanel } from './BiblePanel'
 import { FindPanel } from './FindPanel'
 import { matchState } from './findReplace'
 import { FormatToolbar } from './FormatToolbar'
@@ -96,6 +97,7 @@ export function WritingSurface(props: Props) {
           restore={restore}
         />
       )}
+      {beside === 'bible' && <BiblePanel projectId={props.item.projectId} />}
       {beside === 'sprint' && <SprintPanel projectId={props.item.projectId} onStarted={started} />}
     </div>
   )
@@ -230,6 +232,7 @@ function Surface(
               {aside('overused', 'overused.title', 'highlighter')}
               {aside('snapshots', 'snapshots.title', 'history')}
               {aside('sprint', 'sprint.title', 'timer')}
+              {aside('bible', 'biblePanel.title', 'book-open')}
             </span>
             <DirectionSwitch
               value={direction}

@@ -452,6 +452,9 @@
       "chapter": "فصل",
       "scene": "مشهد",
       "event": "حدث",
+      "character": "شخصية",
+      "location": "مكان",
+      "term": "مصطلح",
       "project": "رواية"
     },
     "hint": "ابحث أو انتقل إلى أي شيء"
@@ -624,5 +627,254 @@
     "length": "الدقائق: {{number}}",
     "finished": "انتهى السباق. الكلمات: {{words}}",
     "finishedOfTarget": "انتهى السباق. الكلمات: {{words}} من {{target}}"
+  },
+  "bible": {
+    "profiles": "الملفات",
+    "kinds": "الأنواع",
+    "tab": {
+      "character": "الشخصيات",
+      "location": "الأماكن",
+      "term": "المصطلحات"
+    },
+    "new": {
+      "character": "شخصية جديدة",
+      "location": "مكان جديد",
+      "term": "مصطلح جديد"
+    },
+    "empty": {
+      "character": "لا توجد شخصيات بعد",
+      "location": "لا توجد أماكن بعد",
+      "term": "لا توجد مصطلحات بعد"
+    },
+    "search": "ابحث في الملفات",
+    "results": "نتائج البحث",
+    "noMatches": "لا يوجد ملف مطابق",
+    "searchFailed": "فشل البحث. حاول مرة أخرى.",
+    "name": "الاسم",
+    "newName": "اسم الملف الجديد",
+    "add": "إضافة",
+    "choose": "اختر ملفًا أو أضف ملفًا جديدًا.",
+    "regionOf": "داخل",
+    "noRegion": "ليس داخل مكان آخر",
+    "deleteHeading": "حذف {{name}}؟",
+    "deleteConfirm": "حذف الملف",
+    "deleteBody": {
+      "character": "ستُحذف الشخصية وكل ما حُفظ معها. لا يمكن التراجع عن ذلك.",
+      "location": "سيُحذف المكان وكل ما حُفظ معه، وتبقى مناطقه أماكن مستقلة. لا يمكن التراجع عن ذلك.",
+      "term": "سيُحذف المصطلح وكل ما حُفظ معه. لا يمكن التراجع عن ذلك."
+    },
+    "loadFailed": "تعذّر تحميل موسوعة القصة.",
+    "overview": "نظرة عامة",
+    "questionnaire": "الأسئلة",
+    "answered": "تمت الإجابة على {{done}} من {{total}}",
+    "pictures": "الصور",
+    "addPicture": "إضافة صورة",
+    "caption": "التعليق",
+    "noPictures": "لا توجد صور بعد",
+    "pictureAlt": "الصورة {{number}} من {{name}}",
+    "removePicture": "حذف الصورة {{number}}",
+    "removeHeading": "حذف هذه الصورة؟",
+    "removeBody": "ستُحذف الصورة من هذا الملف. لا يمكن التراجع عن ذلك.",
+    "removeConfirm": "حذف الصورة",
+    "pictureProblem": "اختر صورة بصيغة PNG أو JPEG لا يزيد حجمها على 10 ميغابايت.",
+    "pictureLimit": "يتسع الملف لعدد {{count}} صورة على الأكثر.",
+    "profileFailed": "تعذّر تحميل هذا الملف.",
+    "field": {
+      "character": {
+        "aliases": "أسماء أخرى",
+        "role": "الدور",
+        "age": "العمر",
+        "appearance": "المظهر",
+        "personality": "الشخصية",
+        "background": "الخلفية",
+        "goal": "الهدف",
+        "flaw": "العيب"
+      },
+      "location": {
+        "aliases": "أسماء أخرى",
+        "kind": "نوع المكان",
+        "description": "الوصف",
+        "atmosphere": "الأجواء",
+        "history": "التاريخ"
+      },
+      "term": {
+        "aliases": "صيغ أخرى",
+        "definition": "التعريف",
+        "origin": "الأصل"
+      }
+    },
+    "question": {
+      "character": {
+        "fear": "ما أكثر ما تخافه هذه الشخصية؟",
+        "secret": "أي سر تخفيه؟",
+        "wantsMost": "ما الذي تريده أكثر من أي شيء؟",
+        "belief": "ما الذي تعتقده وهو غير صحيح؟",
+        "strength": "ما أعظم نقاط قوتها؟",
+        "habit": "ما العادة أو الإيماءة التي تكشفها؟",
+        "childhood": "ما الذي شكّل طفولتها؟",
+        "enemy": "من أكبر أعدائها ولماذا؟",
+        "friend": "من تأتمنه على حياتها؟",
+        "ifLost": "ما الذي لن تتخلى عنه أبدًا؟",
+        "changeBy": "كيف ستتغير بنهاية القصة؟"
+      },
+      "location": {
+        "sounds": "ما الأصوات التي تملأ هذا المكان؟",
+        "smells": "ما رائحته؟",
+        "inhabitants": "من يعيش أو يعمل هنا؟",
+        "secret": "ما الذي يختبئ هنا؟",
+        "visitors": "من يأتي إلى هنا ولماذا؟"
+      }
+    },
+    "notes": "الملاحظات",
+    "untitledNote": "ملاحظة بلا عنوان",
+    "untitledFolder": "مجلد جديد",
+    "newNote": "ملاحظة جديدة",
+    "newFolder": "مجلد جديد",
+    "fromTemplate": "من قالب",
+    "filterNotes": "تصفية الملاحظات بالوسم",
+    "allTags": "كل الوسوم",
+    "noNotes": "لا ملاحظات بعد",
+    "noteList": "الملاحظات",
+    "noteTitle": "عنوان الملاحظة",
+    "folder": "المجلد",
+    "noFolder": "بلا مجلد",
+    "linkedFrom": "مرتبطة من",
+    "thisProfile": "هذا الملف",
+    "notePlaceholder": "اكتب ملاحظة. اكتب #وسم لإضافة وسم أو [[ للربط.",
+    "linkSuggestions": "اقتراحات الربط",
+    "deleteNoteHeading": "حذف {{name}}؟",
+    "deleteNoteConfirm": "حذف",
+    "deleteNoteBody": "تُحذف الملاحظة. لا يمكن التراجع عن ذلك.",
+    "deleteFolderBody": "يُحذف المجلد وكل ملاحظاته. لا يمكن التراجع عن ذلك.",
+    "noteText": "نص {{name}}",
+    "noteOf": "ملاحظة في {{name}}",
+    "deleteFolder": "حذف المجلد {{name}}",
+    "tags": "الوسوم",
+    "tagsHint": "افصل الوسوم بفواصل",
+    "tagsOfNotes": "من الملاحظات",
+    "kind": {
+      "character": "شخصية",
+      "location": "مكان",
+      "term": "مصطلح"
+    },
+    "template": {
+      "character": {
+        "backstory": {
+          "title": "الخلفية",
+          "early": "السنوات الأولى",
+          "turning": "نقاط التحول",
+          "now": "حيث هي الآن"
+        },
+        "voice": {
+          "title": "الصوت",
+          "speech": "طريقة الكلام",
+          "habits": "عادات لفظية",
+          "sample": "أمثلة من كلامها"
+        },
+        "relationships": {
+          "title": "العلاقات",
+          "family": "العائلة",
+          "allies": "الحلفاء",
+          "rivals": "الخصوم"
+        },
+        "arc": {
+          "title": "مسار الشخصية",
+          "start": "البداية",
+          "middle": "المنتصف",
+          "end": "النهاية"
+        },
+        "scenes": {
+          "title": "المشاهد",
+          "appears": "أين تظهر",
+          "wants": "ماذا تريد",
+          "changes": "ما الذي يتغير"
+        }
+      },
+      "location": {
+        "senses": {
+          "title": "الحواس",
+          "sights": "المشاهد",
+          "sounds": "الأصوات",
+          "smells": "الروائح"
+        },
+        "history": {
+          "title": "التاريخ",
+          "founding": "التأسيس",
+          "events": "الأحداث",
+          "secrets": "الأسرار"
+        },
+        "layout": {
+          "title": "التخطيط",
+          "entrances": "المداخل",
+          "rooms": "الغرف",
+          "nearby": "ما حولها"
+        },
+        "life": {
+          "title": "الحياة اليومية",
+          "people": "الناس",
+          "customs": "العادات",
+          "trade": "التجارة"
+        }
+      },
+      "term": {
+        "usage": {
+          "title": "الاستعمال",
+          "meaning": "المعنى",
+          "example": "مثال",
+          "related": "كلمات ذات صلة"
+        },
+        "lore": {
+          "title": "الخلفية",
+          "origin": "الأصل",
+          "rules": "القواعد",
+          "exceptions": "الاستثناءات"
+        }
+      }
+    },
+    "appearsIn": "يظهر في",
+    "appearsNowhere": "لم يُذكر في أي فصل أو مشهد بعد",
+    "appearsFailed": "تعذر البحث في الفصول.",
+    "relationships": "العلاقات",
+    "relatedProfile": "الملف المرتبط",
+    "relationType": "العلاقة",
+    "relationExample": "مثل: أخت",
+    "pickProfile": "اختر ملفًا",
+    "addRelationship": "أضف علاقة",
+    "noRelationships": "لا علاقات بعد",
+    "openProfile": "افتح",
+    "removeShort": "أزل",
+    "removeRelationship": "أزل علاقة {{label}} مع {{name}}",
+    "openMap": "خريطة العلاقات",
+    "openGraph": "مخطط الملاحظات",
+    "mapTitle": "خريطة العلاقات",
+    "graphTitle": "مخطط الملاحظات",
+    "mapHint": "الشخصيات وصلاتها ببعضها. اختر واحدة لفتح ملفها.",
+    "graphHint": "كل الملفات مع العلاقات والروابط المكتوبة في الملاحظات. اختر واحدًا لفتحه.",
+    "graphEmpty": "لا شيء لعرضه بعد",
+    "graphFailed": "تعذر تحميل الروابط.",
+    "backToBible": "العودة إلى مرجع القصة",
+    "connections": "الروابط",
+    "mentions": "يذكر",
+    "linkMissing": "هذا العنصر لم يعد موجودًا."
+  },
+  "biblePanel": {
+    "title": "مرجع القصة",
+    "show": "عرض",
+    "filter": "تصفية بالاسم",
+    "none": "لا شيء هنا بعد",
+    "empty": "لم يُكتب شيء في هذا الملف بعد",
+    "ideas": "الأفكار",
+    "noIdeas": "لا أفكار بعد",
+    "prompts": "محفزات الكتابة",
+    "prompt": {
+      "door": "تقف شخصية أمام باب تجنبته سنوات. ما الذي خلفه؟",
+      "letter": "يجد شخص رسالة لم تكن موجهة إليه.",
+      "weather": "دع الطقس يغير مزاج المشهد دون أن تسمي المزاج.",
+      "secret": "تكاد شخصية تكشف سرها. ما الذي يمنعها؟",
+      "meal": "اكتب وجبة يقول فيها شخصان شيئًا ويقصدان غيره.",
+      "argument": "يبدأ جدال على أمر صغير. ما حقيقة سببه؟",
+      "journey": "صف الساعة الأولى من رحلة لم يرغب أحد في القيام بها.",
+      "object": "اختر شيئًا من قصتك واروِ تاريخه في فقرة واحدة."
+    }
   }
 }

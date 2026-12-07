@@ -1,7 +1,7 @@
 import { clampThreshold, OVERUSED_THRESHOLD } from '@shared/overused'
 
 export type ReadingPanel = 'readability' | 'overused'
-export type SidePanel = ReadingPanel | 'snapshots' | 'sprint'
+export type SidePanel = ReadingPanel | 'snapshots' | 'sprint' | 'bible'
 
 const PANEL_KEY = 'writing.panel'
 const THRESHOLD_KEY = 'writing.overusedThreshold'

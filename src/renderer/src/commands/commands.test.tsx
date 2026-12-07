@@ -8,6 +8,7 @@ import { applyLanguage } from '../i18n'
 import ar from '../i18n/ar.json'
 import en from '../i18n/en.json'
 import { resetSaves } from '../state/autosave'
+import { useBibleStore } from '../state/bibleStore'
 import { useCommands } from '../state/commandStore'
 import { useLibraryStore } from '../state/libraryStore'
 import { useManuscriptStore } from '../state/manuscriptStore'
@@ -32,6 +33,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetSaves()
+  useBibleStore.getState().reset()
   useCommands.getState().close()
   useManuscriptStore.getState().reset()
   useProjectsStore.setState({ projects: [], loaded: false })
@@ -136,6 +138,28 @@ describe('command palette', () => {
     await openNovel(user)
     await ask(user, 'tide', '1. The first tide')
     expect(options()[1]).toHaveTextContent('2. The second tide')
+  })
+
+  it('jumps to a character, place or term by name', async () => {
+    api.bible.state.seed({ id: 'c1', projectId: 'p1', title: 'Mara Lindqvist' })
+    api.bible.state.seed({ id: 't1', projectId: 'p1', title: 'Tidewalker', typeKey: 'term' })
+    const user = await start()
+    await openNovel(user)
+    await ask(user, 'tidew', 'Tidewalker')
+    expect(chosen()).toHaveTextContent(p.kind.term)
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('textbox', { name: en.bible.name })).toHaveValue('Tidewalker')
+  })
+
+  it('finds a profile added after the palette was first filled', async () => {
+    const user = await start()
+    await openNovel(user)
+    await act(async () => {
+      await useBibleStore.getState().load('p1')
+      await useBibleStore.getState().create({ typeKey: 'character', parentId: null, title: 'Lena' })
+    })
+    await ask(user, 'lena', 'Lena')
+    expect(chosen()).toHaveTextContent(p.kind.character)
   })
 
   it('opens a novel and jumps to one of its chapters', async () => {
