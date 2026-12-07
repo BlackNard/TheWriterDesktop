@@ -4,6 +4,7 @@ import { BUILT_IN_TEMPLATES } from '@shared/templates'
 import type { AppSettings, LayoutTemplate, Project, WorkspaceLayout } from '@shared/types'
 import { addModule } from '@shared/workspace'
 import { vi } from 'vitest'
+import { fakeBoard } from './testBoard'
 import { fakeBible, fakeConnections, fakeImages, fakeNotes } from './testBible'
 import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
@@ -68,6 +69,7 @@ function fakeWorkspace(projects: Project[]) {
 }
 
 export function fakeApi(projects: Project[] = []) {
+  const ideas = fakeIdeas()
   let settings: AppSettings = { language: 'en', theme: 'system' }
   const list = vi.fn<WriterApi['projects']['list']>(async () => [...projects])
   const library = fakeLibrary(projects, () => list())
@@ -82,7 +84,8 @@ export function fakeApi(projects: Project[] = []) {
         dailyGoal: (await library.writer()).dailyGoal
       }))
     },
-    ideas: fakeIdeas(),
+    ideas,
+    board: fakeBoard(() => ideas.list()),
     projects: {
       list,
       get: vi.fn<WriterApi['projects']['get']>(async (id) => {

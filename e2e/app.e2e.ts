@@ -1615,6 +1615,69 @@ test('plans structure, plot threads and a story timeline and keeps them', async 
   await verifyAndClose(second)
 })
 
+test('arranges ideas on a board, turns one into a chapter and draws prompts', async () => {
+  const first = await launch()
+  const { page } = first
+  const handle = (target: Page) =>
+    target.getByRole('button', { name: 'Move idea: A lighthouse that counts ships' })
+
+  await test.step('a drawn prompt and an idea reach the board', async () => {
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Ideas', exact: true }).click()
+    await page.getByRole('button', { name: 'New idea' }).click()
+    await page.keyboard.type('A lighthouse that counts ships')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Prompts', exact: true }).click()
+    await page.getByRole('button', { name: 'Keep as an idea' }).first().click()
+    await page.getByRole('button', { name: 'Board', exact: true }).click()
+    await expect(page.getByRole('article')).toHaveCount(2)
+  })
+
+  await test.step('a card moves, takes a colour and a group, and becomes a chapter', async () => {
+    await handle(page).focus()
+    await page.keyboard.press('ArrowDown')
+    await page
+      .getByRole('combobox', { name: 'Colour of idea: A lighthouse that counts ships' })
+      .selectOption('blue')
+    await page
+      .getByRole('textbox', { name: 'Group of idea: A lighthouse that counts ships' })
+      .fill('Sea')
+    await page.keyboard.press('Enter')
+    await page
+      .getByRole('combobox', { name: 'Turn idea into: A lighthouse that counts ships' })
+      .selectOption('chapter')
+    await expect(page.getByRole('link', { name: 'Open the chapter' })).toBeVisible()
+    await shot(page, 'idea-board')
+  })
+
+  await verifyAndClose(first)
+  const second = await launch()
+
+  await test.step('the board survives a restart, also in Arabic', async () => {
+    const again = second.page
+    await again.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    await openMenu(again)
+    await again.getByRole('link', { name: 'Ideas', exact: true }).click()
+    await again.getByRole('button', { name: 'Board', exact: true }).click()
+    await expect(
+      again.getByRole('textbox', { name: 'Group of idea: A lighthouse that counts ships' })
+    ).toHaveValue('Sea')
+    await again.getByRole('link', { name: 'Open the chapter' }).click()
+    await expect(textBox(again, 'A lighthouse that counts ships')).toContainText(
+      'A lighthouse that counts ships'
+    )
+    await again.getByRole('button', { name: 'العربية' }).click()
+    await openMenu(again)
+    await again.getByRole('link', { name: 'الأفكار', exact: true }).click()
+    await again.getByRole('button', { name: 'اللوحة', exact: true }).click()
+    await expect(again.getByRole('article')).toHaveCount(2)
+    await shot(again, 'idea-board-arabic')
+  })
+
+  await verifyAndClose(second)
+})
+
 test('keeps a library of novels with details, covers and a writing streak', async () => {
   const first = await launch()
   const { page } = first
