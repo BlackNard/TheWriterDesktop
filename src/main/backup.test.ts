@@ -6,6 +6,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync
 } from 'node:fs'
 import type * as FileSystem from 'node:fs'
@@ -638,5 +639,26 @@ describe('pruneBackups', () => {
 
     faults.unreadable = ''
     expect(names()).toEqual(all)
+  })
+})
+
+describe('leftover temporary copies', () => {
+  const ID = '0f8fad5b-d9cb-469f-a165-70867728950e'
+
+  it('removes old leftovers and keeps fresh ones and other files', () => {
+    mkdirSync(backups, { recursive: true })
+    const old = `daily-2026-11-20.db.${ID}.tmp`
+    const sidecar = `${old}-journal`
+    const fresh = `manual-20261124-090507-042.db.${ID}.tmp`
+    for (const name of [old, sidecar, fresh, 'notes.tmp']) writeFileSync(join(backups, name), 'x')
+    const past = new Date(2026, 10, 20)
+    utimesSync(join(backups, old), past, past)
+    utimesSync(join(backups, sidecar), past, past)
+    utimesSync(join(backups, 'notes.tmp'), past, past)
+    utimesSync(join(backups, fresh), EVENING, EVENING)
+
+    pruneBackups(backups, EVENING)
+
+    expect(readdirSync(backups).sort()).toEqual([fresh, 'notes.tmp'].sort())
   })
 })

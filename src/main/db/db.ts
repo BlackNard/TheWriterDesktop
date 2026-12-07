@@ -123,8 +123,12 @@ function createDb(file: string, connection: DatabaseSync): Db {
         connection.exec(nested ? `RELEASE ${savepoint}` : 'COMMIT')
         return result
       } catch (error) {
-        if (connection.isTransaction) {
-          connection.exec(nested ? `ROLLBACK TO ${savepoint}; RELEASE ${savepoint}` : 'ROLLBACK')
+        try {
+          if (connection.isTransaction) {
+            connection.exec(nested ? `ROLLBACK TO ${savepoint}; RELEASE ${savepoint}` : 'ROLLBACK')
+          }
+        } catch (rollbackError) {
+          console.error('The rollback failed', rollbackError)
         }
         throw error
       } finally {

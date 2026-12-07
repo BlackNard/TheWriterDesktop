@@ -54,7 +54,9 @@ export function createMainWindow(): BrowserWindow {
       window.show()
     })
   }
-  void window.loadURL(appUrl)
+  window.loadURL(appUrl).catch((error: unknown) => {
+    console.error('The window could not load', error)
+  })
 
   return window
 }

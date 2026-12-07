@@ -34,6 +34,7 @@ interface Props {
   body: DocNode | null
   header: ReactNode
   onDirection?(direction: Direction): Promise<void>
+  locked?: boolean
 }
 
 export function WritingSurface(props: Props) {
@@ -130,6 +131,11 @@ function Surface(
   useTypewriter(editor, typewriter)
 
   useEffect(() => onEditor(editor), [editor, onEditor])
+
+  const locked = props.locked ?? false
+  useEffect(() => {
+    if (editor.isEditable === locked) editor.setEditable(!locked, false)
+  }, [editor, locked])
 
   useEffect(() => {
     if (asked) editor.commands.focus('end')
