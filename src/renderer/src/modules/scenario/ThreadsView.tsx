@@ -65,8 +65,11 @@ export function ThreadsView(props: { projectId: string; items: ManuscriptItem[];
     event.preventDefault()
     const title = name.trim()
     if (!title) return
-    setName('')
-    void plot.change(() => getApi().plot.add(projectId, 'thread', [title]))
+    void plot
+      .change(() => getApi().plot.add(projectId, 'thread', [title]))
+      .then((added) => {
+        if (added) setName((now) => (now.trim() === title ? '' : now))
+      })
   }
 
   return (

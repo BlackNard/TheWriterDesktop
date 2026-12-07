@@ -78,18 +78,21 @@ function lower(text: string): string {
 function findMatches(doc: DocumentNode, { term, caseSensitive }: Search): Match[] {
   if (!term) return []
   const fold = (value: string) => plainSpaces(caseSensitive ? value : lower(value))
-  const needle = withoutMarks(fold(term)).bare
-  if (!needle) return []
+  const exact = ARABIC_MARK.test(term)
+  const needle = fold(term)
   const matches: Match[] = []
   doc.descendants((node, position) => {
     if (!node.isTextblock) return true
     const text = node.textBetween(0, node.content.size, '', BREAK)
     const folded = fold(text)
-    const { bare, positions } = withoutMarks(folded)
+    const { bare, positions } = exact
+      ? { bare: folded, positions: Array.from({ length: folded.length }, (_, index) => index) }
+      : withoutMarks(folded)
     let index = bare.indexOf(needle)
     while (index !== -1) {
       const start = positions[index]
-      const end = endOf(folded, positions[index + needle.length - 1])
+      const last = positions[index + needle.length - 1]
+      const end = exact ? last + 1 : endOf(folded, last)
       matches.push({ from: position + 1 + start, to: position + 1 + end })
       index = bare.indexOf(needle, index + 1)
     }
