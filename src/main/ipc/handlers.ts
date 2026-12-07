@@ -12,6 +12,7 @@ import { NotFoundError } from '../services/errors'
 import type { ManuscriptService } from '../services/manuscriptService'
 import type { IdeaBoardService } from '../services/ideaBoardService'
 import type { ExportService } from '../export/exportService'
+import type { MusicService } from '../music/musicService'
 import type { PlotService } from '../services/plotService'
 import type { ProjectService } from '../services/projectService'
 import type { SnapshotService } from '../services/snapshotService'
@@ -43,6 +44,16 @@ export interface HandlerDeps {
     openFolder(): Promise<void>
   }
   warnings: () => string[]
+  music: Pick<
+    MusicService,
+    | 'library'
+    | 'addFiles'
+    | 'addLink'
+    | 'removeTrack'
+    | 'createPlaylist'
+    | 'removePlaylist'
+    | 'setInPlaylist'
+  >
   exports: Pick<ExportService, 'book' | 'save' | 'load'>
   onInternalError?: (error: unknown) => void
 }
@@ -64,7 +75,10 @@ function toFailure(error: unknown, report: Report): IpcResult<never> {
     return { ok: false, error: { code: error.code, message: error.message } }
   }
   report(error)
-  return { ok: false, error: { code: 'internal', message: INTERNAL_ERROR_MESSAGE } }
+  return {
+    ok: false,
+    error: { code: 'internal', message: INTERNAL_ERROR_MESSAGE }
+  }
 }
 
 function reporting(log: Report | undefined): Report {
@@ -174,6 +188,15 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.exportsBook]: handler((id, request) => deps.exports.book(projectId(id), request)),
     [CHANNELS.exportsSave]: handler((id) => deps.exports.save(projectId(id))),
     [CHANNELS.exportsLoad]: handler(() => deps.exports.load()),
+    [CHANNELS.musicLibrary]: handler(() => deps.music.library()),
+    [CHANNELS.musicAddFiles]: handler(() => deps.music.addFiles()),
+    [CHANNELS.musicAddLink]: handler((url) => deps.music.addLink(url)),
+    [CHANNELS.musicRemoveTrack]: handler((id) => deps.music.removeTrack(itemId(id))),
+    [CHANNELS.musicCreatePlaylist]: handler((name) => deps.music.createPlaylist(name)),
+    [CHANNELS.musicRemovePlaylist]: handler((id) => deps.music.removePlaylist(itemId(id))),
+    [CHANNELS.musicSetInPlaylist]: handler((id, track, on) =>
+      deps.music.setInPlaylist(itemId(id), track, on)
+    ),
     [CHANNELS.plotGet]: handler((id) => plot.get(projectId(id))),
     [CHANNELS.plotAdd]: handler((id, kind, titles) => plot.add(projectId(id), kind, titles)),
     [CHANNELS.plotUpdate]: handler((id, patch) => plot.update(markId(id), patch)),
@@ -212,7 +235,9 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.notesBacklinks]: handler((id) => notes.backlinks(itemId(id))),
     [CHANNELS.imagesList]: handler((id) => images.list(itemId(id))),
     [CHANNELS.imagesAdd]: handler((id, bytes, caption) => images.add(itemId(id), bytes, caption)),
-    [CHANNELS.imagesCaption]: handler((id, caption) => images.setCaption(requireText(id, 'Picture id'), caption)),
+    [CHANNELS.imagesCaption]: handler((id, caption) =>
+      images.setCaption(requireText(id, 'Picture id'), caption)
+    ),
     [CHANNELS.imagesRemove]: handler((id) => images.remove(requireText(id, 'Picture id'))),
     [CHANNELS.bibleRename]: handler((id, title) => bible.rename(itemId(id), title)),
     [CHANNELS.bibleMove]: handler((id, parentId) => bible.move(itemId(id), parentId)),

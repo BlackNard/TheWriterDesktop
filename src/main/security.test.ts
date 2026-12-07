@@ -37,7 +37,7 @@ describe('buildCsp', () => {
     expect(csp).toContain("default-src 'self'")
     expect(csp).toContain("connect-src 'self'")
     expect(csp).not.toContain('http:')
-    expect(csp).not.toContain('https:')
+    expect(csp.split('https://').length).toBe(3)
     expect(csp).not.toContain("'unsafe-eval'")
     expect(csp).not.toContain("'unsafe-inline'")
     expect(csp).not.toContain('ws:')
@@ -48,7 +48,7 @@ describe('buildCsp', () => {
     expect(csp).toContain("default-src 'self'")
     expect(csp).toContain('ws://localhost:*')
     expect(csp).not.toContain('http:')
-    expect(csp).not.toContain('https:')
+    expect(csp.split('https://').length).toBe(3)
     expect(csp).not.toContain("'unsafe-eval'")
   })
 

@@ -84,6 +84,15 @@ const bridge: Bridge<WriterApi> = {
     save: invoking(CHANNELS.exportsSave),
     load: invoking(CHANNELS.exportsLoad)
   },
+  music: {
+    library: invoking(CHANNELS.musicLibrary),
+    addFiles: invoking(CHANNELS.musicAddFiles),
+    addLink: invoking(CHANNELS.musicAddLink),
+    removeTrack: invoking(CHANNELS.musicRemoveTrack),
+    createPlaylist: invoking(CHANNELS.musicCreatePlaylist),
+    removePlaylist: invoking(CHANNELS.musicRemovePlaylist),
+    setInPlaylist: invoking(CHANNELS.musicSetInPlaylist)
+  },
   plot: {
     get: invoking(CHANNELS.plotGet),
     add: invoking(CHANNELS.plotAdd),

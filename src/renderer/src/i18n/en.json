@@ -1095,5 +1095,25 @@
       "markdown": "Markdown folder",
       "backup": "Novel backup file"
     }
+  },
+  "music": {
+    "title": "Music",
+    "failed": "That did not work.",
+    "addFiles": "Add audio files",
+    "playlist": "Playlist",
+    "allTracks": "All tracks",
+    "removePlaylist": "Delete this playlist",
+    "link": "YouTube or SoundCloud link",
+    "addLink": "Add link",
+    "newPlaylist": "New playlist name",
+    "create": "Create",
+    "none": "No tracks here yet.",
+    "play": "Play {{name}}",
+    "addTo": "Add {{name}} to a playlist",
+    "addToShort": "Add to…",
+    "takeOut": "Take {{name}} out of the playlist",
+    "remove": "Delete {{name}}",
+    "stop": "Stop",
+    "offline": "This link needs an internet connection."
   }
 }

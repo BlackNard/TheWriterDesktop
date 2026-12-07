@@ -65,6 +65,13 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'exports:book': ['p1', { format: 'pdf', chapterId: null }],
   'exports:save': ['p1'],
   'exports:load': [],
+  'music:library': [],
+  'music:addFiles': [],
+  'music:addLink': ['https://youtu.be/x'],
+  'music:removeTrack': ['t1'],
+  'music:createPlaylist': ['Calm'],
+  'music:removePlaylist': ['l1'],
+  'music:setInPlaylist': ['l1', 't1', true],
   'plot:get': ['p1'],
   'plot:add': ['p1', 'beat', ['Setup']],
   'plot:update': ['m1', { title: 'Turn' }],
@@ -186,6 +193,15 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       book: method('exports:book'),
       save: method('exports:save'),
       load: method('exports:load')
+    },
+    music: {
+      library: method('music:library'),
+      addFiles: method('music:addFiles'),
+      addLink: method('music:addLink'),
+      removeTrack: method('music:removeTrack'),
+      createPlaylist: method('music:createPlaylist'),
+      removePlaylist: method('music:removePlaylist'),
+      setInPlaylist: method('music:setInPlaylist')
     },
     plot: {
       get: method('plot:get'),

@@ -1,3 +1,5 @@
+import { MUSIC_SCHEME, PLAYER_ORIGINS } from '../shared/music'
+
 export const SECURE_WEB_PREFERENCES = {
   contextIsolation: true,
   nodeIntegration: false,
@@ -25,7 +27,8 @@ export function buildCsp({ dev }: { dev: boolean }): string {
     "font-src 'self'",
     `connect-src 'self'${devSocket}`,
     "object-src 'none'",
-    "frame-src 'none'",
+    `media-src ${MUSIC_SCHEME}:`,
+    `frame-src ${PLAYER_ORIGINS.join(' ')}`,
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'"

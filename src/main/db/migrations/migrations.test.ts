@@ -86,7 +86,8 @@ describe('MIGRATIONS', () => {
       { version: 10, name: 'images' },
       { version: 11, name: 'plot' },
       { version: 12, name: 'idea-board' },
-      { version: 13, name: 'day-chapters' }
+      { version: 13, name: 'day-chapters' },
+      { version: 14, name: 'music' }
     ])
   })
 
@@ -250,7 +251,7 @@ describe('MIGRATIONS', () => {
 
   it('changes nothing when run again', async () => {
     addProject('kept')
-    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 13, to: 13 })
+    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 14, to: 14 })
     expect(db.all('SELECT id FROM projects')).toEqual([{ id: 'kept' }])
   })
 })

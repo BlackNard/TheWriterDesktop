@@ -1,6 +1,6 @@
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
-import { mkdirSync, copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, copyFileSync, writeFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -1756,6 +1756,50 @@ test('exports a novel to PDF, Word, Markdown and a backup file and imports it', 
     await page.getByRole('link', { name: 'Library', exact: true }).click()
     await page.getByRole('button', { name: 'Import a novel file' }).click()
     await expect(page.getByRole('listitem').filter({ hasText: 'Tides' })).toHaveCount(2)
+  })
+
+  await verifyAndClose(session)
+})
+
+test('copies an audio file in, plays it across pages and keeps playlists', async () => {
+  const session = await launch()
+  const { app, page } = session
+  const song = join(temporary, 'Rain.wav')
+  const samples = 8000 * 60
+  const wave = Buffer.alloc(44 + samples)
+  wave.write('RIFF', 0)
+  wave.writeUInt32LE(36 + samples, 4)
+  wave.write('WAVEfmt ', 8)
+  wave.writeUInt32LE(16, 16)
+  wave.writeUInt16LE(1, 20)
+  wave.writeUInt16LE(1, 22)
+  wave.writeUInt32LE(8000, 24)
+  wave.writeUInt32LE(8000, 28)
+  wave.writeUInt16LE(1, 32)
+  wave.writeUInt16LE(8, 34)
+  wave.write('data', 36)
+  wave.writeUInt32LE(samples, 40)
+  wave.fill(128, 44)
+  writeFileSync(song, wave)
+  await app.evaluate(({ dialog }, file) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [file] })) as never
+  }, song)
+
+  await test.step('a file is added and played, also after moving to another page', async () => {
+    await page.getByRole('button', { name: 'Music', exact: true }).click()
+    await page.getByRole('button', { name: 'Add audio files' }).click()
+    await page.getByRole('button', { name: 'Play Rain' }).click()
+    const audio = page.locator('audio')
+    await expect
+      .poll(() => audio.evaluate((element: HTMLAudioElement) => element.duration))
+      .toBe(60)
+    await page.getByRole('textbox', { name: 'New playlist name' }).fill('Calm')
+    await page.keyboard.press('Enter')
+    await page.getByRole('combobox', { name: 'Add Rain to a playlist' }).selectOption('Calm')
+    await shot(page, 'music')
+    await page.getByRole('button', { name: 'Music', exact: true }).click()
+    await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
+    await expect(audio).toHaveCount(1)
   })
 
   await verifyAndClose(session)

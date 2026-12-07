@@ -1,3 +1,4 @@
+import type { MusicLibrary } from './music'
 import type { CardPatch, IdeaBoard, TurnKind } from './ideaBoard'
 import type { MarkKind, MarkPatch, PlotBoard } from './plot'
 import type {
@@ -119,6 +120,13 @@ export const CHANNELS = {
   exportsBook: 'exports:book',
   exportsSave: 'exports:save',
   exportsLoad: 'exports:load',
+  musicLibrary: 'music:library',
+  musicAddFiles: 'music:addFiles',
+  musicAddLink: 'music:addLink',
+  musicRemoveTrack: 'music:removeTrack',
+  musicCreatePlaylist: 'music:createPlaylist',
+  musicRemovePlaylist: 'music:removePlaylist',
+  musicSetInPlaylist: 'music:setInPlaylist',
   plotGet: 'plot:get',
   plotAdd: 'plot:add',
   plotUpdate: 'plot:update',
@@ -257,6 +265,15 @@ export interface WriterApi {
     save(projectId: string): Promise<{ saved: boolean }>
     load(): Promise<{ projectId: string | null }>
   }
+  music: {
+    library(): Promise<MusicLibrary>
+    addFiles(): Promise<MusicLibrary>
+    addLink(url: string): Promise<MusicLibrary>
+    removeTrack(id: string): Promise<MusicLibrary>
+    createPlaylist(name: string): Promise<MusicLibrary>
+    removePlaylist(id: string): Promise<MusicLibrary>
+    setInPlaylist(playlistId: string, trackId: string, on: boolean): Promise<MusicLibrary>
+  }
   plot: {
     get(projectId: string): Promise<PlotBoard>
     add(projectId: string, kind: MarkKind, titles: string[]): Promise<PlotBoard>
@@ -348,7 +365,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board, exports: files } = bridge
+  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board, exports: files, music } = bridge
   const { bible, images, notes } = bridge
   return {
     projects: {
@@ -419,6 +436,15 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       book: unwrapping(files.book),
       save: unwrapping(files.save),
       load: unwrapping(files.load)
+    },
+    music: {
+      library: unwrapping(music.library),
+      addFiles: unwrapping(music.addFiles),
+      addLink: unwrapping(music.addLink),
+      removeTrack: unwrapping(music.removeTrack),
+      createPlaylist: unwrapping(music.createPlaylist),
+      removePlaylist: unwrapping(music.removePlaylist),
+      setInPlaylist: unwrapping(music.setInPlaylist)
     },
     plot: {
       get: unwrapping(plot.get),

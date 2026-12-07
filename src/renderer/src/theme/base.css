@@ -2814,3 +2814,47 @@ button.novel-continue {
   display: flex;
   justify-content: flex-end;
 }
+
+.music-dock {
+  position: fixed;
+  inset-block-end: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: min(26rem, 90vw);
+  z-index: 5;
+}
+
+.music-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 50vh;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.music-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.music-now {
+  max-width: 14rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--color-surface);
+}
+
+.music-frame {
+  width: 20rem;
+  height: 11rem;
+  border: 0;
+}

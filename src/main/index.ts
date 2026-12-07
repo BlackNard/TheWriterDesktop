@@ -1,3 +1,6 @@
+import { MusicService } from './music/musicService'
+import { chooseAudioFiles, reserveMusicScheme, serveMusic } from './music/protocol'
+import { join } from 'node:path'
 import { ExportService } from './export/exportService'
 import { fileChoices, printFonts } from './export/fileChoices'
 import { app, dialog, ipcMain, Menu, session, shell, BrowserWindow } from 'electron'
@@ -7,12 +10,7 @@ import { detectLanguage } from '@shared/language'
 import type { Language } from '@shared/types'
 import { createBackup, listBackups, pruneBackups } from './backup'
 import { bootstrap } from './bootstrap'
-import {
-  createBackupTracker,
-  guardClose,
-  requestFlush,
-  type CloseProblem
-} from './closeGuard'
+import { createBackupTracker, guardClose, requestFlush, type CloseProblem } from './closeGuard'
 import { closeQuestion } from './closeMessages'
 import type { Db } from './db/db'
 import type { SprintService } from './services/sprintService'
@@ -117,7 +115,11 @@ function currentLocale(): string {
 
 function abortStartup(reason: StartupFailureReason, detail: string, backupsDir?: string): void {
   closeDatabase()
-  const { title, body } = startupMessage(currentLocale(), { reason, detail, backupsDir })
+  const { title, body } = startupMessage(currentLocale(), {
+    reason,
+    detail,
+    backupsDir
+  })
   if (isHeadless(process.env)) {
     process.stderr.write(`${title} (${reason}): ${body}\n`)
     app.exit(1)
@@ -167,7 +169,14 @@ async function start(): Promise<void> {
       closeDatabase()
       return
     }
+    const music = new MusicService(
+      result.db,
+      join(result.paths.assetsDir, 'music'),
+      chooseAudioFiles
+    )
+    serveMusic((id) => music.fileOf(id))
     const handlers = buildHandlers({
+      music,
       ...result.services,
       exports: new ExportService(
         result.db,
@@ -196,6 +205,7 @@ function launch(): void {
   }
   Menu.setApplicationMenu(null)
 
+  reserveMusicScheme()
   if (!app.requestSingleInstanceLock()) {
     app.quit()
     return

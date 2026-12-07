@@ -50,13 +50,20 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('electron', () => ({
+  protocol: { registerSchemesAsPrivileged: vi.fn(), handle: vi.fn() },
   app: mocks.app,
   Menu: { setApplicationMenu: mocks.setApplicationMenu },
-  dialog: { showErrorBox: mocks.showErrorBox, showMessageBox: mocks.showMessageBox },
+  dialog: {
+    showErrorBox: mocks.showErrorBox,
+    showMessageBox: mocks.showMessageBox
+  },
   shell: { openPath: mocks.openPath },
   ipcMain: mocks.ipcMain,
   session: {
-    defaultSession: { setSpellCheckerDictionaryDownloadURL: mocks.setDictionaryUrl }
+    defaultSession: {
+      setSpellCheckerDictionaryDownloadURL: mocks.setDictionaryUrl,
+      webRequest: { onBeforeSendHeaders: vi.fn() }
+    }
   }
 }))
 vi.mock('node:fs', () => ({ mkdirSync: mocks.mkdirSync }))
@@ -92,7 +99,7 @@ const success = {
   db,
   services,
   warnings: ['The daily backup failed'],
-  paths: { backupsDir }
+  paths: { backupsDir, assetsDir: backupsDir }
 }
 const failure = {
   ok: false,

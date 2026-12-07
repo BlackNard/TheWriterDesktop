@@ -9,6 +9,7 @@ import { fakeBible, fakeConnections, fakeImages, fakeNotes } from './testBible'
 import { fakeIdeas } from './testIdeas'
 import { fakeLibrary } from './testLibrary'
 import { fakePlot } from './testPlot'
+import { fakeMusic } from './testMusic'
 import { fakeManuscript } from './testManuscript'
 import { fakeSnapshots } from './testSnapshots'
 import { fakeSprints } from './testSprints'
@@ -126,6 +127,7 @@ export function fakeApi(projects: Project[] = []) {
       load: vi.fn<WriterApi['exports']['load']>(async () => ({ projectId: null }))
     },
     tasks: fakeTasks(),
+    music: fakeMusic(),
     plot: fakePlot(),
     sprints,
     bible,
