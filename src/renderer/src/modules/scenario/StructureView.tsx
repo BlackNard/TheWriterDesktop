@@ -147,7 +147,7 @@ export function StructureView(props: { projectId: string; items: ManuscriptItem[
             </option>
           ))}
         </select>
-        <button type="button" onClick={add}>
+        <button type="button" disabled={plot.busy} onClick={add}>
           {t('plot.addBeats')}
         </button>
       </div>

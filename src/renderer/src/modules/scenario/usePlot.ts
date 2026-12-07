@@ -11,6 +11,8 @@ export function usePlot(projectId: string) {
   const [board, setBoard] = useState<PlotBoard | null>(null)
   const [loadFailure, setLoadFailure] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const running = useRef(false)
 
   const reload = useCallback(async () => {
     try {
@@ -26,15 +28,23 @@ export function usePlot(projectId: string) {
   }, [reload])
 
   const change = useCallback(async (action: () => Promise<PlotBoard>) => {
+    if (running.current) return false
+    running.current = true
+    setBusy(true)
     setFailure(null)
     try {
       setBoard(await trackSave(action()))
+      return true
     } catch (error) {
       setFailure(errorKey(error))
+      return false
+    } finally {
+      running.current = false
+      setBusy(false)
     }
   }, [])
 
-  return { board, setBoard, loadFailure, failure, reload, change }
+  return { board, setBoard, loadFailure, failure, busy, reload, change }
 }
 
 export type Plot = ReturnType<typeof usePlot>
@@ -49,17 +59,25 @@ export function usePlotField(
   const saveKey = `plot:${key}`
   const [draft, setDraft] = useState<string | null>(() => pendingValue<string>(saveKey) ?? null)
   const edits = useRef(0)
+  const atFocus = useRef(stored)
+  const queue = (value: string) =>
+    queueSave(saveKey, value, async (latest) => saved(await save(latest)))
 
   return {
     value: draft ?? stored,
+    onFocus() {
+      const value = draft ?? stored
+      if (value.trim()) atFocus.current = value
+    },
     onChange(event: { target: { value: string } }) {
       const { value } = event.target
       edits.current += 1
       setDraft(value)
       if (required && !value.trim()) return
-      queueSave(saveKey, value, async (latest) => saved(await save(latest)))
+      queue(value)
     },
     onBlur() {
+      if (required && draft !== null && !draft.trim()) queue(atFocus.current)
       const seen = edits.current
       void flushSave(saveKey).then(
         () => {

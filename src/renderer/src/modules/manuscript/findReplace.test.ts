@@ -39,7 +39,7 @@ describe('finding', () => {
     ])
   })
 
-  it('ignores Arabic vowel marks and elongation on both sides', () => {
+  it('ignores Arabic vowel marks and elongation unless the term carries marks', () => {
     const marked = 'كَتَبَ'
     const long = 'كــتب'
     const plain = 'كتب'
@@ -49,7 +49,7 @@ describe('finding', () => {
       matchState(editor.state).matches.map(({ from, to }) => editor.state.doc.textBetween(from, to))
     expect(found()).toEqual([marked, long, plain])
     editor.commands.setSearch({ term: marked, caseSensitive: true })
-    expect(found()).toEqual([marked, long, plain])
+    expect(found()).toEqual([marked])
   })
 
   it('can match case', () => {

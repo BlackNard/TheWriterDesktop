@@ -23,6 +23,7 @@ function Placed(props: {
     plot.setBoard
   )
   const labels = { name: props.name }
+  const kept = place.moment !== ''
   const button = (label: string, icon: string, disabled: boolean, onClick: () => void) => (
     <button
       type="button"
@@ -51,7 +52,7 @@ function Placed(props: {
       </span>
       {button('plot.earlier', 'chevron-up', props.first, () => props.onMove(-1))}
       {button('plot.later', 'chevron-down', props.last, () => props.onMove(1))}
-      {button('plot.takeOff', 'x', false, props.onTakeOff)}
+      {button(kept ? 'plot.takeOffKept' : 'plot.takeOff', 'x', kept, props.onTakeOff)}
     </li>
   )
 }

@@ -967,6 +967,7 @@
         "finale": "Finale",
         "finalImage": "Final image"
       }
-    }
+    },
+    "takeOffKept": "Clear the story time of {{name}} first"
   }
 }
