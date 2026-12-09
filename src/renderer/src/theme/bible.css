@@ -1021,9 +1021,58 @@ button.bw-chip {
   cursor: pointer;
 }
 
-.bw-graph .graph-node:hover circle,
+.bw-graph .graph-node circle {
+  transition:
+    stroke var(--dur-fast) var(--ease-out),
+    filter var(--dur) var(--ease-out);
+}
+
+.bw-graph .graph-node.hot circle,
 .bw-graph .graph-node:focus-visible circle {
   stroke: var(--w-text);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--w-accent) 70%, transparent));
+}
+
+.graph-canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
+.graph-canvas:active {
+  cursor: grabbing;
+}
+
+.graph-node,
+.graph-edge {
+  opacity: 1;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.graph-node.enter,
+.graph-edge.enter,
+.graph-node.leave,
+.graph-edge.leave {
+  opacity: 0;
+}
+
+.graph-canvas[data-hover='true'] .graph-node:not(.near),
+.graph-canvas[data-hover='true'] .graph-edge:not(.near) {
+  opacity: 0.14;
+}
+
+.graph-canvas[data-hover='true'] .graph-edge.near line {
+  stroke: var(--w-accent);
+  stroke-width: 2;
+}
+
+.graph-edge line {
+  transition:
+    stroke var(--dur-fast) var(--ease-out),
+    stroke-width var(--dur-fast) var(--ease-out);
+}
+
+.bw-graph .graph-name {
+  paint-order: stroke;
 }
 
 .bw-graph .graph-initial {

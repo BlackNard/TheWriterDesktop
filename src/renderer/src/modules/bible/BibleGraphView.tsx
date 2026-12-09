@@ -1,19 +1,15 @@
-import { layoutGraph, GRAPH_SIZE } from '@shared/graphLayout'
 import type { BibleEntry, BibleGraph } from '@shared/types'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { getApi } from '../../api'
 import { Button } from '../../components/Button'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { Icon } from '../../components/Icon'
+import { ForceGraph, type GraphControls } from './ForceGraph'
 import { errorKey } from '../../errors'
 
 export type GraphMode = 'map' | 'graph'
-
-const RADIUS = 18
-const ZOOMS = [0.6, 0.8, 1, 1.4, 2] as const
-const initial = (title: string) => [...title.trim()][0]?.toLocaleUpperCase() ?? '?'
 
 export function BibleGraphView({
   projectId,
@@ -29,7 +25,7 @@ export function BibleGraphView({
   const [graph, setGraph] = useState<BibleGraph | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [zoom, setZoom] = useState(2)
+  const controls = useRef<GraphControls>(null)
   const [onlyLinked, setOnlyLinked] = useState(false)
 
   useEffect(() => {
@@ -63,15 +59,20 @@ export function BibleGraphView({
     const linked = new Set(edges.flatMap((edge) => [edge.sourceId, edge.targetId]))
     return candidates.filter((node) => linked.has(node.id))
   }, [candidates, edges, onlyLinked])
-  const placed = useMemo(
+  const graphNodes = useMemo(
+    () => nodes.map((node) => ({ id: node.id, title: node.title, kind: node.typeKey })),
+    [nodes]
+  )
+  const graphEdges = useMemo(
     () =>
-      new Map(
-        layoutGraph(
-          nodes.map((node) => node.id),
-          edges.map((edge) => ({ source: edge.sourceId, target: edge.targetId }))
-        ).map((spot) => [spot.id, spot])
-      ),
-    [nodes, edges]
+      edges.map((edge) => ({
+        key: edge.key,
+        source: edge.sourceId,
+        target: edge.targetId,
+        label: edge.label,
+        relation: edge.kind === 'relation'
+      })),
+    [edges]
   )
   const title = (id: string) => entries.find((entry) => entry.id === id)?.title ?? ''
   const heading = t(mode === 'map' ? 'bible.mapTitle' : 'bible.graphTitle')
@@ -80,11 +81,6 @@ export function BibleGraphView({
     return <ErrorBanner titleKey="bible.graphFailed" reasonKey={failure} onRetry={() => setAttempt((now) => now + 1)} />
   }
   if (!graph) return <p role="status">{t('common.loading')}</p>
-
-  const scale = ZOOMS[zoom]
-  const width = GRAPH_SIZE.width / scale
-  const height = GRAPH_SIZE.height / scale
-  const viewBox = `${(GRAPH_SIZE.width - width) / 2} ${(GRAPH_SIZE.height - height) / 2} ${width} ${height}`
 
   return (
     <div className="bible-graph bw-graph">
@@ -108,18 +104,13 @@ export function BibleGraphView({
               {t('bible.onlyLinked')}
             </label>
           )}
-          <Button icon aria-label={t('bible.zoomOut')} aria-disabled={zoom === 0} onClick={() => setZoom(Math.max(0, zoom - 1))}>
+          <Button icon aria-label={t('bible.zoomOut')} onClick={() => controls.current?.zoomBy(1 / 1.35)}>
             <Icon name="zoom-out" size={16} />
           </Button>
-          <Button icon aria-label={t('bible.zoomReset')} onClick={() => setZoom(2)}>
+          <Button icon aria-label={t('bible.zoomReset')} onClick={() => controls.current?.reset()}>
             <Icon name="maximize" size={16} />
           </Button>
-          <Button
-            icon
-            aria-label={t('bible.zoomIn')}
-            aria-disabled={zoom === ZOOMS.length - 1}
-            onClick={() => setZoom(Math.min(ZOOMS.length - 1, zoom + 1))}
-          >
+          <Button icon aria-label={t('bible.zoomIn')} onClick={() => controls.current?.zoomBy(1.35)}>
             <Icon name="zoom-in" size={16} />
           </Button>
         </div>
@@ -137,56 +128,13 @@ export function BibleGraphView({
       )}
       {nodes.length === 0 && <p className="muted">{t('bible.graphEmpty')}</p>}
       {nodes.length > 0 && (
-        <svg
-          className="graph-canvas"
-          role="group"
-          aria-label={heading}
-          viewBox={viewBox}
-        >
-          {edges.map((edge) => {
-            const from = placed.get(edge.sourceId)
-            const to = placed.get(edge.targetId)
-            if (!from || !to) return null
-            return (
-              <g key={edge.key} className={edge.kind === 'relation' ? 'graph-edge' : 'graph-edge mention'}>
-                <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
-                {edge.kind === 'relation' && (
-                  <text x={(from.x + to.x) / 2} y={(from.y + to.y) / 2} textAnchor="middle">
-                    {edge.label}
-                  </text>
-                )}
-              </g>
-            )
-          })}
-          {nodes.map((node) => {
-            const spot = placed.get(node.id)
-            if (!spot) return null
-            return (
-              <g
-                key={node.id}
-                className={`graph-node ${node.typeKey}`}
-                role="link"
-                tabIndex={0}
-                aria-label={node.title}
-                onClick={() => void navigate(`/project/${projectId}/bible/${node.id}`)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    void navigate(`/project/${projectId}/bible/${node.id}`)
-                  }
-                }}
-              >
-                <circle cx={spot.x} cy={spot.y} r={RADIUS} />
-                <text className="graph-initial" x={spot.x} y={spot.y + 5} textAnchor="middle">
-                  {initial(node.title)}
-                </text>
-                <text className="graph-name" x={spot.x} y={spot.y + RADIUS + 14} textAnchor="middle">
-                  {node.title}
-                </text>
-              </g>
-            )
-          })}
-        </svg>
+        <ForceGraph
+          nodes={graphNodes}
+          edges={graphEdges}
+          label={heading}
+          controls={controls}
+          onOpen={(id) => void navigate(`/project/${projectId}/bible/${id}`)}
+        />
       )}
       {edges.length > 0 && (
         <ul className="graph-list" aria-label={t('bible.connections')}>
