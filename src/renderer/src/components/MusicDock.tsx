@@ -314,7 +314,6 @@ export function MusicDock() {
                 onChange={(event) => setLink(event.target.value)}
               />
               <Button type="submit">
-                <Icon name="link" size={15} />
                 {t('music.addLink')}
               </Button>
             </form>
