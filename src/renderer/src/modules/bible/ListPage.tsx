@@ -10,6 +10,7 @@ import { useBibleStore } from '../../state/bibleStore'
 import { Glossary } from './Glossary'
 import { rowsOf, sorted } from './order'
 import { useFound } from './useFound'
+import { useGlide } from './useGlide'
 import { VaultImport } from './VaultImport'
 
 const ICONS: Record<BibleType, string> = {
@@ -38,6 +39,8 @@ export function ListPage(props: {
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const nameBox = useRef<HTMLInputElement>(null)
+  const kindList = useRef<HTMLDivElement>(null)
+  useGlide(kindList, kind)
   const found = useFound(projectId, query)
 
   useEffect(() => {
@@ -133,6 +136,7 @@ export function ListPage(props: {
         </div>
       </header>
       <div
+        ref={kindList}
         role="tablist"
         aria-label={t('bible.kinds')}
         className="bw-kinds"

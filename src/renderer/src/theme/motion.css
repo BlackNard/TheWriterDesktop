@@ -1,0 +1,175 @@
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes motion-slide-start {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes motion-slide-end {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+button,
+a,
+summary,
+select,
+input,
+textarea {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+
+button:not(:disabled):not([aria-disabled='true']):active {
+  transform: scale(0.97);
+}
+
+.screen,
+.module,
+.bw-page,
+.bw-notes,
+[role='tabpanel'] > * {
+  animation: motion-rise var(--dur) var(--ease-out) both;
+}
+
+.bw-card-item,
+.bw-note,
+.bw-chapter,
+.bw-image-card,
+.bw-gloss-item,
+.mp-track,
+.cards > *,
+.palette-list li {
+  animation: motion-rise var(--dur) var(--ease-out) both;
+}
+
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(2) {
+  animation-delay: 30ms;
+}
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(3) {
+  animation-delay: 60ms;
+}
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(4) {
+  animation-delay: 90ms;
+}
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(5) {
+  animation-delay: 120ms;
+}
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(n + 6) {
+  animation-delay: 150ms;
+}
+
+.overlay {
+  animation: motion-fade var(--dur) var(--ease-out) both;
+}
+
+.dialog,
+.palette {
+  animation: motion-pop var(--dur) var(--ease-out) both;
+}
+
+.drawer {
+  animation: motion-slide-start var(--dur) var(--ease-out) both;
+}
+
+[dir='rtl'] .drawer {
+  animation-name: motion-slide-end;
+}
+
+.bw-card,
+.card {
+  transition:
+    box-shadow var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.bw-kinds,
+.bw-tabs {
+  position: relative;
+}
+
+.bw-kinds::after,
+.bw-tabs::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -1px;
+  left: 0;
+  block-size: 2px;
+  inline-size: var(--tab-w, 0);
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateX(var(--tab-x, 0));
+  transition:
+    transform var(--dur) var(--ease-out),
+    inline-size var(--dur) var(--ease-out);
+}
+
+.bw-kinds [role='tab'][aria-selected='true'],
+.bw-tabs [role='tab'][aria-selected='true'] {
+  border-block-end-color: transparent;
+}
+
+.music-dock {
+  transition:
+    transform var(--dur) var(--ease-out),
+    opacity var(--dur) var(--ease-out),
+    visibility 0s linear var(--dur);
+}
+
+.music-dock[data-open='false'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(100%);
+  pointer-events: none;
+}
+
+[dir='rtl'] .music-dock[data-open='false'] {
+  transform: translateX(-100%);
+}
+
+.music-dock[data-open='true'] {
+  transition-delay: 0s;
+}
+
+.mp-mini {
+  animation: motion-pop var(--dur) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

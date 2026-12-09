@@ -1,49 +1,30 @@
 .web-scope {
-  --w-bg: #e6e8ea;
-  --w-bg-subtle: #d7dbdf;
-  --w-surface: #f5f7f9;
-  --w-border: #c9ced6;
-  --w-text: #1f2328;
-  --w-text-2: #4b5563;
-  --w-text-muted: #6b737d;
-  --w-on-accent: #ffffff;
-  --w-accent: #4b6a8a;
-  --w-accent-hover: #3f5b78;
-  --w-accent-text: #3f5b78;
-  --w-accent-muted: #d9e3ee;
-  --w-link: #3f6c8c;
-  --w-danger: #b44a3f;
-  --w-danger-muted: #f3ddd8;
-  --w-success: #4f7d6a;
-  --w-warning: #9a6f20;
-  --w-radius-sm: 4px;
-  --w-radius-md: 8px;
-  --w-radius-lg: 12px;
-  --w-shadow-sm: 0 1px 4px rgb(0 0 0 / 0.07);
-  --w-shadow-md: 0 4px 14px rgb(0 0 0 / 0.12);
-  --w-shadow-lg: 0 8px 28px rgb(0 0 0 / 0.16);
-  --w-fast: 150ms ease;
+  --w-bg: var(--paper);
+  --w-bg-subtle: var(--raised);
+  --w-surface: var(--sheet);
+  --w-border: var(--rule);
+  --w-text: var(--ink);
+  --w-text-2: var(--pencil);
+  --w-text-muted: var(--faint);
+  --w-on-accent: var(--accent-ink);
+  --w-accent: var(--accent);
+  --w-accent-hover: color-mix(in srgb, var(--accent) 86%, var(--ink));
+  --w-accent-text: var(--accent);
+  --w-accent-muted: var(--accent-soft);
+  --w-link: var(--accent);
+  --w-danger: var(--madder);
+  --w-on-danger: var(--madder-ink);
+  --w-danger-muted: color-mix(in srgb, var(--madder) 14%, var(--sheet));
+  --w-success: var(--mark-green);
+  --w-warning: var(--ochre);
+  --w-radius-sm: var(--radius-small);
+  --w-radius-md: var(--radius-medium);
+  --w-radius-lg: 14px;
+  --w-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.08);
+  --w-shadow-md: 0 6px 18px rgb(0 0 0 / 0.14);
+  --w-shadow-lg: 0 12px 34px rgb(0 0 0 / 0.2);
+  --w-fast: var(--dur-fast) var(--ease-out);
   color: var(--w-text);
-  background: var(--w-bg);
-}
-
-[data-theme='dark'] .web-scope {
-  --w-bg: #1e1e21;
-  --w-bg-subtle: #252529;
-  --w-surface: #2c2c31;
-  --w-border: #3c3c42;
-  --w-text: #e2ddd6;
-  --w-text-2: #b0aaa2;
-  --w-text-muted: #8f8a82;
-  --w-accent: #4b6a8a;
-  --w-accent-hover: #5b7ba0;
-  --w-accent-text: #8fb4d8;
-  --w-accent-muted: #1f2f3d;
-  --w-link: #7bb4dc;
-  --w-danger: #e05c4a;
-  --w-danger-muted: #3a2220;
-  --w-success: #6fa58e;
-  --w-warning: #e0a040;
 }
 
 .web-scope :focus-visible {
@@ -173,7 +154,7 @@
 
 .wbtn-danger:hover:not(:disabled) {
   background: var(--w-danger);
-  color: var(--w-on-accent);
+  color: var(--w-on-danger);
 }
 
 .wbtn-ghost {

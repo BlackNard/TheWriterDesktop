@@ -8,11 +8,8 @@
   flex-direction: column;
   inline-size: min(24rem, 100vw);
   border-inline-start: 1px solid var(--w-border);
+  background: var(--w-surface);
   box-shadow: var(--w-shadow-lg);
-}
-
-.music-dock[hidden] {
-  display: none;
 }
 
 .mp-head {
@@ -228,7 +225,7 @@
 }
 
 .music-toggle.active {
-  color: #4b6a8a;
+  color: var(--accent);
 }
 
 .music-live {
@@ -238,5 +235,5 @@
   inline-size: 0.5rem;
   block-size: 0.5rem;
   border-radius: 50%;
-  background: #4f7d6a;
+  background: var(--accent);
 }

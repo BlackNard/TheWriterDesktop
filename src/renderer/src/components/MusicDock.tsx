@@ -175,7 +175,9 @@ export function MusicDock() {
       <aside
         className="music-dock web-scope"
         aria-label={t('music.title')}
-        hidden={!open}
+        data-open={open}
+        aria-hidden={!open}
+        inert={!open}
         onKeyDown={(event) => {
           if (event.key === 'Escape') close()
         }}

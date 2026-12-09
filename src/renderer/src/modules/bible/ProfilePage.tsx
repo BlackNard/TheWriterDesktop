@@ -1,5 +1,5 @@
 import type { BibleEntry, BibleType } from '@shared/types'
-import { useId, type KeyboardEvent } from 'react'
+import { useId, useRef, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ErrorBanner } from '../../components/ErrorBanner'
@@ -12,6 +12,7 @@ import { NotesWorkspace } from './NotesWorkspace'
 import { OverviewPanel } from './OverviewPanel'
 import { ProfileHeader } from './ProfileHeader'
 import { TimelinePanel } from './TimelinePanel'
+import { useGlide } from './useGlide'
 import { profileKey, useProfile } from './useProfile'
 
 export type ProfileTab = 'overview' | 'notes' | 'graph' | 'timeline' | 'images'
@@ -38,6 +39,8 @@ export function ProfilePage({ entry, entries }: { entry: BibleEntry; entries: Bi
   const tabs = TABS[entry.typeKey]
   const asked = params.get('tab') as ProfileTab | null
   const tab: ProfileTab = asked && tabs.includes(asked) ? asked : 'overview'
+  const tabList = useRef<HTMLDivElement>(null)
+  useGlide(tabList, tab)
 
   function choose(next: ProfileTab) {
     setParams(
@@ -76,7 +79,13 @@ export function ProfilePage({ entry, entries }: { entry: BibleEntry; entries: Bi
       </Link>
       <ProfileHeader key={entry.id} entry={entry} entries={entries} />
       <div className="bw-tabbar">
-        <div role="tablist" aria-label={t('bible.views')} className="bw-tabs" onKeyDown={onKey}>
+        <div
+          ref={tabList}
+          role="tablist"
+          aria-label={t('bible.views')}
+          className="bw-tabs"
+          onKeyDown={onKey}
+        >
           {tabs.map((id) => (
             <button
               key={id}

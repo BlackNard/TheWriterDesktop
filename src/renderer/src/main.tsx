@@ -9,6 +9,7 @@ import './theme/base.css'
 import './theme/web.css'
 import './theme/bible.css'
 import './theme/music.css'
+import './theme/motion.css'
 import { applyTheme } from './theme/theme'
 
 const container = document.getElementById('root')
