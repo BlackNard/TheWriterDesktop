@@ -1866,10 +1866,13 @@ test('imports an Obsidian vault, sorting each note, and moves a note afterwards'
 
   await test.step('the note is readable and can move to another profile', async () => {
     await page.getByRole('link', { name: 'Mara' }).click()
+    await openTab(page, 'Notes')
     await page.getByRole('button', { name: 'Pier', exact: true }).click()
     await expect(page.getByRole('textbox', { name: /Pier/ })).toContainText('A cold pier near Mara.')
     await page.getByRole('combobox', { name: 'Move to another profile…' }).selectOption('Jonas')
+    await backToList(page)
     await page.getByRole('link', { name: 'Jonas' }).click()
+    await openTab(page, 'Notes')
     await expect(page.getByRole('button', { name: 'Pier', exact: true })).toBeVisible()
   })
 
@@ -2555,6 +2558,16 @@ async function addProfile(page: Page, opener: string, name: string) {
   await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(name)
 }
 
+async function backToList(page: Page) {
+  await page.getByRole('link', { name: 'Back to the list' }).click()
+  await expect(page.getByRole('heading', { name: 'Story bible', exact: true })).toBeVisible()
+}
+
+async function openTab(page: Page, name: string) {
+  await page.getByRole('tab', { name }).click()
+  await expect(page.getByRole('tab', { name, selected: true })).toBeVisible()
+}
+
 async function openByPalette(page: Page, query: string) {
   await page.keyboard.press('Control+KeyK')
   await page.keyboard.type(query)
@@ -2573,25 +2586,36 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     await addProfile(page, 'New character', 'Mara')
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Marit')
     await page.keyboard.press('Enter')
+    await backToList(page)
     const characters = page.getByRole('list', { name: 'Characters' })
     await expect(characters.getByRole('link', { name: 'Marit' })).toBeVisible()
     await page.getByRole('tab', { name: 'Places' }).click()
     await addProfile(page, 'New place', 'Coast')
+    await backToList(page)
+    await page.getByRole('tab', { name: 'Places' }).click()
     await addProfile(page, 'New place', 'Bay')
     await page.getByRole('combobox', { name: 'Inside' }).selectOption({ label: 'Coast' })
+    await backToList(page)
+    await page.getByRole('tab', { name: 'Places' }).click()
     const coast = page.getByRole('list', { name: 'Places' }).getByRole('listitem').first()
     await expect(coast.getByRole('link', { name: 'Bay' })).toBeVisible()
+    await shot(page, 'bible-list')
     await page.getByRole('tab', { name: 'Terms' }).click()
     await addProfile(page, 'New term', 'Tidewalker')
-    await shot(page, 'bible-list')
+    await backToList(page)
+    await page.getByRole('tab', { name: 'Terms' }).click()
+    await page.getByRole('button', { name: 'Tidewalker' }).click()
+    await shot(page, 'bible-glossary')
   })
 
   await test.step('search finds profiles of every kind by the start of a word', async () => {
     await page.getByRole('searchbox', { name: 'Search profiles' }).fill('mar')
     const results = page.getByRole('list', { name: 'Search results' })
-    await expect(results.getByRole('link')).toHaveText(['Marit'])
+    await expect(results.getByRole('link')).toHaveCount(1)
+    await expect(results.getByRole('link', { name: 'Marit' })).toBeVisible()
     await page.getByRole('searchbox', { name: 'Search profiles' }).fill('tide')
-    await expect(results.getByRole('link')).toHaveText(['Tidewalker'])
+    await expect(results.getByRole('link')).toHaveCount(1)
+    await expect(results.getByRole('link', { name: 'Tidewalker' })).toBeVisible()
     await page.getByRole('searchbox', { name: 'Search profiles' }).fill('zzz')
     await expect(page.getByText('No profile matches')).toBeVisible()
     await page.getByRole('searchbox', { name: 'Search profiles' }).fill('')
@@ -2606,6 +2630,7 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Marit')
     await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Marit')
+    await backToList(again)
     await again.getByRole('tab', { name: 'Places' }).click()
     const coast = again.getByRole('list', { name: 'Places' }).getByRole('listitem').first()
     await expect(coast.getByRole('link', { name: 'Bay' })).toBeVisible()
@@ -2615,7 +2640,7 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     await again.getByRole('link', { name: 'Coast' }).click()
     await again.getByRole('button', { name: 'Delete', exact: true }).click()
     await again.getByRole('button', { name: 'Cancel' }).click()
-    await expect(again.getByRole('link', { name: 'Coast' })).toBeVisible()
+    await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Coast')
     await again.getByRole('button', { name: 'Delete', exact: true }).click()
     await again.getByRole('button', { name: 'Delete profile' }).click()
     await expect(again.getByRole('link', { name: 'Coast' })).toHaveCount(0)
@@ -2670,6 +2695,7 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
       brush.fillRect(0, 0, 2400, 1600)
       return canvas.toDataURL('image/png').split(',')[1]
     })
+    await openTab(page, 'Images')
     await page.getByLabel('Add a picture').setInputFiles({
       name: 'portrait.png',
       mimeType: 'image/png',
@@ -2687,6 +2713,8 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
   })
 
   await test.step('typing right before closing is kept', async () => {
+    await openTab(page, 'Overview')
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await page.getByRole('textbox', { name: 'Role' }).fill('Captain')
     await page.getByRole('textbox', { name: 'Age' }).fill('41')
   })
@@ -2700,10 +2728,12 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Mara')
     await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Mara')
-    await expect(again.getByRole('textbox', { name: 'Role' })).toHaveValue('Captain')
-    await expect(again.getByRole('textbox', { name: 'Age' })).toHaveValue('41')
-    await expect(again.getByRole('textbox', { name: 'Background' })).toHaveValue('Grew up on the coast')
+    await expect(again.getByText('Captain', { exact: true })).toBeVisible()
+    await expect(again.getByText('41', { exact: true })).toBeVisible()
+    await expect(again.getByText('Grew up on the coast')).toBeVisible()
     await expect(again.getByText('1 of 11 answered')).toBeVisible()
+    await shot(again, 'profile-overview')
+    await openTab(again, 'Images')
     await expect(again.getByRole('textbox', { name: 'Caption' })).toHaveValue('On the pier')
   })
 
@@ -2726,6 +2756,7 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
   await test.step('removing a picture asks first', async () => {
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Mara')
+    await openTab(again, 'Images')
     await again.getByRole('button', { name: 'Remove picture 1' }).click()
     await again.getByRole('button', { name: 'Remove picture', exact: true }).click()
     await expect(again.getByText('No pictures yet')).toBeVisible()
@@ -2743,8 +2774,10 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
     await openBible(page)
     await page.getByRole('tab', { name: 'Places' }).click()
     await addProfile(page, 'New place', 'Harbour')
+    await backToList(page)
     await page.getByRole('tab', { name: 'Characters' }).click()
     await addProfile(page, 'New character', 'Mara')
+    await openTab(page, 'Notes')
     await page.getByRole('button', { name: 'New note' }).click()
     const note = page.getByRole('textbox', { name: 'Text of Untitled note' })
     await note.click()
@@ -2762,6 +2795,7 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
 
   await test.step('the place shows the note linking to it, and renaming the place updates the link', async () => {
     await openByPalette(page, 'Harbour')
+    await openTab(page, 'Notes')
     await expect(page.getByRole('link', { name: 'Mooring' })).toBeVisible()
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Old Harbour')
     await page.keyboard.press('Enter')
@@ -2776,11 +2810,12 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
     await again.getByRole('heading', { name: 'Your novels' }).or(again.getByRole('link', { name: 'Library', exact: true })).first().waitFor()
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Mara')
+    await openTab(again, 'Notes')
     await again.getByRole('button', { name: 'Mooring' }).click()
     const note = again.getByRole('textbox', { name: 'Text of Mooring' })
     await expect(note.locator('.wiki-link')).toHaveText('Old Harbour')
     await expect(note).toContainText('#voyage')
-    await expect(again.getByRole('combobox', { name: 'Filter notes by tag' }).getByRole('option', { name: '#voyage' })).toBeAttached()
+    await expect(again.getByRole('group', { name: 'Filter notes by tag' }).getByRole('button', { name: '#voyage' })).toBeVisible()
   })
 
   await test.step('clicking the link opens the place', async () => {
@@ -2816,9 +2851,13 @@ test('shows where a character appears and maps relationships', async () => {
     await expect(page.getByText('Not named in any chapter or scene yet')).toBeVisible()
     await openByPalette(page, 'Mara')
     await expect(page.getByRole('list', { name: 'Appears in' }).getByRole('link', { name: 'Chapter 1' })).toBeVisible()
+    await openTab(page, 'Timeline')
+    await expect(page.getByRole('link', { name: /Chapter 1/ })).toBeVisible()
+    await shot(page, 'timeline')
   })
 
   await test.step('a relationship is added and shown on the map and the graph', async () => {
+    await openTab(page, 'Graph')
     await page.getByRole('combobox', { name: 'Related profile' }).selectOption({ label: 'Jonas' })
     await page.getByRole('textbox', { name: 'Relationship', exact: true }).fill('sister of')
     await page.getByRole('button', { name: 'Add relationship' }).click()
@@ -2829,6 +2868,7 @@ test('shows where a character appears and maps relationships', async () => {
     await shot(page, 'relationship-map')
     await page.getByRole('link', { name: 'Back to the story bible' }).click()
     await openByPalette(page, 'Jonas')
+    await openTab(page, 'Graph')
     await page.getByRole('link', { name: 'Notes graph' }).click()
     await expect(page.getByRole('group', { name: 'Notes graph' })).toBeVisible()
     await page.getByRole('group', { name: 'Notes graph' }).getByRole('link', { name: 'Lena' }).click()
@@ -2843,6 +2883,7 @@ test('shows where a character appears and maps relationships', async () => {
     await again.getByRole('heading', { name: 'Your novels' }).or(again.getByRole('link', { name: 'Library', exact: true })).first().waitFor()
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Jonas')
+    await openTab(again, 'Graph')
     await expect(again.getByRole('list', { name: 'Relationships' })).toContainText('Mara sister of Jonas')
   })
 

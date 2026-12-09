@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { OTHER_LANGUAGE, switchLanguage, switchTheme } from '../state/appearance'
 import { useCommands } from '../state/commandStore'
+import { useMusicPanel } from '../state/musicPanel'
 import { useSettingsStore } from '../state/settingsStore'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
@@ -45,6 +46,9 @@ function Controls({ actions }: { actions: ReactNode }) {
   const { t } = useTranslation()
   const settings = useSettingsStore((state) => state.settings)
   const show = useCommands((state) => state.show)
+  const musicOpen = useMusicPanel((state) => state.open)
+  const musicPlaying = useMusicPanel((state) => state.playing)
+  const toggleMusic = useMusicPanel((state) => state.toggle)
   const other = OTHER_LANGUAGE[settings?.language ?? 'en']
 
   return (
@@ -69,6 +73,17 @@ function Controls({ actions }: { actions: ReactNode }) {
         <Icon name="search" size={15} />
         <span>{t('palette.hint')}</span>
         <kbd dir="ltr">Ctrl K</kbd>
+      </button>
+      <button
+        type="button"
+        className={musicOpen ? 'quiet music-toggle active' : 'quiet music-toggle'}
+        aria-label={t('music.title')}
+        title={t('music.title')}
+        aria-expanded={musicOpen}
+        onClick={toggleMusic}
+      >
+        <Icon name="music" size={17} />
+        {musicPlaying && <span className="music-live" aria-hidden="true" />}
       </button>
       <button
         type="button"

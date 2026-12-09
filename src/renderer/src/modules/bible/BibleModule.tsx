@@ -14,7 +14,6 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
   const { t } = useTranslation()
   const { entries, loadFailure, reload } = useBible(projectId)
   const [chosen, setChosen] = useState<BibleType>('character')
-  const [imports, setImports] = useState(0)
   const selectedType = entries?.find((candidate) => candidate.id === itemId)?.typeKey
   useEffect(() => {
     if (selectedType) setChosen(selectedType)
@@ -48,14 +47,12 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
         <ProfilePage key={selected.id} entry={selected} entries={entries} />
       ) : (
         <ListPage
-          key={imports}
           projectId={projectId}
           title={title}
           entries={entries}
           kind={chosen}
           onKind={setChosen}
           onImported={() => {
-            setImports((count) => count + 1)
             void reload()
           }}
         />

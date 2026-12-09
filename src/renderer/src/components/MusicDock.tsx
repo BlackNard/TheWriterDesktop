@@ -1,9 +1,13 @@
 import { embedUrl, MUSIC_LIMITS, MUSIC_SCHEME, type MusicLibrary, type Track } from '@shared/music'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getApi } from '../api'
 import { errorKey } from '../errors'
+import { useMusicPanel } from '../state/musicPanel'
+import { Button } from './Button'
 import { Icon } from './Icon'
+
+type Repeat = 'off' | 'all' | 'one'
 
 function useOnline(): boolean {
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -19,15 +23,39 @@ function useOnline(): boolean {
   return online
 }
 
+function clock(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
+  const whole = Math.floor(seconds)
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+}
+
+function hostOf(link: string): string {
+  try {
+    return new URL(link).hostname.replace(/^(www|m|music)\./, '')
+  } catch {
+    return link
+  }
+}
+
 export function MusicDock() {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const open = useMusicPanel((state) => state.open)
+  const close = useMusicPanel((state) => state.close)
+  const toggle = useMusicPanel((state) => state.toggle)
+  const reportPlaying = useMusicPanel((state) => state.setPlaying)
   const [library, setLibrary] = useState<MusicLibrary | null>(null)
-  const [playing, setPlaying] = useState<Track | null>(null)
+  const [current, setCurrent] = useState<Track | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [time, setTime] = useState(0)
+  const [length, setLength] = useState(0)
+  const [volume, setVolume] = useState(0.8)
+  const [shuffle, setShuffle] = useState(false)
+  const [repeat, setRepeat] = useState<Repeat>('off')
   const [listId, setListId] = useState('')
   const [link, setLink] = useState('')
   const [name, setName] = useState('')
   const [failure, setFailure] = useState<string | null>(null)
+  const audio = useRef<HTMLAudioElement>(null)
   const online = useOnline()
 
   async function change(action: () => Promise<MusicLibrary>): Promise<boolean> {
@@ -41,21 +69,65 @@ export function MusicDock() {
     }
   }
 
-  function toggle() {
-    if (!open && !library) void change(() => getApi().music.library())
-    setOpen(!open)
-  }
+  useEffect(() => {
+    if (open && !library) void change(() => getApi().music.library())
+  }, [open, library])
+
+  useEffect(() => {
+    if (audio.current) audio.current.volume = volume
+  }, [volume, current])
+
+  useEffect(() => {
+    reportPlaying(current !== null && (current.url ? true : playing))
+    return () => reportPlaying(false)
+  }, [current, playing, reportPlaying])
 
   const list = library?.playlists.find((candidate) => candidate.id === listId)
   const shown = list
     ? (library?.tracks.filter((track) => list.trackIds.includes(track.id)) ?? [])
     : (library?.tracks ?? [])
-  const frame = playing?.url ? embedUrl(playing.url) : null
+  const frame = current?.url ? embedUrl(current.url) : null
+  const label = (track: Track) => (track.url && track.title === track.url ? hostOf(track.url) : track.title)
 
-  function playNext() {
-    const at = shown.findIndex((track) => track.id === playing?.id)
-    const next = shown.slice(at + 1).find((track) => !track.url)
-    setPlaying(next ?? null)
+  function play(track: Track | null) {
+    setCurrent(track)
+    setTime(0)
+    setLength(0)
+    setPlaying(track !== null && !track.url)
+  }
+
+  function step(direction: 1 | -1, auto = false) {
+    if (shown.length === 0) return
+    const at = shown.findIndex((track) => track.id === current?.id)
+    if (auto && repeat === 'one' && at >= 0) {
+      if (audio.current) {
+        audio.current.currentTime = 0
+        void audio.current.play()
+      }
+      return
+    }
+    let next = at
+    if (shuffle && shown.length > 1) {
+      do next = Math.floor(Math.random() * shown.length)
+      while (next === at)
+    } else {
+      next = at + direction
+      if (next >= shown.length || next < 0) {
+        if (auto && repeat === 'off') {
+          play(null)
+          return
+        }
+        next = (next + shown.length) % shown.length
+      }
+    }
+    play(shown[next])
+  }
+
+  function toggleAudio() {
+    const element = audio.current
+    if (!element) return
+    if (element.paused) void element.play()
+    else element.pause()
   }
 
   function addLink(event: FormEvent) {
@@ -74,163 +146,305 @@ export function MusicDock() {
     })
   }
 
+  const isFile = current !== null && !current.url
+
   return (
-    <aside className="music-dock" aria-label={t('music.title')}>
-      {open && (
-        <div className="music-panel">
+    <>
+      {isFile && (
+        <audio
+          key={current.id}
+          ref={audio}
+          autoPlay
+          aria-label={current.title}
+          src={`${MUSIC_SCHEME}://track/${current.id}`}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+          onLoadedMetadata={(event) => {
+            setLength(event.currentTarget.duration)
+            event.currentTarget.volume = volume
+          }}
+          onEnded={() => step(1, true)}
+        />
+      )}
+      <aside
+        className="music-dock web-scope"
+        aria-label={t('music.title')}
+        hidden={!open}
+      >
+        <header className="mp-head">
+          <h2>
+            <Icon name="music" size={18} />
+            {t('music.title')}
+          </h2>
+          <Button variant="ghost" icon aria-label={t('music.close')} onClick={close}>
+            <Icon name="x" size={16} />
+          </Button>
+        </header>
+        <div className="mp-body">
           {failure && (
-            <p className="banner error" role="alert">
+            <p className="mp-error" role="alert">
               {t('music.failed')} {t(failure)}
             </p>
           )}
-          <div className="plot-row">
-            <button type="button" onClick={() => void change(() => getApi().music.addFiles())}>
-              {t('music.addFiles')}
-            </button>
-            <select
-              aria-label={t('music.playlist')}
-              value={listId}
-              onChange={(event) => setListId(event.target.value)}
-            >
-              <option value="">{t('music.allTracks')}</option>
-              {library?.playlists.map((playlist) => (
-                <option key={playlist.id} value={playlist.id}>
-                  {playlist.name}
-                </option>
+          <section className="mp-now" aria-label={t('music.nowPlaying')}>
+            <div className="mp-art" aria-hidden="true">
+              <Icon name="music" size={30} />
+            </div>
+            <div className="mp-meta">
+              <bdi className="mp-title">{current ? label(current) : t('music.nothing')}</bdi>
+              <span className="muted">
+                {current ? t(current.url ? 'music.fromLink' : 'music.fromFile') : t('music.pickOne')}
+              </span>
+            </div>
+            {frame &&
+              (online ? (
+                <iframe
+                  key={current!.id}
+                  className="music-frame"
+                  title={current!.title}
+                  src={frame}
+                  sandbox="allow-scripts allow-same-origin allow-presentation"
+                  allow="autoplay; encrypted-media"
+                />
+              ) : (
+                <p className="mp-error" role="alert">
+                  {t('music.offline')}
+                </p>
               ))}
-            </select>
-            {list && (
-              <button
-                type="button"
-                className="quiet"
-                onClick={() => {
-                  setListId('')
-                  void change(() => getApi().music.removePlaylist(list.id))
-                }}
-              >
-                {t('music.removePlaylist')}
-              </button>
+            {isFile && (
+              <div className="mp-progress">
+                <span dir="ltr">{clock(time)}</span>
+                <input
+                  type="range"
+                  aria-label={t('music.seek')}
+                  min={0}
+                  max={Math.max(length, 1)}
+                  step={0.5}
+                  value={Math.min(time, Math.max(length, 1))}
+                  onChange={(event) => {
+                    if (audio.current) audio.current.currentTime = Number(event.target.value)
+                    setTime(Number(event.target.value))
+                  }}
+                />
+                <span dir="ltr">{clock(length)}</span>
+              </div>
             )}
-          </div>
-          <form className="plot-row" onSubmit={addLink}>
-            <input
-              type="text"
-              dir="ltr"
-              aria-label={t('music.link')}
-              placeholder={t('music.link')}
-              maxLength={MUSIC_LIMITS.url}
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-            />
-            <button type="submit">{t('music.addLink')}</button>
-          </form>
-          <form className="plot-row" onSubmit={addPlaylist}>
-            <input
-              type="text"
-              dir="auto"
-              aria-label={t('music.newPlaylist')}
-              placeholder={t('music.newPlaylist')}
-              maxLength={MUSIC_LIMITS.name}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-            <button type="submit">{t('music.create')}</button>
-          </form>
-          {shown.length === 0 && <p className="muted">{t('music.none')}</p>}
-          <ul className="plot-list">
-            {shown.map((track) => {
-              const labels = { name: track.title }
-              return (
-                <li key={track.id} className="plot-row">
-                  <button
-                    type="button"
-                    className="quiet plot-name"
-                    dir="auto"
-                    aria-label={t('music.play', labels)}
-                    aria-pressed={playing?.id === track.id}
-                    onClick={() => setPlaying(track)}
-                  >
-                    {track.title}
-                  </button>
-                  {!list && library && library.playlists.length > 0 && (
-                    <select
-                      aria-label={t('music.addTo', labels)}
-                      value=""
-                      onChange={(event) => {
-                        const id = event.target.value
-                        if (id) {
-                          void change(() => getApi().music.setInPlaylist(id, track.id, true))
+            <div className="mp-controls" dir="ltr">
+              <Button
+                variant="ghost"
+                icon
+                size="sm"
+                aria-label={t('music.shuffle')}
+                aria-pressed={shuffle}
+                className={shuffle ? 'on' : ''}
+                onClick={() => setShuffle(!shuffle)}
+              >
+                <Icon name="shuffle" size={15} />
+              </Button>
+              <Button
+                variant="ghost"
+                icon
+                aria-label={t('music.previous')}
+                disabled={shown.length === 0}
+                onClick={() => step(-1)}
+              >
+                <Icon name="skip-back" size={18} />
+              </Button>
+              <Button
+                variant="primary"
+                icon
+                aria-label={t(playing ? 'music.pause' : 'music.playPause')}
+                disabled={!isFile}
+                onClick={toggleAudio}
+              >
+                <Icon name={playing ? 'pause' : 'play'} size={18} />
+              </Button>
+              <Button
+                variant="ghost"
+                icon
+                aria-label={t('music.next')}
+                disabled={shown.length === 0}
+                onClick={() => step(1)}
+              >
+                <Icon name="skip-forward" size={18} />
+              </Button>
+              <Button
+                variant="ghost"
+                icon
+                size="sm"
+                aria-label={t('music.repeat', { mode: t(`music.repeatMode.${repeat}`) })}
+                className={repeat === 'off' ? '' : 'on'}
+                onClick={() => setRepeat(repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off')}
+              >
+                <Icon name={repeat === 'one' ? 'repeat-one' : 'repeat'} size={15} />
+              </Button>
+            </div>
+            <div className="mp-volume">
+              <Icon name={volume === 0 ? 'volume-off' : 'volume'} size={16} />
+              <input
+                type="range"
+                aria-label={t('music.volume')}
+                min={0}
+                max={1}
+                step={0.05}
+                value={volume}
+                onChange={(event) => setVolume(Number(event.target.value))}
+              />
+              {current && (
+                <Button variant="ghost" size="sm" onClick={() => play(null)}>
+                  {t('music.stop')}
+                </Button>
+              )}
+            </div>
+          </section>
+          <section className="mp-add" aria-label={t('music.add')}>
+            <Button variant="primary" onClick={() => void change(() => getApi().music.addFiles())}>
+              <Icon name="upload" size={16} />
+              {t('music.addFiles')}
+            </Button>
+            <form className="mp-row" onSubmit={addLink}>
+              <input
+                type="text"
+                dir="ltr"
+                aria-label={t('music.link')}
+                placeholder={t('music.link')}
+                maxLength={MUSIC_LIMITS.url}
+                value={link}
+                onChange={(event) => setLink(event.target.value)}
+              />
+              <Button type="submit">
+                <Icon name="link" size={15} />
+                {t('music.addLink')}
+              </Button>
+            </form>
+          </section>
+          <section className="mp-lists" aria-label={t('music.playlist')}>
+            <div className="mp-row">
+              <select
+                aria-label={t('music.playlist')}
+                value={listId}
+                onChange={(event) => setListId(event.target.value)}
+              >
+                <option value="">{t('music.allTracks')}</option>
+                {library?.playlists.map((playlist) => (
+                  <option key={playlist.id} value={playlist.id}>
+                    {playlist.name}
+                  </option>
+                ))}
+              </select>
+              {list && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => {
+                    setListId('')
+                    void change(() => getApi().music.removePlaylist(list.id))
+                  }}
+                >
+                  <Icon name="trash-2" size={14} />
+                  {t('music.removePlaylist')}
+                </Button>
+              )}
+            </div>
+            <form className="mp-row" onSubmit={addPlaylist}>
+              <input
+                type="text"
+                dir="auto"
+                aria-label={t('music.newPlaylist')}
+                placeholder={t('music.newPlaylist')}
+                maxLength={MUSIC_LIMITS.name}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              <Button type="submit">
+                <Icon name="plus" size={15} />
+                {t('music.create')}
+              </Button>
+            </form>
+          </section>
+          <section className="mp-tracks" aria-label={t('music.tracks')}>
+            <h3>{t('music.tracks')}</h3>
+            {shown.length === 0 && <p className="muted">{t('music.none')}</p>}
+            <ul>
+              {shown.map((track) => {
+                const labels = { name: track.title }
+                return (
+                  <li key={track.id} className={current?.id === track.id ? 'mp-track active' : 'mp-track'}>
+                    <button
+                      type="button"
+                      className="mp-track-play"
+                      dir="auto"
+                      aria-label={t('music.play', labels)}
+                      aria-pressed={current?.id === track.id}
+                      onClick={() => play(track)}
+                    >
+                      <Icon name={current?.id === track.id && playing ? 'pause' : 'play'} size={14} />
+                      <span className="mp-track-title">{label(track)}</span>
+                    </button>
+                    {!list && library && library.playlists.length > 0 && (
+                      <select
+                        aria-label={t('music.addTo', labels)}
+                        value=""
+                        onChange={(event) => {
+                          const id = event.target.value
+                          if (id) void change(() => getApi().music.setInPlaylist(id, track.id, true))
+                        }}
+                      >
+                        <option value="">{t('music.addToShort')}</option>
+                        {library.playlists.map((playlist) => (
+                          <option key={playlist.id} value={playlist.id}>
+                            {playlist.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <Button
+                      variant="ghost"
+                      icon
+                      size="sm"
+                      aria-label={t(list ? 'music.takeOut' : 'music.remove', labels)}
+                      title={t(list ? 'music.takeOut' : 'music.remove', labels)}
+                      onClick={() => {
+                        if (list) {
+                          void change(() => getApi().music.setInPlaylist(list.id, track.id, false))
+                          return
                         }
+                        if (current?.id === track.id) play(null)
+                        void change(() => getApi().music.removeTrack(track.id))
                       }}
                     >
-                      <option value="">{t('music.addToShort')}</option>
-                      {library.playlists.map((playlist) => (
-                        <option key={playlist.id} value={playlist.id}>
-                          {playlist.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <button
-                    type="button"
-                    className="quiet"
-                    aria-label={t(list ? 'music.takeOut' : 'music.remove', labels)}
-                    title={t(list ? 'music.takeOut' : 'music.remove', labels)}
-                    onClick={() => {
-                      if (list) {
-                        void change(() => getApi().music.setInPlaylist(list.id, track.id, false))
-                        return
-                      }
-                      if (playing?.id === track.id) setPlaying(null)
-                      void change(() => getApi().music.removeTrack(track.id))
-                    }}
-                  >
-                    <Icon name={list ? 'x' : 'trash-2'} size={14} />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+                      <Icon name={list ? 'x' : 'trash-2'} size={14} />
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        </div>
+      </aside>
+      {!open && current && (
+        <div className="mp-mini web-scope" role="group" aria-label={t('music.mini')}>
+          <bdi className="mp-mini-title">{label(current)}</bdi>
+          {isFile && (
+            <Button
+              variant="ghost"
+              icon
+              size="sm"
+              aria-label={t(playing ? 'music.pause' : 'music.playPause')}
+              onClick={toggleAudio}
+            >
+              <Icon name={playing ? 'pause' : 'play'} size={15} />
+            </Button>
+          )}
+          <Button variant="ghost" icon size="sm" aria-label={t('music.open')} onClick={toggle}>
+            <Icon name="chevron-left" size={15} />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => play(null)}>
+            {t('music.stop')}
+          </Button>
         </div>
       )}
-      {playing && !playing.url && (
-        <audio
-          key={playing.id}
-          controls
-          autoPlay
-          aria-label={playing.title}
-          src={`${MUSIC_SCHEME}://track/${playing.id}`}
-          onEnded={playNext}
-        />
-      )}
-      {frame &&
-        (online ? (
-          <iframe
-            key={playing!.id}
-            className="music-frame"
-            title={playing!.title}
-            src={frame}
-            sandbox="allow-scripts allow-same-origin allow-presentation"
-            allow="autoplay; encrypted-media"
-          />
-        ) : (
-          <p className="banner error" role="alert">
-            {t('music.offline')}
-          </p>
-        ))}
-      <div className="music-bar">
-        {playing && (
-          <>
-            <bdi className="music-now">{playing.title}</bdi>
-            <button type="button" className="quiet" onClick={() => setPlaying(null)}>
-              {t('music.stop')}
-            </button>
-          </>
-        )}
-        <button type="button" aria-expanded={open} onClick={toggle}>
-          {t('music.title')}
-        </button>
-      </div>
-    </aside>
+    </>
   )
 }

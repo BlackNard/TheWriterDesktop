@@ -1156,7 +1156,30 @@
     "takeOut": "Take {{name}} out of the playlist",
     "remove": "Delete {{name}}",
     "stop": "Stop",
-    "offline": "This link needs an internet connection."
+    "offline": "This link needs an internet connection.",
+    "close": "Close music player",
+    "nowPlaying": "Now playing",
+    "nothing": "Nothing playing",
+    "pickOne": "Pick a track below",
+    "fromLink": "From a link",
+    "fromFile": "From your files",
+    "seek": "Seek",
+    "shuffle": "Shuffle",
+    "previous": "Previous track",
+    "next": "Next track",
+    "pause": "Pause",
+    "playPause": "Play",
+    "repeat": "Repeat: {{mode}}",
+    "repeatMode": {
+      "off": "off",
+      "all": "all tracks",
+      "one": "this track"
+    },
+    "volume": "Volume",
+    "add": "Add music",
+    "tracks": "Available tracks",
+    "mini": "Now playing",
+    "open": "Open the music player"
   },
   "vault": {
     "open": "Import from Obsidian",
