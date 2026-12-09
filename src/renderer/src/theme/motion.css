@@ -1,7 +1,7 @@
 @keyframes motion-rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
 }
 
@@ -54,7 +54,7 @@ button:not(:disabled):not([aria-disabled='true']):active {
 .bw-page,
 .bw-notes,
 [role='tabpanel'] > * {
-  animation: motion-rise var(--dur) var(--ease-out) both;
+  animation: motion-fade var(--dur) var(--ease-out) both;
 }
 
 .bw-card-item,
@@ -63,24 +63,23 @@ button:not(:disabled):not([aria-disabled='true']):active {
 .bw-image-card,
 .bw-gloss-item,
 .mp-track,
-.cards > *,
 .palette-list li {
   animation: motion-rise var(--dur) var(--ease-out) both;
 }
 
-:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(2) {
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul) > :nth-child(2) {
   animation-delay: 30ms;
 }
-:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(3) {
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul) > :nth-child(3) {
   animation-delay: 60ms;
 }
-:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(4) {
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul) > :nth-child(4) {
   animation-delay: 90ms;
 }
-:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(5) {
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul) > :nth-child(5) {
   animation-delay: 120ms;
 }
-:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul, .cards) > :nth-child(n + 6) {
+:is(.bw-grid, .bw-note-list, .bw-chapters, .bw-image-grid, .bw-glossary, .mp-tracks ul) > :nth-child(n + 6) {
   animation-delay: 150ms;
 }
 

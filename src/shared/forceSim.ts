@@ -159,6 +159,10 @@ export function tickSim(sim: Sim): void {
     node.x += node.vx
     node.y += node.vy
   }
+
+  if (sim.alpha < 0.5 && !nodes.some((node) => node.pullX !== null) && energy(sim) < 0.004 * count) {
+    sim.alpha = 0
+  }
 }
 
 export function settle(sim: Sim, ticks: number): void {

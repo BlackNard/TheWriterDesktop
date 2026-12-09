@@ -85,6 +85,7 @@ export function ForceGraph(props: {
   const edgeEls = useRef(new Map<string, SVGGElement>())
   const ghost = useRef(new Map<string, { x: number; y: number }>())
   const running = useRef(0)
+  const lastFrame = useRef(0)
   const hover = useRef<string | null>(null)
   const drag = useRef<
     | { kind: 'node'; id: string; moved: number; startX: number; startY: number }
@@ -180,12 +181,16 @@ export function ForceGraph(props: {
     )
   }
 
-  function frame() {
+  function frame(now = 0) {
     running.current = 0
+    const elapsed = lastFrame.current === 0 ? 16 : now - lastFrame.current
+    lastFrame.current = now
+    const steps = Math.min(6, Math.max(1, Math.round(elapsed / 16)))
     const moving = easeView()
-    if (!isAsleep(sim.current)) tickSim(sim.current)
+    for (let step = 0; step < steps && !isAsleep(sim.current); step += 1) tickSim(sim.current)
     paint()
     if (moving || !isAsleep(sim.current)) running.current = requestAnimationFrame(frame)
+    else lastFrame.current = 0
   }
 
   function kick() {

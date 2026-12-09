@@ -2580,7 +2580,6 @@ async function openByPalette(page: Page, query: string) {
 }
 
 test('keeps characters, places and terms in a story bible, also right to left', async () => {
-  test.setTimeout(180_000)
   const first = await launch()
   const { page } = first
 
