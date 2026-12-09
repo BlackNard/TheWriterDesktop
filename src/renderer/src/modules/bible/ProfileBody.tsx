@@ -134,7 +134,13 @@ export function ProfileBody({ entry }: { entry: BibleEntry }) {
           <SaveIndicator saveKey={profileKey(entry.id)} />
         </div>
       </div>
-      <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)} className="profile-panel">
+      <div
+        role="tabpanel"
+        id={panelId(tab)}
+        aria-labelledby={tabId(tab)}
+        className="profile-panel"
+        tabIndex={0}
+      >
         {tab === 'overview' && (
           <>
             <Overview profile={profile} onChange={setField} />

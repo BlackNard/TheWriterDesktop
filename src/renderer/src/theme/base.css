@@ -2913,7 +2913,21 @@ button.novel-continue {
   overflow: hidden;
 }
 
-button {
+.profile-tabs button,
+.profile-title button,
+.notes-bar button,
+.note-head button {
+  white-space: nowrap;
+}
+
+.notes-side .note-item {
+  min-inline-size: 0;
+}
+
+.notes-side .note-item bdi {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

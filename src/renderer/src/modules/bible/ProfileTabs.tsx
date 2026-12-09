@@ -45,6 +45,7 @@ export function ProfileTabs({
   const tabs = PROFILE_TABS[type]
 
   function onKeyDown(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
     const direction = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1
     const jump = event.key === 'Home' ? -tabs.length : event.key === 'End' ? tabs.length : 0
@@ -75,7 +76,7 @@ export function ProfileTabs({
           role="tab"
           id={tabId(tab)}
           aria-selected={tab === active}
-          aria-controls={panelId(tab)}
+          aria-controls={tab === active ? panelId(tab) : undefined}
           tabIndex={tab === active ? 0 : -1}
           onClick={() => onSelect(tab)}
         >
