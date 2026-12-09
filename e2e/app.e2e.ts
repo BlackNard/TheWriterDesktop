@@ -1797,6 +1797,9 @@ test('copies an audio file in, plays it across pages and keeps playlists', async
     await page.keyboard.press('Enter')
     await page.getByRole('combobox', { name: 'Add Rain to a playlist' }).selectOption('Calm')
     await shot(page, 'music')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'music-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.getByRole('button', { name: 'Music', exact: true }).click()
     await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
     await expect(audio).toHaveCount(1)
@@ -2406,6 +2409,7 @@ test('moves the scene cards of an older library into the scenario page', async (
 
 async function shot(page: Page, name: string) {
   if (process.env.SHOTS_DIR) {
+    await page.waitForTimeout(600)
     await page.screenshot({ path: join(process.env.SHOTS_DIR, `${name}.png`) })
   }
 }
@@ -2576,6 +2580,7 @@ async function openByPalette(page: Page, query: string) {
 }
 
 test('keeps characters, places and terms in a story bible, also right to left', async () => {
+  test.setTimeout(180_000)
   const first = await launch()
   const { page } = first
 
@@ -2600,6 +2605,9 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     const coast = page.getByRole('list', { name: 'Places' }).getByRole('listitem').first()
     await expect(coast.getByRole('link', { name: 'Bay' })).toBeVisible()
     await shot(page, 'bible-list')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'bible-list-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.getByRole('tab', { name: 'Terms' }).click()
     await addProfile(page, 'New term', 'Tidewalker')
     await backToList(page)
@@ -2658,6 +2666,9 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     await again.keyboard.press('Enter')
     await expect(again.getByRole('textbox', { name: 'الاسم', exact: true })).toHaveValue('مريم')
     await shot(again, 'bible-arabic')
+    await again.emulateMedia({ colorScheme: 'dark' })
+    await shot(again, 'bible-arabic-dark')
+    await again.emulateMedia({ colorScheme: 'light' })
     expect(
       await again.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
     ).toBe(true)
@@ -2710,6 +2721,9 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
     await page.getByRole('textbox', { name: 'Caption' }).fill('On the pier')
     await page.keyboard.press('Enter')
     await shot(page, 'profile')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'profile-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
   })
 
   await test.step('typing right before closing is kept', async () => {
@@ -2791,6 +2805,9 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
     await page.keyboard.press('Enter')
     await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
     await shot(page, 'notes')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'notes-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
   })
 
   await test.step('the place shows the note linking to it, and renaming the place updates the link', async () => {
@@ -2868,6 +2885,9 @@ test('shows where a character appears and maps relationships', async () => {
     await expect(page.getByRole('group', { name: 'Relationship map' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Connections' })).toContainText('Mara sister of Jonas')
     await shot(page, 'relationship-map')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'relationship-map-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.getByRole('link', { name: 'Back to the story bible' }).click()
     await openByPalette(page, 'Jonas')
     await openTab(page, 'Graph')
