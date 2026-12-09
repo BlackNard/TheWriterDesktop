@@ -133,6 +133,26 @@ describe('force graph', () => {
     expect(screen.getByRole('link', { name: 'Cove' })).toHaveClass('leave')
   })
 
+  it('shows a node again when it returns during its fade out', () => {
+    const { rerender } = show()
+    runFrames(4)
+    rerender(<ForceGraph nodes={nodes.slice(0, 2)} edges={edges} label="Graph" onOpen={vi.fn()} />)
+    runFrames(3)
+    expect(screen.getByRole('link', { name: 'Cove' })).toHaveClass('leave')
+    rerender(<ForceGraph nodes={nodes} edges={edges} label="Graph" onOpen={vi.fn()} />)
+    runFrames(3)
+    expect(screen.getByRole('link', { name: 'Cove' })).not.toHaveClass('leave')
+  })
+
+  it('does not open a node when the gesture is cancelled', () => {
+    const onOpen = vi.fn()
+    show(nodes, edges, onOpen)
+    const node = screen.getByRole('link', { name: 'Ada' })
+    fireEvent.pointerDown(node, { clientX: 10, clientY: 10, button: 0 })
+    fireEvent.pointerCancel(node)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
   it('never writes inline style attributes', () => {
     show()
     runFrames(10)

@@ -118,7 +118,7 @@ button:not(:disabled):not([aria-disabled='true']):active {
   content: '';
   position: absolute;
   inset-block-end: -1px;
-  left: 0;
+  inset-inline-start: 0;
   block-size: 2px;
   inline-size: var(--tab-w, 0);
   border-radius: 2px;

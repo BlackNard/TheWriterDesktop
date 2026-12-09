@@ -86,10 +86,13 @@ export function ForceGraph(props: {
   const ghost = useRef(new Map<string, { x: number; y: number }>())
   const running = useRef(0)
   const lastFrame = useRef(0)
+  const accumulator = useRef(0)
+  const leaveTimer = useRef(0)
+  const lastMove = useRef(0)
   const hover = useRef<string | null>(null)
   const drag = useRef<
-    | { kind: 'node'; id: string; moved: number; startX: number; startY: number }
-    | { kind: 'pan'; lastX: number; lastY: number }
+    | { kind: 'node'; pointer: number; id: string; moved: number; startX: number; startY: number }
+    | { kind: 'pan'; pointer: number; lastX: number; lastY: number }
     | null
   >(null)
   const adjacency = useMemo(() => {
@@ -185,12 +188,20 @@ export function ForceGraph(props: {
     running.current = 0
     const elapsed = lastFrame.current === 0 ? 16 : now - lastFrame.current
     lastFrame.current = now
-    const steps = Math.min(6, Math.max(1, Math.round(elapsed / 16)))
+    accumulator.current = Math.min(accumulator.current + elapsed, 100)
+    let steps = 0
+    while (accumulator.current >= 16) {
+      accumulator.current -= 16
+      steps += 1
+    }
     const moving = easeView()
     for (let step = 0; step < steps && !isAsleep(sim.current); step += 1) tickSim(sim.current)
     paint()
     if (moving || !isAsleep(sim.current)) running.current = requestAnimationFrame(frame)
-    else lastFrame.current = 0
+    else {
+      lastFrame.current = 0
+      accumulator.current = 0
+    }
   }
 
   function kick() {
@@ -213,28 +224,45 @@ export function ForceGraph(props: {
       nodes.map((node) => node.id),
       edges.map((edge) => ({ source: edge.source, target: edge.target }))
     )
-    if (gone.length > 0 || goneEdges.length > 0) {
-      setLeaving({ nodes: gone, edges: goneEdges })
-      const timer = window.setTimeout(() => {
-        for (const node of gone) ghost.current.delete(node.id)
+    const stale = leavingNow.current
+    const keptNodes = stale.nodes.filter((node) => !nowIds.has(node.id))
+    const keptEdges = stale.edges.filter((edge) => !nowKeys.has(edge.key))
+    for (const node of stale.nodes) if (nowIds.has(node.id)) ghost.current.delete(node.id)
+    const allNodes = [...keptNodes, ...gone.filter((node) => !keptNodes.some((kept) => kept.id === node.id))]
+    const allEdges = [...keptEdges, ...goneEdges.filter((edge) => !keptEdges.some((kept) => kept.key === edge.key))]
+    if (allNodes.length > 0 || allEdges.length > 0 || stale.nodes.length > 0 || stale.edges.length > 0) {
+      setLeaving({ nodes: allNodes, edges: allEdges })
+    }
+    window.clearTimeout(leaveTimer.current)
+    if (allNodes.length > 0 || allEdges.length > 0) {
+      leaveTimer.current = window.setTimeout(() => {
+        for (const node of allNodes) ghost.current.delete(node.id)
         setLeaving({ nodes: [], edges: [] })
       }, LEAVE_MS)
-      return () => window.clearTimeout(timer)
     }
-    return undefined
   }, [nodes, edges])
+
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
 
   useLayoutEffect(() => {
     for (const [id, element] of nodeEls.current) {
       if (leaving.nodes.some((node) => node.id === id)) {
-        requestAnimationFrame(() => element.classList.add('leave'))
+        requestAnimationFrame(() => {
+          if (leavingNow.current.nodes.some((node) => node.id === id)) element.classList.add('leave')
+        })
+      } else if (element.classList.contains('leave')) {
+        element.classList.remove('leave')
       } else if (element.classList.contains('enter')) {
         requestAnimationFrame(() => requestAnimationFrame(() => element.classList.remove('enter')))
       }
     }
     for (const [key, element] of edgeEls.current) {
       if (leaving.edges.some((edge) => edge.key === key)) {
-        requestAnimationFrame(() => element.classList.add('leave'))
+        requestAnimationFrame(() => {
+          if (leavingNow.current.edges.some((edge) => edge.key === key)) element.classList.add('leave')
+        })
+      } else if (element.classList.contains('leave')) {
+        element.classList.remove('leave')
       } else if (element.classList.contains('enter')) {
         requestAnimationFrame(() => requestAnimationFrame(() => element.classList.remove('enter')))
       }
@@ -246,6 +274,16 @@ export function ForceGraph(props: {
       kick()
     }
   })
+
+  const wheelNow = useRef(wheel)
+  wheelNow.current = wheel
+  useEffect(() => {
+    const element = svg.current
+    if (!element) return undefined
+    const handler = (event: WheelEvent) => wheelNow.current(event)
+    element.addEventListener('wheel', handler, { passive: false })
+    return () => element.removeEventListener('wheel', handler)
+  }, [])
 
   useEffect(
     () => () => {
@@ -306,12 +344,13 @@ export function ForceGraph(props: {
   }
 
   function down(event: ReactPointerEvent<SVGSVGElement>) {
-    if (event.button !== 0) return
+    if (event.button !== 0 || drag.current) return
     const target = (event.target as Element).closest<SVGGElement>('[data-node]')
     svg.current?.setPointerCapture?.(event.pointerId)
     if (target) {
       drag.current = {
         kind: 'node',
+        pointer: event.pointerId,
         id: target.dataset.node!,
         moved: 0,
         startX: event.clientX,
@@ -321,7 +360,7 @@ export function ForceGraph(props: {
       setPull(sim.current, target.dataset.node!, spot.x, spot.y)
       highlight(target.dataset.node!)
     } else {
-      drag.current = { kind: 'pan', lastX: event.clientX, lastY: event.clientY }
+      drag.current = { kind: 'pan', pointer: event.pointerId, lastX: event.clientX, lastY: event.clientY }
       view.current.vx = 0
       view.current.vy = 0
     }
@@ -330,7 +369,8 @@ export function ForceGraph(props: {
 
   function move(event: ReactPointerEvent<SVGSVGElement>) {
     const state = drag.current
-    if (!state) return
+    if (!state || state.pointer !== event.pointerId) return
+    lastMove.current = event.timeStamp
     if (state.kind === 'node') {
       state.moved = Math.max(state.moved, Math.hypot(event.clientX - state.startX, event.clientY - state.startY))
       const spot = toWorld(event.clientX, event.clientY)
@@ -353,19 +393,25 @@ export function ForceGraph(props: {
     kick()
   }
 
-  function up(event: ReactPointerEvent<SVGSVGElement>) {
+  function up(event: ReactPointerEvent<SVGSVGElement>, cancelled = false) {
     const state = drag.current
+    if (!state || state.pointer !== event.pointerId) return
     drag.current = null
+    if (state.kind === 'pan' && event.timeStamp - lastMove.current > 80) {
+      view.current.vx = 0
+      view.current.vy = 0
+    }
     if (svg.current?.hasPointerCapture?.(event.pointerId)) svg.current.releasePointerCapture(event.pointerId)
     if (state?.kind === 'node') {
       setPull(sim.current, state.id, null)
       reheat(sim.current, 0.4)
-      if (state.moved < 4) open.current(state.id)
+      if (!cancelled && state.moved < 4) open.current(state.id)
     }
     kick()
   }
 
-  function wheel(event: React.WheelEvent<SVGSVGElement>) {
+  function wheel(event: WheelEvent) {
+    event.preventDefault()
     const current = view.current
     const spot = toWorld(event.clientX, event.clientY)
     const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, current.tk * Math.exp(-event.deltaY * 0.0016)))
@@ -388,9 +434,8 @@ export function ForceGraph(props: {
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       onPointerDown={down}
       onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={up}
-      onWheel={wheel}
+      onPointerUp={(event) => up(event)}
+      onPointerCancel={(event) => up(event, true)}
     >
       <g ref={world}>
         {shownEdges.map((edge) => (

@@ -1,4 +1,4 @@
-# Stage 12: Story bible and Music player redone from the web app (about 12 minutes)
+# Stage 12: Story bible and Music player redone from the web app with a smooth, one-palette look (about 15 minutes)
 
 Open `TheWriter.exe` from the build folder, or install it. Your library is kept. In Settings click **Back up now** first.
 
@@ -9,7 +9,10 @@ Open `TheWriter.exe` from the build folder, or install it. Your library is kept.
 5. **Timeline** (characters): every chapter in order, marked where the character appears.
 6. **Images**: add pictures, click one for the large view, caption and remove.
 7. Click the **music note icon** in the top bar. A panel slides in from the right: add an audio file (or paste a YouTube or SoundCloud link), play it, use previous/next, shuffle, repeat, the seek bar and the volume. Create a playlist and add the track. Close the panel: a small player pill stays at the bottom with play/pause.
-8. Switch to Arabic and to dark mode and repeat a quick look at steps 1, 3 and 7: everything mirrors and nothing overlaps.
+8. **Smoothness**: move between Library, Manuscript, Story bible, Plot and Settings, switch tabs, open dialogs and the command palette, hover buttons and cards. Pages fade in, the tab underline glides, lists rise in softly, panels slide with easing, buttons give press feedback. With Windows "Show animations" off, all of it becomes instant.
+9. **One palette**: look at Library, Manuscript, Story bible, Music and Settings side by side in light and dark. The same teal accent and warm paper tones everywhere; no blue left in the Story bible or Music.
+10. **Graph feel**: open the notes graph and the relationship map. Nodes drift and settle, then rest. Drag a node: it follows with a spring and its neighbours are pulled along; let go and it eases back. Scroll to zoom toward the pointer, drag the background to pan (it coasts). Hover a node: it and its links light up, the rest fades. Bigger nodes have more links; names fade in as you zoom in. Toggle **Hide unlinked**: nodes fade away and the rest rearrange smoothly.
+11. Switch to Arabic and to dark mode and repeat a quick look at steps 1, 3, 7 and 10: everything mirrors and nothing overlaps.
 
 Not covered by automation: how long notes feel to write, very long names, YouTube playback itself, and a real Obsidian vault in the new views.
 
