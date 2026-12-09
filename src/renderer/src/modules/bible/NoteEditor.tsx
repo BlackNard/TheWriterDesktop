@@ -106,7 +106,13 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
       SizeLimit.configure({ onLimit: setTooLarge }),
       WikiLinks.configure({
         targets: () => latest.current.targets,
-        onSuggest: setSuggest,
+        onSuggest: (next) =>
+          setSuggest((now) =>
+            now === next ||
+            (now && next && now.from === next.from && now.to === next.to && now.query === next.query)
+              ? now
+              : next
+          ),
         onOpen: (id) => latest.current.onOpen(id),
         onKey: (event) => {
           const options = shownRef.current
@@ -163,7 +169,9 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
     try {
       const caret = editor.view.coordsAtPos(suggest.to)
       const box = wrapper.current.getBoundingClientRect()
-      setSpot({ x: Math.max(0, caret.left - box.left), y: caret.bottom - box.top + 4 })
+      const x = Math.max(0, caret.left - box.left)
+      const y = caret.bottom - box.top + 4
+      setSpot((now) => (now && now.x === x && now.y === y ? now : { x, y }))
     } catch {
       setSpot(null)
     }

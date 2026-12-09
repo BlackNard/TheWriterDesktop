@@ -28,7 +28,9 @@ afterEach(() => {
 
 async function open(path = '/project/p1/bible') {
   const user = openWorkspace(api, path)
-  await screen.findByRole('heading', { name: en.module.bible.title })
+  const onProfile = /\/bible\/(?!map|graph)[^/]+$/.test(path)
+  if (onProfile) await screen.findByRole('textbox', { name: b.name })
+  else await screen.findByRole('heading', { name: en.module.bible.title })
   await waitFor(() => expect(screen.queryByText(en.common.loading)).not.toBeInTheDocument())
   return user
 }
@@ -45,7 +47,6 @@ describe('the story bible page', () => {
     expect(currentPath()).toBe('/project/p1/bible')
     expect(await screen.findByRole('tab', { name: b.tab.character, selected: true })).toBeVisible()
     expect(screen.getByText(b.empty.character)).toBeVisible()
-    expect(screen.getByText(b.choose)).toBeVisible()
   })
 
   it('adds a character, opens its profile and lists it', async () => {
@@ -59,9 +60,10 @@ describe('the story bible page', () => {
       parentId: null,
       title: '  Mara  '
     })
-    const list = screen.getByRole('list', { name: b.tab.character })
-    expect(within(list).getByRole('link', { name: 'Mara' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('textbox', { name: b.name })).toHaveValue('Mara')
+    expect(await screen.findByRole('textbox', { name: b.name })).toHaveValue('Mara')
+    await user.click(screen.getByRole('link', { name: b.backToList }))
+    const list = await screen.findByRole('list', { name: b.tab.character })
+    expect(within(list).getByRole('link', { name: 'Mara' })).toBeVisible()
   })
 
   it('adds from the keyboard and cancels with Escape', async () => {
@@ -69,7 +71,9 @@ describe('the story bible page', () => {
     await user.click(screen.getByRole('button', { name: b.new.character }))
     await user.type(screen.getByRole('textbox', { name: b.newName }), 'Kai{Enter}')
     await waitFor(() => expect(api.bible.create).toHaveBeenCalledTimes(1))
-    await user.click(screen.getByRole('tab', { name: b.tab.term }))
+    await waitFor(() => expect(currentPath()).toBe('/project/p1/bible/bible-1'))
+    await user.click(screen.getByRole('link', { name: b.backToList }))
+    await user.click(await screen.findByRole('tab', { name: b.tab.term }))
     await user.click(screen.getByRole('button', { name: b.new.term }))
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('textbox', { name: b.newName })).not.toBeInTheDocument()
@@ -82,14 +86,17 @@ describe('the story bible page', () => {
     await user.click(screen.getByRole('button', { name: b.new.location }))
     await user.type(screen.getByRole('textbox', { name: b.newName }), 'Harbour{Enter}')
     await waitFor(() => expect(api.bible.create).toHaveBeenLastCalledWith('p1', expect.objectContaining({ typeKey: 'location' })))
-    await user.click(screen.getByRole('tab', { name: b.tab.term }))
+    await user.click(await screen.findByRole('link', { name: b.backToList }))
+    await user.click(await screen.findByRole('tab', { name: b.tab.term }))
     await user.click(screen.getByRole('button', { name: b.new.term }))
     await user.type(screen.getByRole('textbox', { name: b.newName }), 'Tidewalker{Enter}')
     await waitFor(() => expect(api.bible.create).toHaveBeenLastCalledWith('p1', expect.objectContaining({ typeKey: 'term' })))
-    expect(screen.getByRole('link', { name: 'Tidewalker' })).toBeVisible()
+    await user.click(await screen.findByRole('link', { name: b.backToList }))
+    await user.click(await screen.findByRole('tab', { name: b.tab.term }))
+    expect(await screen.findByRole('button', { name: 'Tidewalker' })).toBeVisible()
     await user.click(screen.getByRole('tab', { name: b.tab.location }))
     expect(screen.getByRole('link', { name: 'Harbour' })).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'Tidewalker' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tidewalker' })).not.toBeInTheDocument()
   })
 
   it('refuses an empty name without asking the main process', async () => {
@@ -115,7 +122,7 @@ describe('the story bible page', () => {
     await user.clear(name)
     await user.type(name, 'Marit{Enter}')
     await waitFor(() => expect(api.bible.rename).toHaveBeenCalledWith('c1', 'Marit'))
-    expect(await screen.findByRole('link', { name: 'Marit' })).toBeVisible()
+    await waitFor(() => expect(name).toHaveValue('Marit'))
     await user.clear(name)
     await user.type(name, 'Other')
     await user.tab()
@@ -158,7 +165,7 @@ describe('the story bible page', () => {
   })
 
   it('leaves an unknown profile for the list', async () => {
-    await open('/project/p1/bible/gone')
+    openWorkspace(api, '/project/p1/bible/gone')
     await waitFor(() => expect(currentPath()).toBe('/project/p1/bible'))
   })
 
@@ -169,7 +176,7 @@ describe('the story bible page', () => {
     const user = await open()
     await user.type(screen.getByRole('searchbox', { name: b.search }), 'mar')
     const results = await screen.findByRole('list', { name: b.results })
-    expect(within(results).getAllByRole('link').map((link) => link.textContent)).toEqual([
+    expect(within(results).getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
       'Mara Lindqvist',
       'Marsh Road'
     ])
@@ -191,10 +198,13 @@ describe('the story bible page', () => {
     seed('l1', 'Coast', { typeKey: 'location' })
     seed('l2', 'Bay', { typeKey: 'location', parentId: 'l1' })
     seed('l3', 'Inland', { typeKey: 'location' })
-    const user = await open('/project/p1/bible/l3')
-    const list = screen.getByRole('list', { name: b.tab.location })
+    const user = await open()
+    await user.click(screen.getByRole('tab', { name: b.tab.location }))
+    const list = await screen.findByRole('list', { name: b.tab.location })
     const coast = within(list).getByRole('link', { name: 'Coast' }).closest('li')!
     expect(within(coast).getByRole('link', { name: 'Bay' })).toBeVisible()
+    await user.click(within(list).getByRole('link', { name: 'Inland' }))
+    await screen.findByRole('textbox', { name: b.name })
     await user.selectOptions(screen.getByRole('combobox', { name: b.regionOf }), 'l1')
     await waitFor(() => expect(api.bible.move).toHaveBeenCalledWith('l3', 'l1'))
     await user.selectOptions(screen.getByRole('combobox', { name: b.regionOf }), '')
@@ -225,11 +235,12 @@ describe('the story bible page in Arabic', () => {
     applyLanguage('ar')
     seed('c1', 'مريم')
     seed('c2', 'سلمى')
-    openWorkspace(api, '/project/p1/bible/c1')
+    const user = openWorkspace(api, '/project/p1/bible')
     expect(await screen.findByRole('tab', { name: ar.bible.tab.character })).toBeVisible()
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
     const list = screen.getByRole('list', { name: ar.bible.tab.character })
     expect(within(list).getAllByRole('link').map((link) => link.textContent)).toHaveLength(2)
-    expect(screen.getByRole('textbox', { name: ar.bible.name })).toHaveValue('مريم')
+    await user.click(within(list).getByRole('link', { name: 'مريم' }))
+    expect(await screen.findByRole('textbox', { name: ar.bible.name })).toHaveValue('مريم')
   })
 })

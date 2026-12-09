@@ -64,7 +64,7 @@ export function ListPage(props: {
   function card(entry: BibleEntry, regions: BibleEntry[] = []) {
     return (
       <li key={entry.id} className="bw-card-item">
-        <Link to={`/project/${projectId}/bible/${entry.id}`} className="bw-card">
+        <Link to={`/project/${projectId}/bible/${entry.id}`} className="bw-card" aria-label={entry.title}>
           <span className="bw-avatar" aria-hidden="true">
             {initial(entry.title)}
           </span>

@@ -146,7 +146,7 @@ export function Relationships({ entry, entries }: { entry: BibleEntry; entries: 
               <li key={`${link.sourceId}>${link.targetId}>${link.label}`}>
                 <bdi>{nameOf(link.sourceId)}</bdi> <bdi className="relation-label">{link.label}</bdi>{' '}
                 <bdi>{nameOf(link.targetId)}</bdi>{' '}
-                <Link to={`/project/${entry.projectId}/bible/${otherSide}`}>{t('bible.openProfile')}</Link>
+                <Link to={`/project/${entry.projectId}/bible/${otherSide}?tab=graph`}>{t('bible.openProfile')}</Link>
                 <button
                   type="button"
                   aria-label={t('bible.removeRelationship', {
