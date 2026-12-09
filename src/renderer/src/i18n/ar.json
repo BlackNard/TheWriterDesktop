@@ -859,7 +859,16 @@
     "connections": "الروابط",
     "mentions": "يذكر",
     "linkMissing": "هذا العنصر لم يعد موجودًا.",
-    "moveToProfile": "نقل إلى ملف آخر…"
+    "moveToProfile": "نقل إلى ملف آخر…",
+    "views": "أقسام الملف",
+    "pickNote": "اختر ملاحظة، أو أنشئ واحدة لتبدأ الكتابة.",
+    "view": {
+      "overview": "نظرة عامة",
+      "notes": "الملاحظات",
+      "graph": "الرسم",
+      "timeline": "الخط الزمني",
+      "images": "الصور"
+    }
   },
   "biblePanel": {
     "title": "مرجع القصة",

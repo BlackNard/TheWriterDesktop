@@ -60,7 +60,7 @@ function Backlinks({ noteId, ownerId }: { noteId: string; ownerId: string }) {
       <ul>
         {links.map((link) => (
           <li key={link.noteId}>
-            <Link to={`../${link.ownerId}`} relative="path" state={{ note: link.noteId }}>
+            <Link to={`../${link.ownerId}?tab=notes`} relative="path" state={{ note: link.noteId }}>
               <bdi>{link.noteTitle}</bdi>
             </Link>{' '}
             <span className="muted">
@@ -73,7 +73,13 @@ function Backlinks({ noteId, ownerId }: { noteId: string; ownerId: string }) {
   )
 }
 
-export function NotesSection({ entry, direction }: { entry: BibleEntry; direction: 'ltr' | 'rtl' }) {
+export function NotesSection({
+  entry,
+  direction
+}: {
+  entry: BibleEntry
+  direction: 'ltr' | 'rtl'
+}) {
   const { t } = useTranslation()
   const { notes, setNotes, targets, failure, setFailure, refresh } = useNotes(
     entry.id,
@@ -132,7 +138,12 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
     void refresh()
   }, [entry.title, refresh])
 
-  async function create(typeKey: 'note' | 'folder', name: string, folderId: string | null, body?: object) {
+  async function create(
+    typeKey: 'note' | 'folder',
+    name: string,
+    folderId: string | null,
+    body?: object
+  ) {
     setFailure(null)
     try {
       const made = await trackSave(
@@ -199,7 +210,7 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
       return
     }
     if (target.typeKey === 'note') {
-      void navigate(`/project/${entry.projectId}/bible/${target.ownerId}`, {
+      void navigate(`/project/${entry.projectId}/bible/${target.ownerId}?tab=notes`, {
         state: { note: target.id }
       })
     } else {
@@ -231,149 +242,172 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
   }
 
   return (
-    <section className="profile-section notes" aria-labelledby={headingId}>
-      <h2 id={headingId}>{t('bible.notes')}</h2>
-      <div className="notes-bar">
-        <button type="button" onClick={() => void create('note', t('bible.untitledNote'), null)}>
-          <Icon name="plus" size={16} />
-          {t('bible.newNote')}
-        </button>
-        <button type="button" onClick={() => void create('folder', t('bible.untitledFolder'), null)}>
-          {t('bible.newFolder')}
-        </button>
-        <select
-          aria-label={t('bible.fromTemplate')}
-          value=""
-          onChange={(event) => {
-            const template = templates.find((candidate) => candidate.key === event.target.value)
-            if (!template) return
-            const kind = entry.typeKey
-            void create(
-              'note',
-              t(`bible.template.${kind}.${template.key}.title`),
-              null,
-              templateBody(template, (section) => t(`bible.template.${kind}.${template.key}.${section}`))
-            )
-          }}
-        >
-          <option value="">{t('bible.fromTemplate')}</option>
-          {templates.map((template) => (
-            <option key={template.key} value={template.key}>
-              {t(`bible.template.${entry.typeKey}.${template.key}.title`)}
-            </option>
-          ))}
-        </select>
-        {allTags.length > 0 && (
-          <select
-            aria-label={t('bible.filterNotes')}
-            value={tag}
-            onChange={(event) => setTag(event.target.value)}
+    <section className="notes-workspace" aria-labelledby={headingId}>
+      <h2 id={headingId} className="visually-hidden">
+        {t('bible.notes')}
+      </h2>
+      <aside className="notes-side">
+        <div className="notes-bar">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => void create('note', t('bible.untitledNote'), null)}
           >
-            <option value="">{t('bible.allTags')}</option>
-            {allTags.map((name) => (
-              <option key={name} value={name}>
-                #{name}
+            <Icon name="plus" size={16} />
+            {t('bible.newNote')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void create('folder', t('bible.untitledFolder'), null)}
+          >
+            {t('bible.newFolder')}
+          </button>
+          <select
+            aria-label={t('bible.fromTemplate')}
+            value=""
+            onChange={(event) => {
+              const template = templates.find((candidate) => candidate.key === event.target.value)
+              if (!template) return
+              const kind = entry.typeKey
+              void create(
+                'note',
+                t(`bible.template.${kind}.${template.key}.title`),
+                null,
+                templateBody(template, (section) =>
+                  t(`bible.template.${kind}.${template.key}.${section}`)
+                )
+              )
+            }}
+          >
+            <option value="">{t('bible.fromTemplate')}</option>
+            {templates.map((template) => (
+              <option key={template.key} value={template.key}>
+                {t(`bible.template.${entry.typeKey}.${template.key}.title`)}
               </option>
             ))}
           </select>
-        )}
-      </div>
-      {failure && (
-        <p className="error" role="alert">
-          {t(failure)}
-        </p>
-      )}
-      <Backlinks noteId={entry.id} ownerId={entry.id} />
-      {notes && notes.length === 0 && <p className="muted">{t('bible.noNotes')}</p>}
-      {notes && notes.length > 0 && (
-        <ul className="note-list" aria-label={t('bible.noteList')}>
-          {notes.filter((note) => note.typeKey === 'note' && note.folderId === null && shown(note)).map(row)}
-          {folders.map((folder) => (
-            <li key={folder.id}>
-              <div className="note-folder">
-                <Icon name="folder" size={16} />
-                <bdi>{folder.title}</bdi>
-                <button
-                  type="button"
-                  aria-label={t('bible.deleteFolder', { name: folder.title })}
-                  onClick={() => setDeleting(folder)}
-                >
-                  <Icon name="trash-2" size={14} />
-                </button>
-              </div>
-              <ul>
-                {notes
-                  .filter((note) => note.folderId === folder.id && shown(note))
-                  .map(row)}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      )}
-      {document && (
-        <div className="note-open" key={`${document.id}:${revision}`}>
-          <div className="note-head">
-            <input
-              type="text"
-              aria-label={t('bible.noteTitle')}
-              value={title}
-              maxLength={200}
-              onChange={(event) => setTitle(event.target.value)}
-              onBlur={() => void renameSelected()}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur()
-                if (event.key === 'Escape') setTitle(document.title)
-              }}
-            />
+          {allTags.length > 0 && (
             <select
-              aria-label={t('bible.folder')}
-              value={document.folderId ?? ''}
-              onChange={(event) => void moveSelected(event.target.value || null)}
+              aria-label={t('bible.filterNotes')}
+              value={tag}
+              onChange={(event) => setTag(event.target.value)}
             >
-              <option value="">{t('bible.noFolder')}</option>
-              {folders.map((folder) => (
-                <option key={folder.id} value={folder.id}>
-                  {folder.title}
+              <option value="">{t('bible.allTags')}</option>
+              {allTags.map((name) => (
+                <option key={name} value={name}>
+                  #{name}
                 </option>
               ))}
             </select>
-            <select
-              aria-label={t('bible.moveToProfile')}
-              value=""
-              onChange={(event) => {
-                if (event.target.value) void transferSelected(event.target.value)
-              }}
-            >
-              <option value="">{t('bible.moveToProfile')}</option>
-              {targets
-                .filter((target) => target.typeKey !== 'note' && target.id !== entry.id)
-                .map((target) => (
-                  <option key={target.id} value={target.id}>
-                    {target.title}
+          )}
+        </div>
+        {failure && (
+          <p className="error" role="alert">
+            {t(failure)}
+          </p>
+        )}
+        {notes && notes.length === 0 && <p className="muted">{t('bible.noNotes')}</p>}
+        {notes && notes.length > 0 && (
+          <ul className="note-list" aria-label={t('bible.noteList')}>
+            {notes
+              .filter((note) => note.typeKey === 'note' && note.folderId === null && shown(note))
+              .map(row)}
+            {folders.map((folder) => (
+              <li key={folder.id}>
+                <div className="note-folder">
+                  <Icon name="folder" size={16} />
+                  <bdi>{folder.title}</bdi>
+                  <button
+                    type="button"
+                    aria-label={t('bible.deleteFolder', { name: folder.title })}
+                    onClick={() => setDeleting(folder)}
+                  >
+                    <Icon name="trash-2" size={14} />
+                  </button>
+                </div>
+                <ul>
+                  {notes.filter((note) => note.folderId === folder.id && shown(note)).map(row)}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Backlinks noteId={entry.id} ownerId={entry.id} />
+      </aside>
+      <div className="notes-main">
+        {!document && <p className="muted notes-empty">{t('bible.pickNote')}</p>}
+        {document && (
+          <div className="note-open" key={`${document.id}:${revision}`}>
+            <div className="note-head">
+              <input
+                type="text"
+                aria-label={t('bible.noteTitle')}
+                value={title}
+                maxLength={200}
+                onChange={(event) => setTitle(event.target.value)}
+                onBlur={() => void renameSelected()}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.currentTarget.blur()
+                  if (event.key === 'Escape') setTitle(document.title)
+                }}
+              />
+              <select
+                aria-label={t('bible.folder')}
+                value={document.folderId ?? ''}
+                onChange={(event) => void moveSelected(event.target.value || null)}
+              >
+                <option value="">{t('bible.noFolder')}</option>
+                {folders.map((folder) => (
+                  <option key={folder.id} value={folder.id}>
+                    {folder.title}
                   </option>
                 ))}
-            </select>
-            <button type="button" className="danger" onClick={() => setDeleting(notes?.find((note) => note.id === document.id) ?? null)}>
-              {t('common.delete')}
-            </button>
+              </select>
+              <select
+                aria-label={t('bible.moveToProfile')}
+                value=""
+                onChange={(event) => {
+                  if (event.target.value) void transferSelected(event.target.value)
+                }}
+              >
+                <option value="">{t('bible.moveToProfile')}</option>
+                {targets
+                  .filter((target) => target.typeKey !== 'note' && target.id !== entry.id)
+                  .map((target) => (
+                    <option key={target.id} value={target.id}>
+                      {target.title}
+                    </option>
+                  ))}
+              </select>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => setDeleting(notes?.find((note) => note.id === document.id) ?? null)}
+              >
+                {t('common.delete')}
+              </button>
+            </div>
+            <NoteEditor
+              note={document}
+              direction={direction}
+              targets={targets}
+              onSaved={() => void refresh()}
+              onOpen={open}
+            />
+            <Backlinks noteId={document.id} ownerId={entry.id} />
           </div>
-          <NoteEditor
-            note={document}
-            direction={direction}
-            targets={targets}
-            onSaved={() => void refresh()}
-            onOpen={open}
-          />
-          <Backlinks noteId={document.id} ownerId={entry.id} />
-        </div>
-      )}
+        )}
+      </div>
       {deleting && (
         <ConfirmDialog
           title={t('bible.deleteNoteHeading', { name: deleting.title })}
           confirmLabel={t('bible.deleteNoteConfirm')}
           onCancel={() => setDeleting(null)}
           onConfirm={async () => {
-            const gone = [deleting.id, ...(notes ?? []).filter((n) => n.folderId === deleting.id).map((n) => n.id)]
+            const gone = [
+              deleting.id,
+              ...(notes ?? []).filter((n) => n.folderId === deleting.id).map((n) => n.id)
+            ]
             const left = await trackSave(getApi().notes.delete(deleting.id))
             discardSaves(gone)
             setNotes(left)
@@ -382,7 +416,9 @@ export function NotesSection({ entry, direction }: { entry: BibleEntry; directio
             void refresh()
           }}
         >
-          <p>{t(deleting.typeKey === 'folder' ? 'bible.deleteFolderBody' : 'bible.deleteNoteBody')}</p>
+          <p>
+            {t(deleting.typeKey === 'folder' ? 'bible.deleteFolderBody' : 'bible.deleteNoteBody')}
+          </p>
         </ConfirmDialog>
       )}
     </section>

@@ -2912,3 +2912,188 @@ button.novel-continue {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+button {
+  white-space: nowrap;
+}
+
+.profile-bar {
+  flex-wrap: wrap;
+  border-block-end: 1px solid var(--color-border);
+  padding-block-end: var(--space-2);
+}
+
+.profile-tabs {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.profile-tabs [role='tab'] {
+  border-color: transparent;
+  background: transparent;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+}
+
+.profile-tabs [role='tab'][aria-selected='true'] {
+  background: var(--accent-soft);
+  border-color: var(--color-accent);
+  font-weight: 600;
+}
+
+.profile-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.profile-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.profile-title button {
+  flex: none;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+}
+
+.profile-title button.danger,
+.note-head button.danger {
+  background: transparent;
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.profile-title button.danger:hover,
+.note-head button.danger:hover {
+  background: var(--color-danger);
+  color: var(--color-danger-text);
+}
+
+.profile-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.profile-fields .field-long {
+  grid-column: 1 / -1;
+}
+
+.profile-fields .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.profile-fields textarea {
+  min-block-size: 4.5rem;
+}
+
+.notes-workspace {
+  display: grid;
+  grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  min-block-size: 28rem;
+}
+
+.notes-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  max-block-size: calc(100vh - 14rem);
+  overflow-y: auto;
+  padding-inline-end: var(--space-3);
+  border-inline-end: 1px solid var(--color-border);
+}
+
+.notes-side .notes-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+
+.notes-side .notes-bar .primary {
+  grid-column: 1 / -1;
+}
+
+.notes-side .notes-bar select {
+  grid-column: 1 / -1;
+}
+
+.notes-side .note-item {
+  inline-size: 100%;
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+}
+
+.notes-side .note-item[aria-current='true'] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.notes-main {
+  min-inline-size: 0;
+}
+
+.notes-empty {
+  padding-block: var(--space-8);
+  text-align: center;
+}
+
+.notes-main .note-open {
+  margin: 0;
+}
+
+.notes-main .note-head input {
+  flex: 1 1 100%;
+  border-color: transparent;
+  background: transparent;
+  font-size: 1.5rem;
+  font-weight: 600;
+  padding-inline: 0;
+}
+
+.notes-main .note-head input:focus {
+  border-color: var(--color-border);
+  padding-inline: var(--space-2);
+}
+
+.notes-main .note-head select,
+.notes-main .note-head button {
+  padding-block: var(--space-1);
+}
+
+.notes-main .note-page {
+  border: 0;
+  border-block-start: 1px solid var(--color-border);
+  border-radius: 0;
+  padding-inline: 0;
+  padding-block: var(--space-4);
+  min-block-size: 18rem;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.notes-main .note-page .ProseMirror {
+  min-block-size: 16rem;
+}
+
+@media (max-width: 760px) {
+  .notes-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notes-side {
+    max-block-size: 16rem;
+    border-inline-end: 0;
+  }
+}

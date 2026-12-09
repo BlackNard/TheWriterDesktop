@@ -5,11 +5,10 @@ import { Link } from 'react-router'
 import { getApi } from '../../api'
 import { errorKey } from '../../errors'
 import { trackSave } from '../../state/flush'
-import { useBibleStore } from '../../state/bibleStore'
 
 const LABEL_LIMIT = 100
 
-function AppearsIn({ entry }: { entry: BibleEntry }) {
+export function AppearsIn({ entry }: { entry: BibleEntry }) {
   const { t } = useTranslation()
   const [found, setFound] = useState<Appearance[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -49,7 +48,7 @@ function AppearsIn({ entry }: { entry: BibleEntry }) {
   )
 }
 
-function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEntry[] }) {
+export function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEntry[] }) {
   const { t } = useTranslation()
   const [links, setLinks] = useState<ItemLink[] | null>(null)
   const [otherId, setOtherId] = useState('')
@@ -76,7 +75,11 @@ function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEn
 
   const nameOf = (id: string) => entries.find((candidate) => candidate.id === id)?.title ?? ''
   const relations = (links ?? []).filter(
-    (link) => link.kind === 'relation' && entries.some((other) => other.id === (link.sourceId === entry.id ? link.targetId : link.sourceId))
+    (link) =>
+      link.kind === 'relation' &&
+      entries.some(
+        (other) => other.id === (link.sourceId === entry.id ? link.targetId : link.sourceId)
+      )
   )
   const others = entries.filter((other) => other.id !== entry.id)
 
@@ -128,7 +131,11 @@ function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEn
             if (event.key === 'Enter') void add()
           }}
         />
-        <button type="button" disabled={otherId === '' || label.trim() === ''} onClick={() => void add()}>
+        <button
+          type="button"
+          disabled={otherId === '' || label.trim() === ''}
+          onClick={() => void add()}
+        >
           {t('bible.addRelationship')}
         </button>
       </div>
@@ -144,9 +151,12 @@ function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEn
             const otherSide = link.sourceId === entry.id ? link.targetId : link.sourceId
             return (
               <li key={`${link.sourceId}>${link.targetId}>${link.label}`}>
-                <bdi>{nameOf(link.sourceId)}</bdi> <bdi className="relation-label">{link.label}</bdi>{' '}
+                <bdi>{nameOf(link.sourceId)}</bdi>{' '}
+                <bdi className="relation-label">{link.label}</bdi>{' '}
                 <bdi>{nameOf(link.targetId)}</bdi>{' '}
-                <Link to={`/project/${entry.projectId}/bible/${otherSide}`}>{t('bible.openProfile')}</Link>
+                <Link to={`/project/${entry.projectId}/bible/${otherSide}?tab=graph`}>
+                  {t('bible.openProfile')}
+                </Link>
                 <button
                   type="button"
                   aria-label={t('bible.removeRelationship', {
@@ -163,20 +173,5 @@ function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEn
         </ul>
       )}
     </section>
-  )
-}
-
-export function ConnectionsSection({ entry }: { entry: BibleEntry }) {
-  const { t } = useTranslation()
-  const entries = useBibleStore((state) => state.entries) ?? []
-  return (
-    <>
-      <AppearsIn entry={entry} />
-      <Relationships entry={entry} entries={entries} />
-      <p className="profile-maps">
-        <Link to={`/project/${entry.projectId}/bible/map`}>{t('bible.openMap')}</Link>{' '}
-        <Link to={`/project/${entry.projectId}/bible/graph`}>{t('bible.openGraph')}</Link>
-      </p>
-    </>
   )
 }

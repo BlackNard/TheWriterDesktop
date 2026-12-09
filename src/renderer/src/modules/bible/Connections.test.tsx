@@ -39,7 +39,7 @@ describe('appears in', () => {
     api.bible.state.appearances.set('c1', [
       { id: 'ch1', title: 'The pier', typeKey: 'chapter', position: 1 }
     ])
-    await open('/project/p1/bible/c1', b.appearsIn)
+    await open('/project/p1/bible/c1?tab=timeline', b.appearsIn)
     const list = await screen.findByRole('list', { name: b.appearsIn })
     expect(within(list).getByRole('link', { name: 'The pier' })).toHaveAttribute(
       'href',
@@ -48,20 +48,20 @@ describe('appears in', () => {
   })
 
   it('says so when no chapter names the profile', async () => {
-    await open('/project/p1/bible/c1', b.appearsIn)
+    await open('/project/p1/bible/c1?tab=timeline', b.appearsIn)
     expect(await screen.findByText(b.appearsNowhere)).toBeVisible()
   })
 
   it('shows a calm message when the search fails', async () => {
     api.bible.appearances.mockRejectedValueOnce(new Error('boom'))
-    await open('/project/p1/bible/c1', b.appearsIn)
+    await open('/project/p1/bible/c1?tab=timeline', b.appearsIn)
     expect(await screen.findByText(b.appearsFailed)).toBeVisible()
   })
 })
 
 describe('relationships', () => {
   it('adds a typed relationship and shows it on both profiles', async () => {
-    const user = await open('/project/p1/bible/c1', b.relationships)
+    const user = await open('/project/p1/bible/c1?tab=graph', b.relationships)
     expect(await screen.findByText(b.noRelationships)).toBeVisible()
     const add = screen.getByRole('button', { name: b.addRelationship })
     expect(add).toBeDisabled()
@@ -78,7 +78,7 @@ describe('relationships', () => {
 
   it('removes a relationship', async () => {
     await api.connections.link('c1', 'c2', 'rival of')
-    const user = await open('/project/p1/bible/c1', b.relationships)
+    const user = await open('/project/p1/bible/c1?tab=graph', b.relationships)
     await user.click(
       await screen.findByRole('button', {
         name: b.removeRelationship.replace('{{label}}', 'rival of').replace('{{name}}', 'Jonas')
@@ -92,7 +92,7 @@ describe('relationships', () => {
     api.connections.link.mockRejectedValueOnce(
       Object.assign(new Error('x'), { code: 'validation' })
     )
-    const user = await open('/project/p1/bible/c1', b.relationships)
+    const user = await open('/project/p1/bible/c1?tab=graph', b.relationships)
     await user.selectOptions(await screen.findByRole('combobox', { name: b.relatedProfile }), 'c2')
     await user.type(screen.getByRole('textbox', { name: b.relationType }), 'x')
     await user.click(screen.getByRole('button', { name: b.addRelationship }))
@@ -102,7 +102,7 @@ describe('relationships', () => {
 
 describe('map and graph', () => {
   it('opens from the profile', async () => {
-    const user = await open('/project/p1/bible/c1', b.relationships)
+    const user = await open('/project/p1/bible/c1?tab=graph', b.relationships)
     await user.click(screen.getByRole('link', { name: b.openMap }))
     await screen.findByRole('heading', { name: b.mapTitle })
     expect(currentPath()).toBe('/project/p1/bible/map')

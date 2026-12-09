@@ -30,9 +30,9 @@ afterEach(() => {
   applyLanguage('en')
 })
 
-async function open(id: string) {
-  const user = openWorkspace(api, `/project/p1/bible/${id}`)
-  await screen.findByRole('heading', { name: b.overview })
+async function open(id: string, tab = 'overview', heading = b.overview) {
+  const user = openWorkspace(api, `/project/p1/bible/${id}?tab=${tab}`)
+  await screen.findByRole('heading', { name: heading })
   return user
 }
 
@@ -126,7 +126,7 @@ describe('the questionnaire', () => {
 
 describe('pictures', () => {
   it('adds, captions and removes a picture', async () => {
-    const user = await open('c1')
+    const user = await open('c1', 'images', b.pictures)
     expect(await screen.findByText(b.noPictures)).toBeVisible()
     await user.upload(screen.getByLabelText(b.addPicture), picture())
     const image = await screen.findByRole('img', { name: 'Picture 1 of Mara' })
@@ -145,7 +145,7 @@ describe('pictures', () => {
   })
 
   it('refuses a file that is too large without sending it', async () => {
-    const user = await open('c1')
+    const user = await open('c1', 'images', b.pictures)
     const big = new File([new Uint8Array(1)], 'big.png', { type: 'image/png' })
     Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 })
     await user.upload(screen.getByLabelText(b.addPicture), big)
@@ -155,14 +155,14 @@ describe('pictures', () => {
 
   it('shows a refused picture', async () => {
     api.images.add.mockRejectedValueOnce(new WriterError('validation', 'x'))
-    const user = await open('c1')
+    const user = await open('c1', 'images', b.pictures)
     await user.upload(screen.getByLabelText(b.addPicture), picture())
     expect(await screen.findByRole('alert')).toHaveTextContent(en.error.validation)
   })
 
   it('stops at the limit', async () => {
     for (let count = 0; count < 20; count += 1) await api.images.add('c1', new Uint8Array(), '')
-    await open('c1')
+    await open('c1', 'images', b.pictures)
     expect(await screen.findByLabelText(b.addPicture)).toBeDisabled()
     expect(screen.getByText('A profile holds at most 20 pictures.')).toBeVisible()
   })

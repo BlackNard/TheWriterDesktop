@@ -36,9 +36,9 @@ afterEach(() => {
   applyLanguage('en')
 })
 
-async function open(id: string) {
-  const user = openWorkspace(api, `/project/p1/bible/${id}`)
-  await screen.findByRole('heading', { name: b.notes })
+async function open(id: string, tab = 'notes', heading = b.notes) {
+  const user = openWorkspace(api, `/project/p1/bible/${id}?tab=${tab}`)
+  await screen.findByRole('heading', { name: heading })
   return user
 }
 
@@ -226,7 +226,7 @@ describe('notes stay current', () => {
 
 describe('profile tags', () => {
   it('saves the tags of a profile and shows tags from its notes', async () => {
-    const user = await open('c1')
+    const user = await open('c1', 'overview', b.overview)
     const input = await screen.findByRole('textbox', { name: b.tags })
     await waitFor(() => expect(input).toBeEnabled())
     await user.type(input, 'hero, #lighthouse{Enter}')
@@ -236,10 +236,11 @@ describe('profile tags', () => {
 
   it('keeps notes and tags readable right to left in Arabic', async () => {
     applyLanguage('ar')
-    openWorkspace(api, '/project/p1/bible/c1')
+    const user = openWorkspace(api, '/project/p1/bible/c1?tab=notes')
     await screen.findByRole('heading', { name: ar.bible.notes })
     expect(screen.getByRole('button', { name: ar.bible.newNote })).toBeVisible()
-    expect(screen.getByRole('textbox', { name: ar.bible.tags })).toBeVisible()
+    await user.click(screen.getByRole('tab', { name: ar.bible.view.overview }))
+    expect(await screen.findByRole('textbox', { name: ar.bible.tags })).toBeVisible()
     await act(async () => undefined)
   })
 })
