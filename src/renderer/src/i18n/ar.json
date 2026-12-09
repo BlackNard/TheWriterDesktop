@@ -895,7 +895,12 @@
       "heading2": "عنوان 2",
       "heading3": "عنوان 3",
       "bulletList": "قائمة نقطية"
-    }
+    },
+    "onlyLinked": "إخفاء غير المرتبط",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير",
+    "zoomReset": "إعادة الضبط",
+    "legend": "دليل الألوان"
   },
   "biblePanel": {
     "title": "مرجع القصة",

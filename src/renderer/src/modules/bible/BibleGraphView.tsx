@@ -4,12 +4,16 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { getApi } from '../../api'
+import { Button } from '../../components/Button'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
 
 export type GraphMode = 'map' | 'graph'
 
-const RADIUS = 16
+const RADIUS = 18
+const ZOOMS = [0.6, 0.8, 1, 1.4, 2] as const
+const initial = (title: string) => [...title.trim()][0]?.toLocaleUpperCase() ?? '?'
 
 export function BibleGraphView({
   projectId,
@@ -25,6 +29,8 @@ export function BibleGraphView({
   const [graph, setGraph] = useState<BibleGraph | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [zoom, setZoom] = useState(2)
+  const [onlyLinked, setOnlyLinked] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -40,11 +46,11 @@ export function BibleGraphView({
     }
   }, [projectId, attempt])
 
-  const nodes = useMemo(
+  const candidates = useMemo(
     () => entries.filter((entry) => mode === 'graph' || entry.typeKey === 'character'),
     [entries, mode]
   )
-  const known = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes])
+  const known = useMemo(() => new Set(candidates.map((node) => node.id)), [candidates])
   const edges = useMemo(() => {
     if (!graph) return []
     const relations = graph.relations.map((link) => ({ ...link, key: `r:${link.sourceId}>${link.targetId}>${link.label}` }))
@@ -52,6 +58,11 @@ export function BibleGraphView({
       mode === 'graph' ? graph.mentions.map((link) => ({ ...link, key: `m:${link.sourceId}>${link.targetId}` })) : []
     return [...relations, ...mentions].filter((link) => known.has(link.sourceId) && known.has(link.targetId))
   }, [graph, known, mode])
+  const nodes = useMemo(() => {
+    if (!onlyLinked) return candidates
+    const linked = new Set(edges.flatMap((edge) => [edge.sourceId, edge.targetId]))
+    return candidates.filter((node) => linked.has(node.id))
+  }, [candidates, edges, onlyLinked])
   const placed = useMemo(
     () =>
       new Map(
@@ -70,20 +81,67 @@ export function BibleGraphView({
   }
   if (!graph) return <p role="status">{t('common.loading')}</p>
 
+  const scale = ZOOMS[zoom]
+  const width = GRAPH_SIZE.width / scale
+  const height = GRAPH_SIZE.height / scale
+  const viewBox = `${(GRAPH_SIZE.width - width) / 2} ${(GRAPH_SIZE.height - height) / 2} ${width} ${height}`
+
   return (
-    <div className="bible-graph">
-      <p>
-        <Link to={`/project/${projectId}/bible`}>{t('bible.backToBible')}</Link>
-      </p>
-      <h2>{heading}</h2>
+    <div className="bible-graph bw-graph">
+      <Link className="bw-back" to={`/project/${projectId}/bible`}>
+        <Icon name="arrow-left" size={16} />
+        {t('bible.backToBible')}
+      </Link>
+      <div className="bw-head">
+        <div className="bw-head-title">
+          <Icon name={mode === 'map' ? 'users' : 'network'} size={22} />
+          <h2>{heading}</h2>
+        </div>
+        <div className="bw-head-actions">
+          {mode === 'graph' && (
+            <label className="bw-check">
+              <input
+                type="checkbox"
+                checked={onlyLinked}
+                onChange={(event) => setOnlyLinked(event.target.checked)}
+              />
+              {t('bible.onlyLinked')}
+            </label>
+          )}
+          <Button icon aria-label={t('bible.zoomOut')} disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}>
+            <Icon name="zoom-out" size={16} />
+          </Button>
+          <Button icon aria-label={t('bible.zoomReset')} onClick={() => setZoom(2)}>
+            <Icon name="maximize" size={16} />
+          </Button>
+          <Button
+            icon
+            aria-label={t('bible.zoomIn')}
+            disabled={zoom === ZOOMS.length - 1}
+            onClick={() => setZoom(zoom + 1)}
+          >
+            <Icon name="zoom-in" size={16} />
+          </Button>
+        </div>
+      </div>
       <p className="muted">{t(mode === 'map' ? 'bible.mapHint' : 'bible.graphHint')}</p>
+      {mode === 'graph' && (
+        <ul className="bw-legend" aria-label={t('bible.legend')}>
+          {(['character', 'location', 'term'] as const).map((kind) => (
+            <li key={kind}>
+              <span className={`bw-dot ${kind}`} aria-hidden="true" />
+              {t(`bible.kind.${kind}`)}
+            </li>
+          ))}
+        </ul>
+      )}
       {nodes.length === 0 && <p className="muted">{t('bible.graphEmpty')}</p>}
       {nodes.length > 0 && (
         <svg
           className="graph-canvas"
           role="group"
           aria-label={heading}
-          viewBox={`0 0 ${GRAPH_SIZE.width} ${GRAPH_SIZE.height}`}
+          viewBox={viewBox}
         >
           {edges.map((edge) => {
             const from = placed.get(edge.sourceId)
@@ -119,7 +177,10 @@ export function BibleGraphView({
                 }}
               >
                 <circle cx={spot.x} cy={spot.y} r={RADIUS} />
-                <text x={spot.x} y={spot.y + RADIUS + 14} textAnchor="middle">
+                <text className="graph-initial" x={spot.x} y={spot.y + 5} textAnchor="middle">
+                  {initial(node.title)}
+                </text>
+                <text className="graph-name" x={spot.x} y={spot.y + RADIUS + 14} textAnchor="middle">
                   {node.title}
                 </text>
               </g>

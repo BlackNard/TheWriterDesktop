@@ -151,7 +151,7 @@ export function VaultImport({
 
   return (
     <>
-      <button type="button" disabled={busy} onClick={() => void open()}>
+      <button type="button" className="wbtn wbtn-secondary wbtn-md" disabled={busy} onClick={() => void open()}>
         {t('vault.open')}
       </button>
       {failure && !scan && (

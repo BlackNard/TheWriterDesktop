@@ -985,3 +985,105 @@ button.bw-chip {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.bw-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.bw-graph .graph-canvas {
+  inline-size: 100%;
+  max-block-size: 65vh;
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-lg);
+  background: var(--w-surface);
+}
+
+.bw-graph .graph-node circle {
+  fill: var(--w-accent);
+  stroke: var(--w-surface);
+  stroke-width: 2;
+}
+
+.bw-graph .graph-node.location circle {
+  fill: var(--w-success);
+}
+
+.bw-graph .graph-node.term circle {
+  fill: var(--w-warning);
+}
+
+.bw-graph .graph-node {
+  cursor: pointer;
+}
+
+.bw-graph .graph-node:hover circle,
+.bw-graph .graph-node:focus-visible circle {
+  stroke: var(--w-text);
+}
+
+.bw-graph .graph-initial {
+  fill: var(--w-on-accent);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.bw-graph .graph-name {
+  fill: var(--w-text);
+  font-size: 12px;
+}
+
+.bw-graph .graph-edge line {
+  stroke: var(--w-border);
+}
+
+.bw-graph .graph-edge text {
+  fill: var(--w-text-muted);
+  font-size: 10px;
+}
+
+.bw-legend {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.bw-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.bw-dot {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+  background: var(--w-accent);
+}
+
+.bw-dot.location {
+  background: var(--w-success);
+}
+
+.bw-dot.term {
+  background: var(--w-warning);
+}
+
+.bw-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.bw-graph .graph-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+}

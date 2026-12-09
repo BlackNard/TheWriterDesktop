@@ -895,7 +895,12 @@
       "heading2": "Heading 2",
       "heading3": "Heading 3",
       "bulletList": "Bulleted list"
-    }
+    },
+    "onlyLinked": "Hide unlinked",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Reset zoom",
+    "legend": "Legend"
   },
   "biblePanel": {
     "title": "Story bible",
