@@ -8,7 +8,8 @@
     "delete": "حذف",
     "loading": "جارٍ التحميل…",
     "retry": "إعادة المحاولة",
-    "save": "حفظ"
+    "save": "حفظ",
+    "close": "إغلاق"
   },
   "error": {
     "validation": "بعض البيانات المدخلة غير صالحة.",
@@ -859,7 +860,42 @@
     "connections": "الروابط",
     "mentions": "يذكر",
     "linkMissing": "هذا العنصر لم يعد موجودًا.",
-    "moveToProfile": "نقل إلى ملف آخر…"
+    "moveToProfile": "نقل إلى ملف آخر…",
+    "noDefinition": "لا يوجد تعريف بعد.",
+    "openPicture": "فتح الصورة {{number}}",
+    "pictureLarge": "الصورة {{number}} بحجم كبير",
+    "previousPicture": "الصورة السابقة",
+    "nextPicture": "الصورة التالية",
+    "formatting": "التنسيق",
+    "filterByTag": "تصفية الملاحظات حسب #{{name}}",
+    "folderName": "اسم المجلد",
+    "searchNotes": "ابحث في الملاحظات",
+    "showingTag": "عرض الملاحظات الموسومة #{{name}}",
+    "clearFilter": "إزالة التصفية",
+    "pickNote": "اختر ملاحظة أو أنشئ ملاحظة جديدة.",
+    "nothingYet": "لم يُكتب شيء بعد. اضغط تعديل لإضافة التفاصيل.",
+    "done": "تم",
+    "edit": "تعديل",
+    "backToList": "العودة إلى القائمة",
+    "views": "عروض الملف",
+    "alsoIn": "يظهر أيضًا في",
+    "appears": "يظهر",
+    "absent": "غير مذكور",
+    "view": {
+      "overview": "نظرة عامة",
+      "notes": "الملاحظات",
+      "graph": "الرسم البياني",
+      "timeline": "الخط الزمني",
+      "images": "الصور"
+    },
+    "tb": {
+      "bold": "غامق",
+      "italic": "مائل",
+      "underline": "تسطير",
+      "heading2": "عنوان 2",
+      "heading3": "عنوان 3",
+      "bulletList": "قائمة نقطية"
+    }
   },
   "biblePanel": {
     "title": "مرجع القصة",

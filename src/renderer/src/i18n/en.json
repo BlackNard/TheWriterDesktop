@@ -8,7 +8,8 @@
     "delete": "Delete",
     "loading": "Loading…",
     "retry": "Try again",
-    "save": "Save"
+    "save": "Save",
+    "close": "Close"
   },
   "error": {
     "validation": "Some of the information entered is not valid.",
@@ -859,7 +860,42 @@
     "connections": "Connections",
     "mentions": "mentions",
     "linkMissing": "That entry no longer exists.",
-    "moveToProfile": "Move to another profile…"
+    "moveToProfile": "Move to another profile…",
+    "noDefinition": "No definition yet.",
+    "openPicture": "Open picture {{number}}",
+    "pictureLarge": "Picture {{number}}, large view",
+    "previousPicture": "Previous picture",
+    "nextPicture": "Next picture",
+    "formatting": "Formatting",
+    "filterByTag": "Filter notes by #{{name}}",
+    "folderName": "Folder name",
+    "searchNotes": "Search notes",
+    "showingTag": "Showing notes tagged #{{name}}",
+    "clearFilter": "Clear filter",
+    "pickNote": "Select a note or create a new one.",
+    "nothingYet": "Nothing written yet. Press Edit to add details.",
+    "done": "Done",
+    "edit": "Edit",
+    "backToList": "Back to the list",
+    "views": "Profile views",
+    "alsoIn": "Also appears in",
+    "appears": "Appears",
+    "absent": "Not mentioned",
+    "view": {
+      "overview": "Overview",
+      "notes": "Notes",
+      "graph": "Graph",
+      "timeline": "Timeline",
+      "images": "Images"
+    },
+    "tb": {
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "heading2": "Heading 2",
+      "heading3": "Heading 3",
+      "bulletList": "Bulleted list"
+    }
   },
   "biblePanel": {
     "title": "Story bible",

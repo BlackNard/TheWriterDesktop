@@ -2,6 +2,7 @@ import type { BibleEntry } from '@shared/types'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
@@ -57,12 +58,12 @@ export function ProfileHeader({ entry, entries }: { entry: BibleEntry; entries: 
       : []
 
   return (
-    <header className="profile-header">
-      <div className="profile-title">
+    <header className="bw-profile-head">
+      <div className="bw-profile-title">
         <Icon name={entry.typeKey === 'character' ? 'user-round' : entry.typeKey === 'location' ? 'map-pin' : 'book-a'} size={20} />
         <input
           type="text"
-          className="profile-name"
+          className="bw-profile-name"
           aria-label={t('bible.name')}
           value={name}
           maxLength={200}
@@ -76,13 +77,13 @@ export function ProfileHeader({ entry, entries }: { entry: BibleEntry; entries: 
             }
           }}
         />
-        <button type="button" className="danger" onClick={() => setConfirming(true)}>
+        <Button variant="danger" onClick={() => setConfirming(true)}>
           <Icon name="trash-2" size={16} />
           {t('common.delete')}
-        </button>
+        </Button>
       </div>
       {homes.length > 0 || entry.parentId !== null ? (
-        <label className="profile-region">
+        <label className="bw-region-pick">
           <span>{t('bible.regionOf')}</span>
           <select
             value={entry.parentId ?? ''}
@@ -101,7 +102,7 @@ export function ProfileHeader({ entry, entries }: { entry: BibleEntry; entries: 
         </label>
       ) : null}
       {failure && (
-        <p className="error" role="alert">
+        <p className="bw-error" role="alert">
           {t(failure)}
         </p>
       )}

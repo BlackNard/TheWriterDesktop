@@ -6,11 +6,9 @@ import { ErrorBanner } from '../../components/ErrorBanner'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { moduleLabel } from '../label'
 import { BibleGraphView } from './BibleGraphView'
-import { EntryList } from './EntryList'
-import { ProfileBody } from './ProfileBody'
-import { ProfileHeader } from './ProfileHeader'
+import { ListPage } from './ListPage'
+import { ProfilePage } from './ProfilePage'
 import { useBible } from './useBible'
-import { VaultImport } from './VaultImport'
 
 export function BibleModule({ projectId, itemId }: { projectId: string; itemId?: string }) {
   const { t } = useTranslation()
@@ -38,38 +36,30 @@ export function BibleModule({ projectId, itemId }: { projectId: string; itemId?:
   const selected = entries.find((candidate) => candidate.id === itemId)
   if (itemId && !selected && !view) return <Navigate to={`/project/${projectId}/bible`} replace />
 
+  const title = <bdi>{entry ? moduleLabel(entry, t) : t('module.bible.title')}</bdi>
+
   return (
-    <section className="module bible">
-      <header className="screen-header">
-        <h1>
-          <bdi>{entry ? moduleLabel(entry, t) : t('module.bible.title')}</bdi>
-        </h1>
-        <VaultImport projectId={projectId} entries={entries} onDone={() => {
-            setImports((count) => count + 1)
-            void reload()
-          }} />
-      </header>
-      <div className="bible-layout">
-        <EntryList
+    <section className="module bible web-scope bw-root">
+      {view ? (
+        <div className="bw-page">
+          <BibleGraphView projectId={projectId} mode={view} entries={entries} />
+        </div>
+      ) : selected ? (
+        <ProfilePage key={selected.id} entry={selected} entries={entries} />
+      ) : (
+        <ListPage
+          key={imports}
           projectId={projectId}
+          title={title}
           entries={entries}
-          selectedId={selected?.id}
           kind={chosen}
           onKind={setChosen}
+          onImported={() => {
+            setImports((count) => count + 1)
+            void reload()
+          }}
         />
-        <div className="bible-profile">
-          {view ? (
-            <BibleGraphView projectId={projectId} mode={view} entries={entries} />
-          ) : selected ? (
-            <>
-              <ProfileHeader key={selected.id} entry={selected} entries={entries} />
-              <ProfileBody key={`body-${selected.id}-${imports}`} entry={selected} />
-            </>
-          ) : (
-            <p className="muted">{t('bible.choose')}</p>
-          )}
-        </div>
-      </div>
+      )}
     </section>
   )
 }

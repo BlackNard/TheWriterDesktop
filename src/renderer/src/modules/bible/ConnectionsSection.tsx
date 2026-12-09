@@ -9,7 +9,7 @@ import { useBibleStore } from '../../state/bibleStore'
 
 const LABEL_LIMIT = 100
 
-function AppearsIn({ entry }: { entry: BibleEntry }) {
+export function AppearsIn({ entry }: { entry: BibleEntry }) {
   const { t } = useTranslation()
   const [found, setFound] = useState<Appearance[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -49,7 +49,7 @@ function AppearsIn({ entry }: { entry: BibleEntry }) {
   )
 }
 
-function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEntry[] }) {
+export function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEntry[] }) {
   const { t } = useTranslation()
   const [links, setLinks] = useState<ItemLink[] | null>(null)
   const [otherId, setOtherId] = useState('')

@@ -4,7 +4,10 @@ import type { BibleEntry, ProfileImage } from '@shared/types'
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getApi } from '../../api'
+import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Dialog } from '../../components/Dialog'
+import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
 import { trackSave } from '../../state/flush'
 
@@ -43,11 +46,12 @@ function Caption({ image, onFailure }: { image: ProfileImage; onFailure(key: str
   )
 }
 
-export function PicturesSection({ entry }: { entry: BibleEntry }) {
+export function ImagesPanel({ entry }: { entry: BibleEntry }) {
   const { t } = useTranslation()
   const [pictures, setPictures] = useState<ProfileImage[] | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [removing, setRemoving] = useState<ProfileImage | null>(null)
+  const [viewing, setViewing] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const inputId = useId()
@@ -87,46 +91,101 @@ export function PicturesSection({ entry }: { entry: BibleEntry }) {
   }
 
   const full = (pictures?.length ?? 0) >= PROFILE_LIMITS.images
+  const shown = viewing !== null && pictures ? pictures[viewing] : null
 
   return (
-    <section className="profile-section" aria-labelledby={headingId}>
-      <h2 id={headingId}>{t('bible.pictures')}</h2>
-      <div className="field">
-        <label htmlFor={inputId}>{t('bible.addPicture')}</label>
+    <section className="bw-images" aria-labelledby={headingId}>
+      <div className="bw-panel-head">
+        <h2 id={headingId}>{t('bible.pictures')}</h2>
+        <label htmlFor={inputId} className="wbtn wbtn-primary wbtn-md">
+          <Icon name="upload" size={16} />
+          {t('bible.addPicture')}
+        </label>
         <input
           id={inputId}
           ref={input}
           type="file"
+          className="visually-hidden"
           accept="image/png,image/jpeg"
           disabled={busy || full}
           onChange={(event) => void choose(event)}
         />
-        {full && <p className="muted">{t('bible.pictureLimit', { count: PROFILE_LIMITS.images })}</p>}
       </div>
+      {full && <p className="muted">{t('bible.pictureLimit', { count: PROFILE_LIMITS.images })}</p>}
       {failure && (
-        <p className="error" role="alert">
+        <p className="bw-error" role="alert">
           {t(failure)}
         </p>
       )}
-      {pictures && pictures.length === 0 && <p className="muted">{t('bible.noPictures')}</p>}
+      {pictures && pictures.length === 0 && (
+        <div className="bw-empty">
+          <Icon name="image" size={36} />
+          <p>{t('bible.noPictures')}</p>
+        </div>
+      )}
       {pictures && pictures.length > 0 && (
-        <ul className="pictures">
+        <ul className="bw-image-grid">
           {pictures.map((picture, index) => (
-            <li key={picture.id}>
-              <img
-                src={picture.url}
-                alt={t('bible.pictureAlt', { number: index + 1, name: entry.title })}
-              />
-              <Caption
-                image={picture}
-                onFailure={(key) => setFailure(key)}
-              />
-              <button type="button" onClick={() => setRemoving(picture)}>
-                {t('bible.removePicture', { number: index + 1 })}
+            <li key={picture.id} className="bw-image-card">
+              <button
+                type="button"
+                className="bw-image-open"
+                aria-label={t('bible.openPicture', { number: index + 1 })}
+                onClick={() => setViewing(index)}
+              >
+                <img
+                  src={picture.url}
+                  alt={t('bible.pictureAlt', { number: index + 1, name: entry.title })}
+                />
               </button>
+              <div className="bw-image-foot">
+                <Caption image={picture} onFailure={(key) => setFailure(key)} />
+                <Button
+                  variant="danger"
+                  size="sm"
+                  icon
+                  aria-label={t('bible.removePicture', { number: index + 1 })}
+                  title={t('bible.removePicture', { number: index + 1 })}
+                  onClick={() => setRemoving(picture)}
+                >
+                  <Icon name="trash-2" size={14} />
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
+      )}
+      {shown && viewing !== null && pictures && (
+        <Dialog title={t('bible.pictureAlt', { number: viewing + 1, name: entry.title })} onClose={() => setViewing(null)}>
+          <div className="bw-lightbox">
+            <img src={shown.url} alt={t('bible.pictureLarge', { number: viewing + 1 })} />
+            {shown.caption !== '' && <p dir="auto">{shown.caption}</p>}
+            <div className="bw-lightbox-bar">
+              <Button
+                icon
+                aria-label={t('bible.previousPicture')}
+                disabled={viewing === 0}
+                onClick={() => setViewing(viewing - 1)}
+              >
+                <Icon name="chevron-left" size={16} />
+              </Button>
+              <span>
+                {viewing + 1} / {pictures.length}
+              </span>
+              <Button
+                icon
+                aria-label={t('bible.nextPicture')}
+                disabled={viewing >= pictures.length - 1}
+                onClick={() => setViewing(viewing + 1)}
+              >
+                <Icon name="chevron-right" size={16} />
+              </Button>
+              <Button data-autofocus onClick={() => setViewing(null)}>
+                {t('common.close')}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
       )}
       {removing && (
         <ConfirmDialog
