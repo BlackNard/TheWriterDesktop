@@ -11,22 +11,36 @@ import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
 import { trackSave } from '../../state/flush'
 
-function Caption({ image, onFailure }: { image: ProfileImage; onFailure(key: string): void }) {
+function Caption({
+  image,
+  onFailure,
+  onSaved
+}: {
+  image: ProfileImage
+  onFailure(key: string): void
+  onSaved(image: ProfileImage): void
+}) {
   const { t } = useTranslation()
   const [text, setText] = useState(image.caption)
+  const saved = useRef(image.caption)
 
-  useEffect(() => setText(image.caption), [image.caption])
+  useEffect(() => {
+    saved.current = image.caption
+    setText(image.caption)
+  }, [image.caption, image.id])
 
   async function commit() {
     const next = text.trim()
-    if (next === image.caption) {
-      setText(image.caption)
+    if (next === saved.current) {
+      setText(saved.current)
       return
     }
     try {
-      await trackSave(getApi().images.caption(image.id, next))
+      const done = await trackSave(getApi().images.caption(image.id, next))
+      saved.current = done.caption
+      onSaved(done)
     } catch (error) {
-      setText(image.caption)
+      setText(saved.current)
       onFailure(errorKey(error))
     }
   }
@@ -139,7 +153,13 @@ export function ImagesPanel({ entry }: { entry: BibleEntry }) {
                 />
               </button>
               <div className="bw-image-foot">
-                <Caption image={picture} onFailure={(key) => setFailure(key)} />
+                <Caption
+                  image={picture}
+                  onFailure={(key) => setFailure(key)}
+                  onSaved={(done) =>
+                    setPictures((list) => list?.map((item) => (item.id === done.id ? done : item)) ?? list)
+                  }
+                />
                 <Button
                   variant="danger"
                   size="sm"
@@ -167,7 +187,7 @@ export function ImagesPanel({ entry }: { entry: BibleEntry }) {
                 disabled={viewing === 0}
                 onClick={() => setViewing(viewing - 1)}
               >
-                <Icon name="chevron-left" size={16} />
+                <Icon name="chevron-left" size={16} className="flip" />
               </Button>
               <span>
                 {viewing + 1} / {pictures.length}
@@ -178,7 +198,7 @@ export function ImagesPanel({ entry }: { entry: BibleEntry }) {
                 disabled={viewing >= pictures.length - 1}
                 onClick={() => setViewing(viewing + 1)}
               >
-                <Icon name="chevron-right" size={16} />
+                <Icon name="chevron-right" size={16} className="flip" />
               </Button>
               <Button data-autofocus onClick={() => setViewing(null)}>
                 {t('common.close')}

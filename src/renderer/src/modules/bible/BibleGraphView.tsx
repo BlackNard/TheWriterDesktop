@@ -108,7 +108,7 @@ export function BibleGraphView({
               {t('bible.onlyLinked')}
             </label>
           )}
-          <Button icon aria-label={t('bible.zoomOut')} disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}>
+          <Button icon aria-label={t('bible.zoomOut')} aria-disabled={zoom === 0} onClick={() => setZoom(Math.max(0, zoom - 1))}>
             <Icon name="zoom-out" size={16} />
           </Button>
           <Button icon aria-label={t('bible.zoomReset')} onClick={() => setZoom(2)}>
@@ -117,8 +117,8 @@ export function BibleGraphView({
           <Button
             icon
             aria-label={t('bible.zoomIn')}
-            disabled={zoom === ZOOMS.length - 1}
-            onClick={() => setZoom(zoom + 1)}
+            aria-disabled={zoom === ZOOMS.length - 1}
+            onClick={() => setZoom(Math.min(ZOOMS.length - 1, zoom + 1))}
           >
             <Icon name="zoom-in" size={16} />
           </Button>

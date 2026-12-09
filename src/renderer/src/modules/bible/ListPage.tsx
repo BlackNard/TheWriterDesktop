@@ -132,12 +132,35 @@ export function ListPage(props: {
           )}
         </div>
       </header>
-      <div role="tablist" aria-label={t('bible.kinds')} className="bw-kinds">
+      <div
+        role="tablist"
+        aria-label={t('bible.kinds')}
+        className="bw-kinds"
+        onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+          const rtl = document.documentElement.dir === 'rtl'
+          const at = BIBLE_TYPES.indexOf(kind)
+          let next = at
+          if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) next = (at + 1) % BIBLE_TYPES.length
+          else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft'))
+            next = (at - 1 + BIBLE_TYPES.length) % BIBLE_TYPES.length
+          else if (event.key === 'Home') next = 0
+          else if (event.key === 'End') next = BIBLE_TYPES.length - 1
+          else return
+          event.preventDefault()
+          setAdding(false)
+          setName('')
+          props.onKind(BIBLE_TYPES[next])
+          document.getElementById(`bw-kind-${BIBLE_TYPES[next]}`)?.focus()
+        }}
+      >
         {BIBLE_TYPES.map((type) => (
           <button
             key={type}
+            id={`bw-kind-${type}`}
             type="button"
             role="tab"
+            tabIndex={kind === type ? 0 : -1}
             aria-selected={kind === type}
             onClick={() => {
               setAdding(false)

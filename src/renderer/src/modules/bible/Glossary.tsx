@@ -59,7 +59,7 @@ export function Glossary({ entries, label }: { entries: BibleEntry[]; label: str
               aria-expanded={expanded}
               onClick={() => setOpen(expanded ? null : entry.id)}
             >
-              <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={16} />
+              <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={16} className="flip" />
               <bdi>{entry.title}</bdi>
             </button>
             {expanded && <Definition entry={entry} />}

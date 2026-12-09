@@ -126,6 +126,7 @@
   inline-size: 1.85rem;
 }
 
+.wbtn[aria-disabled='true'],
 .wbtn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -183,4 +184,8 @@
 .wbtn-ghost:hover:not(:disabled) {
   background: var(--w-bg-subtle);
   color: var(--w-text);
+}
+
+[dir='rtl'] svg.flip {
+  transform: scaleX(-1);
 }

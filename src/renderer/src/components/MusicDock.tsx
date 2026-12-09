@@ -90,10 +90,14 @@ export function MusicDock() {
   const label = (track: Track) => (track.url && track.title === track.url ? hostOf(track.url) : track.title)
 
   function play(track: Track | null) {
+    if (track && track.id === current?.id && !track.url) {
+      toggleAudio()
+      return
+    }
     setCurrent(track)
     setTime(0)
     setLength(0)
-    setPlaying(track !== null && !track.url)
+    setPlaying(false)
   }
 
   function step(direction: 1 | -1, auto = false) {
@@ -164,6 +168,7 @@ export function MusicDock() {
             setLength(event.currentTarget.duration)
             event.currentTarget.volume = volume
           }}
+          onError={() => setPlaying(false)}
           onEnded={() => step(1, true)}
         />
       )}
@@ -171,6 +176,9 @@ export function MusicDock() {
         className="music-dock web-scope"
         aria-label={t('music.title')}
         hidden={!open}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') close()
+        }}
       >
         <header className="mp-head">
           <h2>
@@ -437,7 +445,7 @@ export function MusicDock() {
             </Button>
           )}
           <Button variant="ghost" icon size="sm" aria-label={t('music.open')} onClick={toggle}>
-            <Icon name="chevron-left" size={15} />
+            <Icon name="chevron-left" size={15} className="flip" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => play(null)}>
             {t('music.stop')}

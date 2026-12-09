@@ -846,7 +846,7 @@ button.bw-chip {
   background: var(--w-surface);
 }
 
-.bw-notes-main > .bw-note-open {
+.bw-notes-main > .bw-editor-pane {
   display: flex;
   flex: 1;
   flex-direction: column;

@@ -154,6 +154,7 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
         })
       )
       setNotes(made.notes)
+      setFailure(null)
       void refresh()
       if (typeKey === 'note') setSelectedId(made.id)
     } catch (error) {
@@ -169,8 +170,9 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
       return
     }
     try {
-      const renamed = await trackSave(getApi().notes.rename(document.id, next))
-      setDocument({ ...document, title: renamed.title })
+      const id = document.id
+      const renamed = await trackSave(getApi().notes.rename(id, next))
+      setDocument((now) => (now && now.id === id ? { ...now, title: renamed.title } : now))
       void refresh()
     } catch (error) {
       setTitle(document.title)
@@ -181,7 +183,7 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
   async function moveNote(id: string, folderId: string | null) {
     try {
       setNotes(await trackSave(getApi().notes.move(id, folderId)))
-      if (document?.id === id) setDocument({ ...document, folderId })
+      setDocument((now) => (now && now.id === id ? { ...now, folderId } : now))
     } catch (error) {
       setFailure(errorKey(error))
     }
@@ -297,7 +299,18 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
         onDrop={(event) => drop(event, null)}
       >
         <div className="bw-notes-actions">
-          <div className="bw-split">
+          <div
+            className="bw-split"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && menu) {
+                event.stopPropagation()
+                setMenu(false)
+              }
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setMenu(false)
+            }}
+          >
             <Button
               variant="primary"
               size="sm"
@@ -473,7 +486,7 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
           </div>
         )}
         {document && (
-          <div className="bw-note-open" key={`${document.id}:${revision}`}>
+          <div className="bw-editor-pane" key={`${document.id}:${revision}`}>
             <input
               type="text"
               className="bw-note-title-input"

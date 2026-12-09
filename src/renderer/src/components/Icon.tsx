@@ -179,7 +179,7 @@ const ICONS: Record<string, LucideIcon> = {
   users: Users
 }
 
-export function Icon({ name, size = 20 }: { name: string; size?: number }) {
+export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {
   const Drawing = Object.hasOwn(ICONS, name) ? ICONS[name] : CircleQuestionMark
-  return <Drawing size={size} className={`icon-${name}`} aria-hidden="true" focusable="false" />
+  return <Drawing size={size} className={className ? `icon-${name} ${className}` : `icon-${name}`} aria-hidden="true" focusable="false" />
 }
