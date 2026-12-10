@@ -1,4 +1,31 @@
 import {
+  ChevronRight,
+  ChevronLeft,
+  Folder,
+  FolderPlus,
+  FileText,
+  Tag,
+  Download,
+  Upload,
+  Image,
+  Music,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  Shuffle,
+  Repeat,
+  Repeat1,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Link,
+  Check,
+  ArrowLeft,
+  Network,
+  Minus,
   ArrowDown,
   ArrowUp,
   Eye,
@@ -63,6 +90,33 @@ import {
 } from 'lucide-react'
 
 const ICONS: Record<string, LucideIcon> = {
+  'chevron-right': ChevronRight,
+  'chevron-left': ChevronLeft,
+  'folder': Folder,
+  'folder-plus': FolderPlus,
+  'file-text': FileText,
+  'tag': Tag,
+  'download': Download,
+  'upload': Upload,
+  'image': Image,
+  'music': Music,
+  'play': Play,
+  'pause': Pause,
+  'skip-back': SkipBack,
+  'skip-forward': SkipForward,
+  'volume': Volume2,
+  'volume-off': VolumeX,
+  'shuffle': Shuffle,
+  'repeat': Repeat,
+  'repeat-one': Repeat1,
+  'zoom-in': ZoomIn,
+  'zoom-out': ZoomOut,
+  'maximize': Maximize2,
+  'link': Link,
+  'check': Check,
+  'arrow-left': ArrowLeft,
+  'network': Network,
+  'minus': Minus,
   'arrow-down': ArrowDown,
   'arrow-up': ArrowUp,
   eye: Eye,
@@ -125,7 +179,7 @@ const ICONS: Record<string, LucideIcon> = {
   users: Users
 }
 
-export function Icon({ name, size = 20 }: { name: string; size?: number }) {
+export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {
   const Drawing = Object.hasOwn(ICONS, name) ? ICONS[name] : CircleQuestionMark
-  return <Drawing size={size} className={`icon-${name}`} aria-hidden="true" focusable="false" />
+  return <Drawing size={size} className={className ? `icon-${name} ${className}` : `icon-${name}`} aria-hidden="true" focusable="false" />
 }

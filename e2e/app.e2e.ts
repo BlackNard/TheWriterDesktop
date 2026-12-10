@@ -1615,23 +1615,34 @@ test('plans structure, plot threads and a story timeline and keeps them', async 
   await verifyAndClose(second)
 })
 
-test('arranges ideas on a board, turns one into a chapter and draws prompts', async () => {
+test('arranges ideas on a board, turns one into a chapter', async () => {
   const first = await launch()
   const { page } = first
   const handle = (target: Page) =>
     target.getByRole('button', { name: 'Move idea: A lighthouse that counts ships' })
 
-  await test.step('a drawn prompt and an idea reach the board', async () => {
+  await test.step('two ideas reach the board', async () => {
     await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
     await openMenu(page)
     await page.getByRole('link', { name: 'Ideas', exact: true }).click()
     await page.getByRole('button', { name: 'New idea' }).click()
     await page.keyboard.type('A lighthouse that counts ships')
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Prompts', exact: true }).click()
-    await page.getByRole('button', { name: 'Keep as an idea' }).first().click()
+    await page.getByRole('button', { name: 'New idea' }).click()
+    await page.keyboard.type('A map of the tides')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'New idea' }).click()
+    await page.keyboard.type(
+      'The keeper writes down every ship that passes, and one night the count is wrong. Nobody believes the ledger until the harbour finds an empty boat tied to the pier, still warm, with a page torn from the same book inside it.'
+    )
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Prompts' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Board', exact: true }).click()
-    await expect(page.getByRole('article')).toHaveCount(2)
+    await expect(page.getByRole('article')).toHaveCount(3)
+    const clipped = await page
+      .locator('.board-card')
+      .evaluateAll((cards) => cards.filter((card) => card.scrollHeight > card.clientHeight + 1).length)
+    expect(clipped).toBe(0)
   })
 
   await test.step('a card moves, takes a colour and a group, and becomes a chapter', async () => {
@@ -1648,7 +1659,20 @@ test('arranges ideas on a board, turns one into a chapter and draws prompts', as
       .getByRole('combobox', { name: 'Turn idea into: A lighthouse that counts ships' })
       .selectOption('chapter')
     await expect(page.getByRole('link', { name: 'Open the chapter' })).toBeVisible()
+    await page
+      .getByRole('combobox', { name: 'Connect idea: A map of the tides' })
+      .selectOption({ index: 1 })
+    await page.mouse.move(0, 0)
+    await page.locator(':focus').evaluate((element) => (element as HTMLElement).blur())
+    const chip = await page.locator('.board-links button').first().boundingBox()
+    expect(chip!.height).toBeLessThanOrEqual(34)
+    expect(chip!.width).toBeGreaterThan(60)
     await shot(page, 'idea-board')
+    await page.getByRole('button', { name: 'A map of the tides', exact: true }).hover()
+    await shot(page, 'idea-board-hover')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'idea-board-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
   })
 
   await verifyAndClose(first)
@@ -1672,8 +1696,10 @@ test('arranges ideas on a board, turns one into a chapter and draws prompts', as
     await again.getByRole('button', { name: 'Board', exact: true }).click()
     await again.getByRole('button', { name: 'العربية' }).click()
     await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
-    await expect(again.getByRole('article')).toHaveCount(2)
+    await expect(again.getByRole('article')).toHaveCount(3)
     await shot(again, 'idea-board-arabic')
+    await again.emulateMedia({ colorScheme: 'dark' })
+    await shot(again, 'idea-board-arabic-dark')
   })
 
   await verifyAndClose(second)
@@ -1797,6 +1823,9 @@ test('copies an audio file in, plays it across pages and keeps playlists', async
     await page.keyboard.press('Enter')
     await page.getByRole('combobox', { name: 'Add Rain to a playlist' }).selectOption('Calm')
     await shot(page, 'music')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'music-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.getByRole('button', { name: 'Music', exact: true }).click()
     await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
     await expect(audio).toHaveCount(1)
@@ -1866,10 +1895,13 @@ test('imports an Obsidian vault, sorting each note, and moves a note afterwards'
 
   await test.step('the note is readable and can move to another profile', async () => {
     await page.getByRole('link', { name: 'Mara' }).click()
+    await openTab(page, 'Notes')
     await page.getByRole('button', { name: 'Pier', exact: true }).click()
     await expect(page.getByRole('textbox', { name: /Pier/ })).toContainText('A cold pier near Mara.')
     await page.getByRole('combobox', { name: 'Move to another profile…' }).selectOption('Jonas')
+    await backToList(page)
     await page.getByRole('link', { name: 'Jonas' }).click()
+    await openTab(page, 'Notes')
     await expect(page.getByRole('button', { name: 'Pier', exact: true })).toBeVisible()
   })
 
@@ -2403,6 +2435,7 @@ test('moves the scene cards of an older library into the scenario page', async (
 
 async function shot(page: Page, name: string) {
   if (process.env.SHOTS_DIR) {
+    await page.waitForTimeout(600)
     await page.screenshot({ path: join(process.env.SHOTS_DIR, `${name}.png`) })
   }
 }
@@ -2555,6 +2588,16 @@ async function addProfile(page: Page, opener: string, name: string) {
   await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(name)
 }
 
+async function backToList(page: Page) {
+  await page.getByRole('link', { name: 'Back to the list' }).click()
+  await expect(page.getByRole('heading', { name: 'Story bible', exact: true })).toBeVisible()
+}
+
+async function openTab(page: Page, name: string) {
+  await page.getByRole('tab', { name }).click()
+  await expect(page.getByRole('tab', { name, selected: true })).toBeVisible()
+}
+
 async function openByPalette(page: Page, query: string) {
   await page.keyboard.press('Control+KeyK')
   await page.keyboard.type(query)
@@ -2573,25 +2616,39 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     await addProfile(page, 'New character', 'Mara')
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Marit')
     await page.keyboard.press('Enter')
+    await backToList(page)
     const characters = page.getByRole('list', { name: 'Characters' })
     await expect(characters.getByRole('link', { name: 'Marit' })).toBeVisible()
     await page.getByRole('tab', { name: 'Places' }).click()
     await addProfile(page, 'New place', 'Coast')
+    await backToList(page)
+    await page.getByRole('tab', { name: 'Places' }).click()
     await addProfile(page, 'New place', 'Bay')
     await page.getByRole('combobox', { name: 'Inside' }).selectOption({ label: 'Coast' })
+    await backToList(page)
+    await page.getByRole('tab', { name: 'Places' }).click()
     const coast = page.getByRole('list', { name: 'Places' }).getByRole('listitem').first()
     await expect(coast.getByRole('link', { name: 'Bay' })).toBeVisible()
+    await shot(page, 'bible-list')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'bible-list-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.getByRole('tab', { name: 'Terms' }).click()
     await addProfile(page, 'New term', 'Tidewalker')
-    await shot(page, 'bible-list')
+    await backToList(page)
+    await page.getByRole('tab', { name: 'Terms' }).click()
+    await page.getByRole('button', { name: 'Tidewalker' }).click()
+    await shot(page, 'bible-glossary')
   })
 
   await test.step('search finds profiles of every kind by the start of a word', async () => {
     await page.getByRole('searchbox', { name: 'Search profiles' }).fill('mar')
     const results = page.getByRole('list', { name: 'Search results' })
-    await expect(results.getByRole('link')).toHaveText(['Marit'])
+    await expect(results.getByRole('link')).toHaveCount(1)
+    await expect(results.getByRole('link', { name: 'Marit' })).toBeVisible()
     await page.getByRole('searchbox', { name: 'Search profiles' }).fill('tide')
-    await expect(results.getByRole('link')).toHaveText(['Tidewalker'])
+    await expect(results.getByRole('link')).toHaveCount(1)
+    await expect(results.getByRole('link', { name: 'Tidewalker' })).toBeVisible()
     await page.getByRole('searchbox', { name: 'Search profiles' }).fill('zzz')
     await expect(page.getByText('No profile matches')).toBeVisible()
     await page.getByRole('searchbox', { name: 'Search profiles' }).fill('')
@@ -2606,6 +2663,7 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Marit')
     await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Marit')
+    await backToList(again)
     await again.getByRole('tab', { name: 'Places' }).click()
     const coast = again.getByRole('list', { name: 'Places' }).getByRole('listitem').first()
     await expect(coast.getByRole('link', { name: 'Bay' })).toBeVisible()
@@ -2615,7 +2673,7 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     await again.getByRole('link', { name: 'Coast' }).click()
     await again.getByRole('button', { name: 'Delete', exact: true }).click()
     await again.getByRole('button', { name: 'Cancel' }).click()
-    await expect(again.getByRole('link', { name: 'Coast' })).toBeVisible()
+    await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Coast')
     await again.getByRole('button', { name: 'Delete', exact: true }).click()
     await again.getByRole('button', { name: 'Delete profile' }).click()
     await expect(again.getByRole('link', { name: 'Coast' })).toHaveCount(0)
@@ -2633,6 +2691,9 @@ test('keeps characters, places and terms in a story bible, also right to left', 
     await again.keyboard.press('Enter')
     await expect(again.getByRole('textbox', { name: 'الاسم', exact: true })).toHaveValue('مريم')
     await shot(again, 'bible-arabic')
+    await again.emulateMedia({ colorScheme: 'dark' })
+    await shot(again, 'bible-arabic-dark')
+    await again.emulateMedia({ colorScheme: 'light' })
     expect(
       await again.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
     ).toBe(true)
@@ -2670,6 +2731,7 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
       brush.fillRect(0, 0, 2400, 1600)
       return canvas.toDataURL('image/png').split(',')[1]
     })
+    await openTab(page, 'Images')
     await page.getByLabel('Add a picture').setInputFiles({
       name: 'portrait.png',
       mimeType: 'image/png',
@@ -2684,9 +2746,14 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
     await page.getByRole('textbox', { name: 'Caption' }).fill('On the pier')
     await page.keyboard.press('Enter')
     await shot(page, 'profile')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'profile-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
   })
 
   await test.step('typing right before closing is kept', async () => {
+    await openTab(page, 'Overview')
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await page.getByRole('textbox', { name: 'Role' }).fill('Captain')
     await page.getByRole('textbox', { name: 'Age' }).fill('41')
   })
@@ -2700,10 +2767,12 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Mara')
     await expect(again.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Mara')
-    await expect(again.getByRole('textbox', { name: 'Role' })).toHaveValue('Captain')
-    await expect(again.getByRole('textbox', { name: 'Age' })).toHaveValue('41')
-    await expect(again.getByRole('textbox', { name: 'Background' })).toHaveValue('Grew up on the coast')
+    await expect(again.getByText('Captain', { exact: true })).toBeVisible()
+    await expect(again.getByText('41', { exact: true })).toBeVisible()
+    await expect(again.getByText('Grew up on the coast')).toBeVisible()
     await expect(again.getByText('1 of 11 answered')).toBeVisible()
+    await shot(again, 'profile-overview')
+    await openTab(again, 'Images')
     await expect(again.getByRole('textbox', { name: 'Caption' })).toHaveValue('On the pier')
   })
 
@@ -2726,6 +2795,7 @@ test('keeps profile fields, answers and pictures, and puts the pictures in backu
   await test.step('removing a picture asks first', async () => {
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Mara')
+    await openTab(again, 'Images')
     await again.getByRole('button', { name: 'Remove picture 1' }).click()
     await again.getByRole('button', { name: 'Remove picture', exact: true }).click()
     await expect(again.getByText('No pictures yet')).toBeVisible()
@@ -2743,8 +2813,10 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
     await openBible(page)
     await page.getByRole('tab', { name: 'Places' }).click()
     await addProfile(page, 'New place', 'Harbour')
+    await backToList(page)
     await page.getByRole('tab', { name: 'Characters' }).click()
     await addProfile(page, 'New character', 'Mara')
+    await openTab(page, 'Notes')
     await page.getByRole('button', { name: 'New note' }).click()
     const note = page.getByRole('textbox', { name: 'Text of Untitled note' })
     await note.click()
@@ -2758,10 +2830,14 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
     await page.keyboard.press('Enter')
     await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
     await shot(page, 'notes')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'notes-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
   })
 
   await test.step('the place shows the note linking to it, and renaming the place updates the link', async () => {
     await openByPalette(page, 'Harbour')
+    await openTab(page, 'Notes')
     await expect(page.getByRole('link', { name: 'Mooring' })).toBeVisible()
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Old Harbour')
     await page.keyboard.press('Enter')
@@ -2776,11 +2852,12 @@ test('keeps notes with tags and links, and links follow a renamed profile', asyn
     await again.getByRole('heading', { name: 'Your novels' }).or(again.getByRole('link', { name: 'Library', exact: true })).first().waitFor()
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Mara')
+    await openTab(again, 'Notes')
     await again.getByRole('button', { name: 'Mooring' }).click()
     const note = again.getByRole('textbox', { name: 'Text of Mooring' })
     await expect(note.locator('.wiki-link')).toHaveText('Old Harbour')
     await expect(note).toContainText('#voyage')
-    await expect(again.getByRole('combobox', { name: 'Filter notes by tag' }).getByRole('option', { name: '#voyage' })).toBeAttached()
+    await expect(again.getByRole('group', { name: 'Filter notes by tag' }).getByRole('button', { name: '#voyage' })).toBeVisible()
   })
 
   await test.step('clicking the link opens the place', async () => {
@@ -2811,14 +2888,20 @@ test('shows where a character appears and maps relationships', async () => {
     await addProfile(page, 'New character', 'Mara')
     await page.getByRole('textbox', { name: 'Other names' }).fill('Captain')
     await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+    await backToList(page)
     await addProfile(page, 'New character', 'Jonas')
+    await backToList(page)
     await addProfile(page, 'New character', 'Lena')
     await expect(page.getByText('Not named in any chapter or scene yet')).toBeVisible()
     await openByPalette(page, 'Mara')
     await expect(page.getByRole('list', { name: 'Appears in' }).getByRole('link', { name: 'Chapter 1' })).toBeVisible()
+    await openTab(page, 'Timeline')
+    await expect(page.getByRole('link', { name: /Chapter 1/ })).toBeVisible()
+    await shot(page, 'timeline')
   })
 
   await test.step('a relationship is added and shown on the map and the graph', async () => {
+    await openTab(page, 'Graph')
     await page.getByRole('combobox', { name: 'Related profile' }).selectOption({ label: 'Jonas' })
     await page.getByRole('textbox', { name: 'Relationship', exact: true }).fill('sister of')
     await page.getByRole('button', { name: 'Add relationship' }).click()
@@ -2827,8 +2910,25 @@ test('shows where a character appears and maps relationships', async () => {
     await expect(page.getByRole('group', { name: 'Relationship map' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Connections' })).toContainText('Mara sister of Jonas')
     await shot(page, 'relationship-map')
+    const graphNode = page.getByRole('group', { name: 'Relationship map' }).getByRole('link', { name: 'Jonas' })
+    await graphNode.focus()
+    await page.keyboard.press('Shift')
+    expect(await graphNode.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none')
+    await expect(graphNode.locator('.graph-halo')).toHaveCSS('opacity', '1')
+    await shot(page, 'graph-focus')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'graph-focus-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await graphNode.blur()
+    await graphNode.hover()
+    await expect(graphNode.locator('.graph-halo')).toHaveCSS('opacity', '1')
+    await shot(page, 'graph-hover')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'relationship-map-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.getByRole('link', { name: 'Back to the story bible' }).click()
     await openByPalette(page, 'Jonas')
+    await openTab(page, 'Graph')
     await page.getByRole('link', { name: 'Notes graph' }).click()
     await expect(page.getByRole('group', { name: 'Notes graph' })).toBeVisible()
     await page.getByRole('group', { name: 'Notes graph' }).getByRole('link', { name: 'Lena' }).click()
@@ -2843,6 +2943,7 @@ test('shows where a character appears and maps relationships', async () => {
     await again.getByRole('heading', { name: 'Your novels' }).or(again.getByRole('link', { name: 'Library', exact: true })).first().waitFor()
     await openByPalette(again, STORY_TITLE)
     await openByPalette(again, 'Jonas')
+    await openTab(again, 'Graph')
     await expect(again.getByRole('list', { name: 'Relationships' })).toContainText('Mara sister of Jonas')
   })
 

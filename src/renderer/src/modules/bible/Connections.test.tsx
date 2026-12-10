@@ -61,7 +61,7 @@ describe('appears in', () => {
 
 describe('relationships', () => {
   it('adds a typed relationship and shows it on both profiles', async () => {
-    const user = await open('/project/p1/bible/c1', b.relationships)
+    const user = await open('/project/p1/bible/c1?tab=graph', b.relationships)
     expect(await screen.findByText(b.noRelationships)).toBeVisible()
     const add = screen.getByRole('button', { name: b.addRelationship })
     expect(add).toBeDisabled()
@@ -78,7 +78,7 @@ describe('relationships', () => {
 
   it('removes a relationship', async () => {
     await api.connections.link('c1', 'c2', 'rival of')
-    const user = await open('/project/p1/bible/c1', b.relationships)
+    const user = await open('/project/p1/bible/c1?tab=graph', b.relationships)
     await user.click(
       await screen.findByRole('button', {
         name: b.removeRelationship.replace('{{label}}', 'rival of').replace('{{name}}', 'Jonas')
@@ -92,7 +92,7 @@ describe('relationships', () => {
     api.connections.link.mockRejectedValueOnce(
       Object.assign(new Error('x'), { code: 'validation' })
     )
-    const user = await open('/project/p1/bible/c1', b.relationships)
+    const user = await open('/project/p1/bible/c1?tab=graph', b.relationships)
     await user.selectOptions(await screen.findByRole('combobox', { name: b.relatedProfile }), 'c2')
     await user.type(screen.getByRole('textbox', { name: b.relationType }), 'x')
     await user.click(screen.getByRole('button', { name: b.addRelationship }))
@@ -102,7 +102,7 @@ describe('relationships', () => {
 
 describe('map and graph', () => {
   it('opens from the profile', async () => {
-    const user = await open('/project/p1/bible/c1', b.relationships)
+    const user = await open('/project/p1/bible/c1?tab=graph', b.relationships)
     await user.click(screen.getByRole('link', { name: b.openMap }))
     await screen.findByRole('heading', { name: b.mapTitle })
     expect(currentPath()).toBe('/project/p1/bible/map')

@@ -37,8 +37,8 @@ afterEach(() => {
 })
 
 async function open(id: string) {
-  const user = openWorkspace(api, `/project/p1/bible/${id}`)
-  await screen.findByRole('heading', { name: b.notes })
+  const user = openWorkspace(api, `/project/p1/bible/${id}?tab=notes`)
+  await screen.findByRole('region', { name: b.notes })
   return user
 }
 
@@ -75,8 +75,9 @@ describe('notes of a profile', () => {
     const box = await addNote(user)
     typeInto(box, 'Plans a #voyage soon')
     await flushPendingEdits()
-    await waitFor(() => expect(screen.getByRole('option', { name: '#voyage' })).toBeInTheDocument())
-    await user.selectOptions(screen.getByRole('combobox', { name: b.filterNotes }), 'voyage')
+    const filter = await screen.findByRole('group', { name: b.filterNotes })
+    await user.click(within(filter).getByRole('button', { name: '#voyage' }))
+    expect(screen.getByRole('status')).toHaveTextContent('voyage')
     expect(within(screen.getByRole('list', { name: b.noteList })).getByText(b.untitledNote)).toBeVisible()
   })
 
@@ -94,6 +95,7 @@ describe('notes of a profile', () => {
     const user = await open('c1')
     await addNote(user)
     await user.click(screen.getByRole('button', { name: b.newFolder }))
+    await user.type(screen.getByRole('textbox', { name: b.folderName }), `${b.untitledFolder}{Enter}`)
     const list = screen.getByRole('list', { name: b.noteList })
     await within(list).findByText(b.untitledFolder)
     await user.selectOptions(screen.getByRole('combobox', { name: b.folder }), 'note-2')
@@ -107,10 +109,8 @@ describe('notes of a profile', () => {
 
   it('starts a note from a template with its headings', async () => {
     const user = await open('c1')
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: b.fromTemplate }),
-      b.template.character.backstory.title
-    )
+    await user.click(screen.getByRole('button', { name: b.fromTemplate }))
+    await user.click(screen.getByRole('menuitem', { name: b.template.character.backstory.title }))
     await waitFor(() => expect(api.notes.create).toHaveBeenCalledTimes(1))
     const input = api.notes.create.mock.calls[0][1]
     expect(input.title).toBe(b.template.character.backstory.title)
@@ -119,10 +119,11 @@ describe('notes of a profile', () => {
   })
 
   it('offers places for the other kinds', async () => {
-    await open('l1')
-    const select = screen.getByRole('combobox', { name: b.fromTemplate })
-    expect(within(select).getByRole('option', { name: b.template.location.senses.title })).toBeInTheDocument()
-    expect(within(select).queryByRole('option', { name: b.template.character.backstory.title })).toBeNull()
+    const user = await open('l1')
+    await user.click(screen.getByRole('button', { name: b.fromTemplate }))
+    const menu = screen.getByRole('menu', { name: b.fromTemplate })
+    expect(within(menu).getByRole('menuitem', { name: b.template.location.senses.title })).toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: b.template.character.backstory.title })).toBeNull()
   })
 })
 
@@ -226,7 +227,7 @@ describe('notes stay current', () => {
 
 describe('profile tags', () => {
   it('saves the tags of a profile and shows tags from its notes', async () => {
-    const user = await open('c1')
+    const user = openWorkspace(api, '/project/p1/bible/c1')
     const input = await screen.findByRole('textbox', { name: b.tags })
     await waitFor(() => expect(input).toBeEnabled())
     await user.type(input, 'hero, #lighthouse{Enter}')
@@ -236,10 +237,11 @@ describe('profile tags', () => {
 
   it('keeps notes and tags readable right to left in Arabic', async () => {
     applyLanguage('ar')
-    openWorkspace(api, '/project/p1/bible/c1')
-    await screen.findByRole('heading', { name: ar.bible.notes })
-    expect(screen.getByRole('button', { name: ar.bible.newNote })).toBeVisible()
-    expect(screen.getByRole('textbox', { name: ar.bible.tags })).toBeVisible()
+    const user = openWorkspace(api, '/project/p1/bible/c1')
+    expect(await screen.findByRole('textbox', { name: ar.bible.tags })).toBeVisible()
+    await user.click(screen.getByRole('tab', { name: ar.bible.view.notes }))
+    expect(await screen.findByRole('button', { name: ar.bible.newNote })).toBeVisible()
+    expect(document.documentElement).toHaveAttribute('dir', 'rtl')
     await act(async () => undefined)
   })
 })

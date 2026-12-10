@@ -30,9 +30,9 @@ afterEach(() => {
   applyLanguage('en')
 })
 
-async function open(id: string) {
-  const user = openWorkspace(api, `/project/p1/bible/${id}`)
-  await screen.findByRole('heading', { name: b.overview })
+async function open(id: string, tab = '') {
+  const user = openWorkspace(api, `/project/p1/bible/${id}${tab}`)
+  await screen.findByRole('textbox', { name: b.name })
   return user
 }
 
@@ -66,12 +66,15 @@ describe('profile fields', () => {
   it('keeps typed text when the profile is left and opened again straight away', async () => {
     const user = await open('c1')
     await user.type(field(b.field.character.role), 'Captain')
-    await user.click(screen.getByRole('tab', { name: b.tab.term }))
-    await user.click(screen.getByRole('link', { name: 'Tidewalker' }))
+    await user.click(screen.getByRole('link', { name: b.backToList }))
+    await user.click(await screen.findByRole('tab', { name: b.tab.term }))
+    await user.click(await screen.findByRole('button', { name: 'Tidewalker' }))
+    await user.click(screen.getByRole('link', { name: b.openProfile }))
     await screen.findByRole('textbox', { name: b.field.term.definition })
-    await user.click(screen.getByRole('tab', { name: b.tab.character }))
-    await user.click(screen.getByRole('link', { name: 'Mara' }))
-    await waitFor(() => expect(field(b.field.character.role)).toHaveValue('Captain'))
+    await user.click(screen.getByRole('link', { name: b.backToList }))
+    await user.click(await screen.findByRole('tab', { name: b.tab.character }))
+    await user.click(await screen.findByRole('link', { name: 'Mara' }))
+    expect(await screen.findByText('Captain')).toBeVisible()
   })
 
   it('shows a failed save with a way to retry', async () => {
@@ -126,7 +129,7 @@ describe('the questionnaire', () => {
 
 describe('pictures', () => {
   it('adds, captions and removes a picture', async () => {
-    const user = await open('c1')
+    const user = await open('c1', '?tab=images')
     expect(await screen.findByText(b.noPictures)).toBeVisible()
     await user.upload(screen.getByLabelText(b.addPicture), picture())
     const image = await screen.findByRole('img', { name: 'Picture 1 of Mara' })
@@ -145,7 +148,7 @@ describe('pictures', () => {
   })
 
   it('refuses a file that is too large without sending it', async () => {
-    const user = await open('c1')
+    const user = await open('c1', '?tab=images')
     const big = new File([new Uint8Array(1)], 'big.png', { type: 'image/png' })
     Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 })
     await user.upload(screen.getByLabelText(b.addPicture), big)
@@ -155,16 +158,16 @@ describe('pictures', () => {
 
   it('shows a refused picture', async () => {
     api.images.add.mockRejectedValueOnce(new WriterError('validation', 'x'))
-    const user = await open('c1')
+    const user = await open('c1', '?tab=images')
     await user.upload(screen.getByLabelText(b.addPicture), picture())
     expect(await screen.findByRole('alert')).toHaveTextContent(en.error.validation)
   })
 
   it('stops at the limit', async () => {
     for (let count = 0; count < 20; count += 1) await api.images.add('c1', new Uint8Array(), '')
-    await open('c1')
-    expect(await screen.findByLabelText(b.addPicture)).toBeDisabled()
-    expect(screen.getByText('A profile holds at most 20 pictures.')).toBeVisible()
+    await open('c1', '?tab=images')
+    expect(await screen.findByText('A profile holds at most 20 pictures.')).toBeVisible()
+    expect(screen.getByLabelText(b.addPicture)).toBeDisabled()
   })
 })
 

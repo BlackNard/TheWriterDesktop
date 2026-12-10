@@ -1,0 +1,172 @@
+.web-scope {
+  --w-bg: var(--paper);
+  --w-bg-subtle: var(--raised);
+  --w-surface: var(--sheet);
+  --w-border: var(--rule);
+  --w-text: var(--ink);
+  --w-text-2: var(--pencil);
+  --w-text-muted: var(--faint);
+  --w-on-accent: var(--accent-ink);
+  --w-accent: var(--accent);
+  --w-accent-hover: color-mix(in srgb, var(--accent) 86%, var(--ink));
+  --w-accent-text: var(--accent);
+  --w-accent-muted: var(--accent-soft);
+  --w-link: var(--accent);
+  --w-danger: var(--madder);
+  --w-on-danger: var(--madder-ink);
+  --w-danger-muted: color-mix(in srgb, var(--madder) 14%, var(--sheet));
+  --w-success: var(--mark-green);
+  --w-warning: var(--ochre);
+  --w-radius-sm: var(--radius-small);
+  --w-radius-md: var(--radius-medium);
+  --w-radius-lg: 14px;
+  --w-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.08);
+  --w-shadow-md: 0 6px 18px rgb(0 0 0 / 0.14);
+  --w-shadow-lg: 0 12px 34px rgb(0 0 0 / 0.2);
+  --w-fast: var(--dur-fast) var(--ease-out);
+  color: var(--w-text);
+}
+
+.web-scope :focus-visible {
+  outline: 2px solid var(--w-accent);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-sm);
+}
+
+.web-scope input,
+.web-scope textarea,
+.web-scope select {
+  background: var(--w-surface);
+  color: var(--w-text);
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-sm);
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  font-size: 0.9rem;
+  transition:
+    border-color var(--w-fast),
+    box-shadow var(--w-fast);
+}
+
+.web-scope input:focus,
+.web-scope textarea:focus,
+.web-scope select:focus {
+  border-color: var(--w-accent);
+  box-shadow: 0 0 0 3px var(--w-accent-muted);
+  outline: none;
+}
+
+.web-scope a {
+  color: var(--w-link);
+}
+
+.web-scope .muted {
+  color: var(--w-text-muted);
+}
+
+.wbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex: none;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-md);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--w-fast),
+    border-color var(--w-fast),
+    color var(--w-fast),
+    transform var(--w-fast);
+}
+
+.wbtn-md {
+  min-block-size: 2.25rem;
+  padding-block: 0.4rem;
+  padding-inline: 1rem;
+}
+
+.wbtn-sm {
+  min-block-size: 1.85rem;
+  padding-block: 0.2rem;
+  padding-inline: 0.65rem;
+  font-size: 0.8rem;
+}
+
+.wbtn-icon {
+  padding-inline: 0;
+  inline-size: 2.25rem;
+  border-radius: 50%;
+}
+
+.wbtn-icon.wbtn-sm {
+  inline-size: 1.85rem;
+}
+
+.wbtn[aria-disabled='true'],
+.wbtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wbtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.wbtn-primary {
+  background: var(--w-accent);
+  color: var(--w-on-accent);
+}
+
+.wbtn-primary:hover:not(:disabled) {
+  background: var(--w-accent-hover);
+}
+
+.wbtn-secondary {
+  background: var(--w-bg-subtle);
+  border-color: var(--w-border);
+  color: var(--w-text);
+}
+
+.wbtn-secondary:hover:not(:disabled) {
+  background: var(--w-border);
+}
+
+.wbtn-outline {
+  background: transparent;
+  border-color: var(--w-accent);
+  color: var(--w-accent-text);
+}
+
+.wbtn-outline:hover:not(:disabled) {
+  background: var(--w-accent-muted);
+}
+
+.wbtn-danger {
+  background: transparent;
+  border-color: var(--w-danger);
+  color: var(--w-danger);
+}
+
+.wbtn-danger:hover:not(:disabled) {
+  background: var(--w-danger);
+  color: var(--w-on-danger);
+}
+
+.wbtn-ghost {
+  background: transparent;
+  color: var(--w-text-2);
+}
+
+.wbtn-ghost:hover:not(:disabled) {
+  background: var(--w-bg-subtle);
+  color: var(--w-text);
+}
+
+[dir='rtl'] svg.flip {
+  transform: scaleX(-1);
+}

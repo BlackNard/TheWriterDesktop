@@ -4,13 +4,53 @@ import { Placeholder } from '@tiptap/extensions'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { StarterKit } from '@tiptap/starter-kit'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getApi } from '../../api'
+import { Icon } from '../../components/Icon'
 import { flushSave, queueSave } from '../../state/autosave'
 import { SaveIndicator } from '../manuscript/SaveIndicator'
 import { SizeLimit } from '../manuscript/sizeLimit'
 import { suggestionsFor, WikiLinks, type Suggest } from './wikiLinks'
+
+const TOOLS = [
+  { id: 'bold', icon: 'bold', run: (editor: Editor) => editor.chain().focus().toggleBold().run(), active: (editor: Editor) => editor.isActive('bold') },
+  { id: 'italic', icon: 'italic', run: (editor: Editor) => editor.chain().focus().toggleItalic().run(), active: (editor: Editor) => editor.isActive('italic') },
+  { id: 'underline', icon: 'underline', run: (editor: Editor) => editor.chain().focus().toggleUnderline().run(), active: (editor: Editor) => editor.isActive('underline') },
+  { id: 'heading2', text: 'H2', run: (editor: Editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(), active: (editor: Editor) => editor.isActive('heading', { level: 2 }) },
+  { id: 'heading3', text: 'H3', run: (editor: Editor) => editor.chain().focus().toggleHeading({ level: 3 }).run(), active: (editor: Editor) => editor.isActive('heading', { level: 3 }) },
+  { id: 'bulletList', icon: 'list', run: (editor: Editor) => editor.chain().focus().toggleBulletList().run(), active: (editor: Editor) => editor.isActive('bulletList') }
+] as const
+
+function Toolbar({ editor }: { editor: Editor }) {
+  const { t } = useTranslation()
+  const [, refresh] = useState(0)
+  useEffect(() => {
+    const update = () => refresh((now) => now + 1)
+    editor.on('transaction', update)
+    return () => {
+      editor.off('transaction', update)
+    }
+  }, [editor])
+  return (
+    <div className="bw-toolbar" role="toolbar" aria-label={t('bible.formatting')}>
+      {TOOLS.map((tool) => (
+        <button
+          key={tool.id}
+          type="button"
+          className={tool.active(editor) ? 'bw-tb active' : 'bw-tb'}
+          aria-label={t(`bible.tb.${tool.id}`)}
+          title={t(`bible.tb.${tool.id}`)}
+          aria-pressed={tool.active(editor)}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => tool.run(editor)}
+        >
+          {'icon' in tool ? <Icon name={tool.icon} size={14} /> : tool.text}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export const noteKey = (id: string) => `note:${id}`
 
@@ -41,6 +81,8 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
   useEffect(() => setActive(0), [suggest?.query])
 
   const editorRef = useRef<Editor | null>(null)
+  const wrapper = useRef<HTMLDivElement>(null)
+  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null)
 
   function choose(target: LinkTarget) {
     const editor = editorRef.current
@@ -64,7 +106,13 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
       SizeLimit.configure({ onLimit: setTooLarge }),
       WikiLinks.configure({
         targets: () => latest.current.targets,
-        onSuggest: setSuggest,
+        onSuggest: (next) =>
+          setSuggest((now) =>
+            now === next ||
+            (now && next && now.from === next.from && now.to === next.to && now.query === next.query)
+              ? now
+              : next
+          ),
         onOpen: (id) => latest.current.onOpen(id),
         onKey: (event) => {
           const options = shownRef.current
@@ -113,6 +161,22 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
   })
   editorRef.current = editor
 
+  useLayoutEffect(() => {
+    if (!suggest || !wrapper.current) {
+      setSpot(null)
+      return
+    }
+    try {
+      const caret = editor.view.coordsAtPos(suggest.to)
+      const box = wrapper.current.getBoundingClientRect()
+      const x = Math.max(0, caret.left - box.left)
+      const y = caret.bottom - box.top + 4
+      setSpot((now) => (now && now.x === x && now.y === y ? now : { x, y }))
+    } catch {
+      setSpot(null)
+    }
+  }, [editor, suggest])
+
   useEffect(() => {
     editor.view.dom.setAttribute('aria-label', t('bible.noteText', { name: note.title }))
   }, [editor, note.title, t])
@@ -125,8 +189,9 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
   )
 
   return (
-    <div className="note-editor">
-      <div className="note-page" dir={direction}>
+    <div className="bw-editor" ref={wrapper}>
+      <Toolbar editor={editor} />
+      <div className="bw-editor-area note-page" dir={direction}>
         <EditorContent editor={editor} />
       </div>
       {tooLarge && (
@@ -135,7 +200,12 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
         </p>
       )}
       {suggest && shown.length > 0 && (
-        <ul className="wiki-suggestions" role="listbox" aria-label={t('bible.linkSuggestions')}>
+        <ul
+          className="wiki-suggestions"
+          role="listbox"
+          aria-label={t('bible.linkSuggestions')}
+          style={spot ? ({ '--pop-x': `${spot.x}px`, '--pop-y': `${spot.y}px` } as CSSProperties) : undefined}
+        >
           {shown.map((target, index) => (
             <li
               key={target.id}

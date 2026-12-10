@@ -44,7 +44,7 @@ function Header(props: {
     target && (
       <Link
         to={`${base}/${target.id}`}
-        className="icon-link"
+        className="square-link"
         aria-label={label}
         title={`${label}: ${target.title}`}
       >

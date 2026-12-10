@@ -106,7 +106,7 @@ function Node(props: { item: ManuscriptItem; number: number; actions: NodeAction
         <span className="node-actions">
           <Link
             to={`/project/${item.projectId}/manuscript/${item.id}`}
-            className="icon-link"
+            className="square-link"
             draggable={false}
             aria-label={t('manuscript.write', { name: item.title })}
             title={t('manuscript.write', { name: item.title })}

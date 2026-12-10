@@ -9,7 +9,7 @@ import { useBibleStore } from '../../state/bibleStore'
 
 const LABEL_LIMIT = 100
 
-function AppearsIn({ entry }: { entry: BibleEntry }) {
+export function AppearsIn({ entry }: { entry: BibleEntry }) {
   const { t } = useTranslation()
   const [found, setFound] = useState<Appearance[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -49,7 +49,7 @@ function AppearsIn({ entry }: { entry: BibleEntry }) {
   )
 }
 
-function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEntry[] }) {
+export function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEntry[] }) {
   const { t } = useTranslation()
   const [links, setLinks] = useState<ItemLink[] | null>(null)
   const [otherId, setOtherId] = useState('')
@@ -146,7 +146,7 @@ function Relationships({ entry, entries }: { entry: BibleEntry; entries: BibleEn
               <li key={`${link.sourceId}>${link.targetId}>${link.label}`}>
                 <bdi>{nameOf(link.sourceId)}</bdi> <bdi className="relation-label">{link.label}</bdi>{' '}
                 <bdi>{nameOf(link.targetId)}</bdi>{' '}
-                <Link to={`/project/${entry.projectId}/bible/${otherSide}`}>{t('bible.openProfile')}</Link>
+                <Link to={`/project/${entry.projectId}/bible/${otherSide}?tab=graph`}>{t('bible.openProfile')}</Link>
                 <button
                   type="button"
                   aria-label={t('bible.removeRelationship', {

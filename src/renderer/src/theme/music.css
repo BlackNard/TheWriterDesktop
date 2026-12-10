@@ -1,0 +1,239 @@
+.music-dock {
+  position: fixed;
+  inset-block-start: 3.5rem;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(24rem, 100vw);
+  border-inline-start: 1px solid var(--w-border);
+  background: var(--w-surface);
+  box-shadow: var(--w-shadow-lg);
+}
+
+.mp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--w-border);
+  background: var(--w-surface);
+}
+
+.mp-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.mp-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-block-size: 0;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.mp-error {
+  margin: 0;
+  color: var(--w-danger);
+}
+
+.mp-now {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-lg);
+  background: var(--w-surface);
+  box-shadow: var(--w-shadow-sm);
+}
+
+.mp-art {
+  display: grid;
+  place-items: center;
+  inline-size: 5rem;
+  block-size: 5rem;
+  border-radius: var(--w-radius-lg);
+  background: var(--w-accent);
+  color: var(--w-on-accent);
+}
+
+.mp-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  max-inline-size: 100%;
+  text-align: center;
+}
+
+.mp-title {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-frame {
+  inline-size: 100%;
+  block-size: 11rem;
+  border: 0;
+  border-radius: var(--w-radius-md);
+}
+
+.mp-progress,
+.mp-volume {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  font-size: 0.78rem;
+  color: var(--w-text-muted);
+}
+
+.mp-progress input,
+.mp-volume input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--w-accent);
+}
+
+.mp-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mp-controls .wbtn.on {
+  color: var(--w-accent-text);
+  background: var(--w-accent-muted);
+}
+
+.mp-add,
+.mp-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mp-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mp-row input,
+.mp-row select {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.mp-tracks h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.mp-tracks ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mp-track {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: var(--w-radius-sm);
+}
+
+.mp-track.active {
+  background: var(--w-accent-muted);
+}
+
+.mp-track-play {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  justify-content: flex-start;
+  padding: 0.3rem;
+  border: 0;
+  background: transparent;
+  color: var(--w-text);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mp-track-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-track select {
+  max-inline-size: 7rem;
+  padding-block: 0.2rem;
+  font-size: 0.75rem;
+}
+
+.mp-mini {
+  position: fixed;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-inline-size: min(26rem, 92vw);
+  padding-block: 0.3rem;
+  padding-inline: 1rem 0.5rem;
+  border: 1px solid var(--w-border);
+  border-radius: 999px;
+  background: var(--w-surface);
+  box-shadow: var(--w-shadow-lg);
+}
+
+.mp-mini-title {
+  max-inline-size: 12rem;
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-toggle {
+  position: relative;
+}
+
+.music-toggle.active {
+  color: var(--accent);
+}
+
+.music-live {
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-end: 0.2rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
