@@ -2373,11 +2373,6 @@ button.novel-continue {
   fill: var(--color-danger);
 }
 
-.graph-node:focus-visible circle {
-  stroke: var(--color-text);
-  stroke-width: 3;
-}
-
 .panel-list {
   display: flex;
   flex-direction: column;

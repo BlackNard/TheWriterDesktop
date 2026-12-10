@@ -12,6 +12,7 @@ Open `TheWriter.exe` from the build folder, or install it. Your library is kept.
 8. **Smoothness**: move between Library, Manuscript, Story bible, Plot and Settings, switch tabs, open dialogs and the command palette, hover buttons and cards. Pages fade in, the tab underline glides, lists rise in softly, panels slide with easing, buttons give press feedback. With Windows "Show animations" off, all of it becomes instant.
 9. **One palette**: look at Library, Manuscript, Story bible, Music and Settings side by side in light and dark. The same teal accent and warm paper tones everywhere; no blue left in the Story bible or Music.
 10. **Graph feel**: open the notes graph and the relationship map. Nodes drift and settle, then rest. Drag a node: it follows with a spring and its neighbours are pulled along; let go and it eases back. Scroll to zoom toward the pointer, drag the background to pan (it coasts). Hover a node: it and its links light up, the rest fades. Bigger nodes have more links; names fade in as you zoom in. Toggle **Hide unlinked**: nodes fade away and the rest rearrange smoothly.
+Also in step 10: click or hover a node, or press Tab to reach one. It gets a round glowing ring, grows slightly and its name turns bold. No square outline appears in any graph.
 11. Open **Ideas**: only **List** and **Board** are offered; the **Prompts** tab is gone. Ideas you kept from prompts earlier are still there.
 12. Switch to Arabic and to dark mode and repeat a quick look at steps 1, 3, 7 and 10: everything mirrors and nothing overlaps.
 

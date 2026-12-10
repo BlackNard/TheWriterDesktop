@@ -1021,16 +1021,54 @@ button.bw-chip {
   cursor: pointer;
 }
 
-.bw-graph .graph-node circle {
+.graph-canvas .graph-node,
+.graph-canvas .graph-node:focus,
+.graph-canvas .graph-node:focus-visible {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.graph-canvas .graph-node .graph-halo {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0;
+  transform: scale(0.7);
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
   transition:
-    stroke var(--dur-fast) var(--ease-out),
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-spring);
+}
+
+.graph-canvas .graph-node .graph-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform var(--dur) var(--ease-spring),
     filter var(--dur) var(--ease-out);
 }
 
-.bw-graph .graph-node.hot circle,
-.bw-graph .graph-node:focus-visible circle {
-  stroke: var(--w-text);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--w-accent) 70%, transparent));
+.graph-canvas .graph-node.hot .graph-halo,
+.graph-canvas .graph-node:focus-visible .graph-halo {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.graph-canvas .graph-node:focus-visible .graph-halo {
+  stroke-width: 2.5;
+}
+
+.graph-canvas .graph-node.hot .graph-dot,
+.graph-canvas .graph-node:focus-visible .graph-dot {
+  transform: scale(1.14);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 70%, transparent));
+}
+
+.graph-canvas .graph-node.hot .graph-name,
+.graph-canvas .graph-node:focus-visible .graph-name {
+  font-weight: 700;
 }
 
 .graph-canvas {

@@ -42,3 +42,17 @@ describe('motion', () => {
     }
   })
 })
+
+describe('graph highlight', () => {
+  const css = read('bible.css')
+
+  it('never draws a rectangular outline around a node', () => {
+    expect(css).toMatch(/\.graph-canvas \.graph-node:focus-visible \{\n {2}outline: none;/)
+    expect(read('base.css')).not.toMatch(/\.graph-node[^{]*\{[^}]*outline: [^n]/)
+  })
+
+  it('shows keyboard focus with a round halo', () => {
+    expect(css).toContain('.graph-canvas .graph-node:focus-visible .graph-halo')
+    expect(css).toMatch(/graph-node:focus-visible \.graph-halo \{\n {2}opacity: 1;/)
+  })
+})

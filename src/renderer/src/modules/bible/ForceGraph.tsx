@@ -448,7 +448,11 @@ export function ForceGraph(props: {
             }}
           >
             <line />
-            {edge.relation && <text textAnchor="middle">{edge.label}</text>}
+            {edge.relation && (
+              <text textAnchor="middle" dy={-6}>
+                {edge.label}
+              </text>
+            )}
           </g>
         ))}
         {shownNodes.map((node) => {
@@ -476,13 +480,14 @@ export function ForceGraph(props: {
                 }
               }}
             >
-              <circle r={radius} />
+              <circle className="graph-halo" r={radius + 7} />
+              <circle className="graph-dot" r={radius} />
               {radius >= 11 && (
                 <text className="graph-initial" y={5} textAnchor="middle">
                   {initial(node.title)}
                 </text>
               )}
-              <text className="graph-name" y={radius + 14} textAnchor="middle">
+              <text className="graph-name" y={radius + 20} textAnchor="middle">
                 {node.title}
               </text>
             </g>

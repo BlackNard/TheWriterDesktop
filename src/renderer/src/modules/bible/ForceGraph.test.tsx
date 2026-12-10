@@ -48,7 +48,7 @@ describe('force graph', () => {
 
   it('sizes nodes by their connections', () => {
     show()
-    const radius = (name: string) => Number(screen.getByRole('link', { name }).querySelector('circle')!.getAttribute('r'))
+    const radius = (name: string) => Number(screen.getByRole('link', { name }).querySelector('circle.graph-dot')!.getAttribute('r'))
     expect(radius('Ada')).toBeGreaterThan(radius('Cove'))
   })
 
@@ -151,6 +151,14 @@ describe('force graph', () => {
     fireEvent.pointerDown(node, { clientX: 10, clientY: 10, button: 0 })
     fireEvent.pointerCancel(node)
     expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('gives every node a round halo for highlighting', () => {
+    show()
+    for (const node of screen.getAllByRole('link')) {
+      expect(node.querySelector('circle.graph-halo')).not.toBeNull()
+      expect(node.querySelector('rect')).toBeNull()
+    }
   })
 
   it('never writes inline style attributes', () => {
