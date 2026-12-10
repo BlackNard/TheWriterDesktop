@@ -1631,9 +1631,18 @@ test('arranges ideas on a board, turns one into a chapter', async () => {
     await page.getByRole('button', { name: 'New idea' }).click()
     await page.keyboard.type('A map of the tides')
     await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'New idea' }).click()
+    await page.keyboard.type(
+      'The keeper writes down every ship that passes, and one night the count is wrong. Nobody believes the ledger until the harbour finds an empty boat tied to the pier, still warm, with a page torn from the same book inside it.'
+    )
+    await page.keyboard.press('Escape')
     await expect(page.getByRole('button', { name: 'Prompts' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Board', exact: true }).click()
-    await expect(page.getByRole('article')).toHaveCount(2)
+    await expect(page.getByRole('article')).toHaveCount(3)
+    const clipped = await page
+      .locator('.board-card')
+      .evaluateAll((cards) => cards.filter((card) => card.scrollHeight > card.clientHeight + 1).length)
+    expect(clipped).toBe(0)
   })
 
   await test.step('a card moves, takes a colour and a group, and becomes a chapter', async () => {
@@ -1650,7 +1659,20 @@ test('arranges ideas on a board, turns one into a chapter', async () => {
       .getByRole('combobox', { name: 'Turn idea into: A lighthouse that counts ships' })
       .selectOption('chapter')
     await expect(page.getByRole('link', { name: 'Open the chapter' })).toBeVisible()
+    await page
+      .getByRole('combobox', { name: 'Connect idea: A map of the tides' })
+      .selectOption({ index: 1 })
+    await page.mouse.move(0, 0)
+    await page.locator(':focus').evaluate((element) => (element as HTMLElement).blur())
+    const chip = await page.locator('.board-links button').first().boundingBox()
+    expect(chip!.height).toBeLessThanOrEqual(34)
+    expect(chip!.width).toBeGreaterThan(60)
     await shot(page, 'idea-board')
+    await page.getByRole('button', { name: 'A map of the tides', exact: true }).hover()
+    await shot(page, 'idea-board-hover')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'idea-board-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
   })
 
   await verifyAndClose(first)
@@ -1674,8 +1696,10 @@ test('arranges ideas on a board, turns one into a chapter', async () => {
     await again.getByRole('button', { name: 'Board', exact: true }).click()
     await again.getByRole('button', { name: 'العربية' }).click()
     await expect(again.locator('html')).toHaveAttribute('dir', 'rtl')
-    await expect(again.getByRole('article')).toHaveCount(2)
+    await expect(again.getByRole('article')).toHaveCount(3)
     await shot(again, 'idea-board-arabic')
+    await again.emulateMedia({ colorScheme: 'dark' })
+    await shot(again, 'idea-board-arabic-dark')
   })
 
   await verifyAndClose(second)

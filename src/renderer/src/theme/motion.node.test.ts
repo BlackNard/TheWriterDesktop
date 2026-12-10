@@ -56,3 +56,38 @@ describe('graph highlight', () => {
     expect(css).toMatch(/graph-node:focus-visible \.graph-halo \{\n {2}opacity: 1;/)
   })
 })
+
+describe('idea board cards', () => {
+  const css = read('base.css')
+  const board = css.slice(css.indexOf('.board-scroll {'), css.indexOf('.goal-stats {'))
+
+  it('use the app tokens for every colour', () => {
+    expect(board.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([])
+  })
+
+  it('never scroll inside themselves and clamp very long ideas', () => {
+    const card = board.slice(board.indexOf('.board-card {'), board.indexOf('}', board.indexOf('.board-card {')))
+    expect(card).not.toContain('overflow: auto')
+    expect(card).not.toContain('height: 100%')
+    expect(board).toContain('-webkit-line-clamp: 8')
+  })
+
+  it('size only the canvas itself, never the icons inside cards', () => {
+    expect(board).not.toMatch(/\.board-scroll svg/)
+  })
+
+  it('reveal the tools on hover and keyboard focus', () => {
+    expect(board).toContain('.board-card:hover .board-tools')
+    expect(board).toContain('.board-card:focus-within .board-tools')
+  })
+})
+
+describe('icon class names', () => {
+  it('are never styled as if they were buttons', () => {
+    const icons = readFileSync(join(__dirname, '../components/Icon.tsx'), 'utf8')
+    const names = [...icons.matchAll(/^ {2}'?([a-z0-9-]+)'?: /gm)].map((match) => match[1])
+    expect(names).toContain('link')
+    const css = ['base.css', 'bible.css', 'music.css', 'web.css', 'motion.css'].map(read).join('')
+    expect(names.filter((name) => new RegExp(`^\\.icon-${name} \\{`, 'm').test(css))).toEqual([])
+  })
+})

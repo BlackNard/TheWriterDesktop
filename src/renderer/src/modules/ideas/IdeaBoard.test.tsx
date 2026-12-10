@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applyLanguage } from '../../i18n'
 import en from '../../i18n/en.json'
@@ -61,6 +62,32 @@ describe('the idea board', () => {
       })
     )
     await waitFor(async () => expect((await api.board.get('p1')).links).toEqual([]))
+  })
+
+  it('shows the whole idea as the card, with the tools grouped apart', async () => {
+    api.ideas.put(FIRST, 'p1', 'A long idea about a lighthouse keeper who counts the ships')
+    openWorkspace(api, '/project/p1/ideas')
+    await userEvent.click(await screen.findByRole('button', { name: b.title }))
+    const body = await screen.findByRole('button', {
+      name: 'A long idea about a lighthouse keeper who counts the ships'
+    })
+    const article = body.closest('article')!
+    const tools = article.querySelector<HTMLElement>('.board-tools')!
+    expect(within(tools).getAllByRole('combobox')).toHaveLength(3)
+    expect(within(article).getByRole('textbox').closest('.board-tools')).toBe(tools)
+    expect(article.querySelector('[style]')).toBeNull()
+  })
+
+  it('shows a colour as an accent and a group as a chip outside the tools', async () => {
+    const user = await openBoard()
+    const name = { name: 'Lighthouse' }
+    await user.selectOptions(screen.getByRole('combobox', { name: fill(b.colourOf, name) }), 'green')
+    await user.type(screen.getByRole('textbox', { name: fill(b.groupOf, name) }), 'Sea{Enter}')
+    await waitFor(() => {
+      const input = screen.getByRole('textbox', { name: fill(b.groupOf, name) })
+      expect(input.closest('.board-meta')).not.toBeNull()
+      expect(input.closest('article')).toHaveAttribute('data-colour', 'green')
+    })
   })
 
   it('turns an idea into a chapter and offers to open it', async () => {
