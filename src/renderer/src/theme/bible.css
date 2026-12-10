@@ -1036,7 +1036,6 @@ button.bw-chip {
   transform: scale(0.7);
   transform-box: fill-box;
   transform-origin: center;
-  pointer-events: none;
   transition:
     opacity var(--dur) var(--ease-out),
     transform var(--dur) var(--ease-spring);
