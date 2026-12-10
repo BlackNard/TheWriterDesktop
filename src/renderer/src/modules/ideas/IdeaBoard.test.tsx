@@ -1,14 +1,12 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applyLanguage } from '../../i18n'
 import en from '../../i18n/en.json'
-import ar from '../../i18n/ar.json'
 import { resetSaves } from '../../state/autosave'
 import { useIdeasStore } from '../../state/ideasStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { fakeApi, fakeProject } from '../../testApi'
 import { openWorkspace } from '../../workspace/testWorkspace'
-import { DECKS } from './PromptDeck'
 
 const b = en.board
 const fill = (text: string, values: Record<string, string>) =>
@@ -78,19 +76,14 @@ describe('the idea board', () => {
   })
 })
 
-describe('the prompt deck', () => {
-  it('keeps a drawn prompt as an idea of the novel', async () => {
-    const user = openWorkspace(api, '/project/p1/ideas')
-    await user.click(await screen.findByRole('button', { name: en.deck.tab }))
-    await user.click(screen.getAllByRole('button', { name: en.deck.keep })[0])
-    await waitFor(() => expect(api.ideas.stored()).toHaveLength(3))
-    expect(Object.values(en.deck.writing)).toContain(api.ideas.stored()[0].text)
-  })
-
-  it('has every card in both languages', () => {
-    for (const deck of ['writing', 'whatIf'] as const) {
-      expect(Object.keys(en.deck[deck])).toHaveLength(DECKS[deck])
-      expect(Object.keys(ar.deck[deck])).toHaveLength(DECKS[deck])
-    }
+describe('the views of the ideas page', () => {
+  it('offers the list and the board only', async () => {
+    openWorkspace(api, '/project/p1/ideas')
+    const views = await screen.findByRole('navigation', { name: en.board.views })
+    expect(
+      within(views)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual([en.board.list, en.board.title])
   })
 })

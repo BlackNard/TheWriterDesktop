@@ -1615,21 +1615,23 @@ test('plans structure, plot threads and a story timeline and keeps them', async 
   await verifyAndClose(second)
 })
 
-test('arranges ideas on a board, turns one into a chapter and draws prompts', async () => {
+test('arranges ideas on a board, turns one into a chapter', async () => {
   const first = await launch()
   const { page } = first
   const handle = (target: Page) =>
     target.getByRole('button', { name: 'Move idea: A lighthouse that counts ships' })
 
-  await test.step('a drawn prompt and an idea reach the board', async () => {
+  await test.step('two ideas reach the board', async () => {
     await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
     await openMenu(page)
     await page.getByRole('link', { name: 'Ideas', exact: true }).click()
     await page.getByRole('button', { name: 'New idea' }).click()
     await page.keyboard.type('A lighthouse that counts ships')
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Prompts', exact: true }).click()
-    await page.getByRole('button', { name: 'Keep as an idea' }).first().click()
+    await page.getByRole('button', { name: 'New idea' }).click()
+    await page.keyboard.type('A map of the tides')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Prompts' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Board', exact: true }).click()
     await expect(page.getByRole('article')).toHaveCount(2)
   })

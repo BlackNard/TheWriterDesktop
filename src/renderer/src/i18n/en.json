@@ -1042,61 +1042,6 @@
       "note": "Open the profile with the note"
     }
   },
-  "deck": {
-    "tab": "Prompts",
-    "title": {
-      "writing": "Writing prompt",
-      "whatIf": "What if…"
-    },
-    "draw": "Draw another",
-    "keep": "Keep as an idea",
-    "saved": "Saved to this novel's ideas",
-    "failed": "The prompt could not be saved",
-    "writing": {
-      "1": "Write a scene where a door will not open.",
-      "2": "A letter arrives twenty years late.",
-      "3": "Describe a storm from inside someone who is calm.",
-      "4": "Two friends share a meal while one hides a secret.",
-      "5": "Start an argument about something very small.",
-      "6": "A journey that should take an hour takes a day.",
-      "7": "An old object is found in the wrong house.",
-      "8": "Someone returns to the school they hated.",
-      "9": "Write a goodbye in which nobody says goodbye.",
-      "10": "A character lies and is believed too easily.",
-      "11": "The power goes out in the middle of a confession.",
-      "12": "A stranger knows your character's childhood name.",
-      "13": "Write the morning after a victory.",
-      "14": "Someone must sell the thing they love most.",
-      "15": "A child asks a question no adult can answer.",
-      "16": "Two rivals are trapped in one room.",
-      "17": "A promise made as a joke is taken seriously.",
-      "18": "Describe a place only through its smells.",
-      "19": "Someone waits for a person who will not come.",
-      "20": "The smallest character in the story saves the day."
-    },
-    "whatIf": {
-      "1": "What if your hero got what they wanted today?",
-      "2": "What if the villain were right?",
-      "3": "What if the closest friend had been lying all along?",
-      "4": "What if the story began one year later?",
-      "5": "What if two of your characters swapped goals?",
-      "6": "What if the secret came out in the first chapter?",
-      "7": "What if the safest place became the most dangerous?",
-      "8": "What if your hero refused to help?",
-      "9": "What if the dead character left a message?",
-      "10": "What if nobody believed the truth?",
-      "11": "What if the journey had to be made alone?",
-      "12": "What if the weather decided the ending?",
-      "13": "What if a minor character told this scene?",
-      "14": "What if the money ran out tomorrow?",
-      "15": "What if the enemy asked for help?",
-      "16": "What if the memory your hero trusts is false?",
-      "17": "What if the plan worked too well?",
-      "18": "What if there were only one day left?",
-      "19": "What if the town remembered a different story?",
-      "20": "What if the hero had to choose only one of them?"
-    }
-  },
   "goals": {
     "loadFailed": "Your progress could not be loaded",
     "today": "Words today: {{number}}",

@@ -6,9 +6,8 @@ import { useCommands } from '../../state/commandStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { moduleLabel } from '../label'
 import { IdeaBoardView } from './IdeaBoardView'
-import { PromptDeck } from './PromptDeck'
 
-const VIEWS = { list: 'board.list', board: 'board.title', prompts: 'deck.tab' } as const
+const VIEWS = { list: 'board.list', board: 'board.title' } as const
 
 export function IdeasModule({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
@@ -52,7 +51,6 @@ export function IdeasModule({ projectId }: { projectId: string }) {
         />
       )}
       {view === 'board' && <IdeaBoardView projectId={projectId} />}
-      {view === 'prompts' && <PromptDeck projectId={projectId} />}
     </section>
   )
 }

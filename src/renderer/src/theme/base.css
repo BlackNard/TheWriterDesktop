@@ -2554,10 +2554,6 @@ button.novel-continue {
   stroke-width: 2;
 }
 
-.deck-text {
-  font-size: 1.15rem;
-}
-
 .goal-stats {
   display: flex;
   flex-wrap: wrap;
