@@ -183,10 +183,61 @@
   cursor: pointer;
 }
 
+.mp-track-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
 .mp-track-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mp-track-by {
+  display: flex;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  color: var(--w-text-muted);
+  font-size: 0.74rem;
+}
+
+.mp-track-by bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-link,
+.mp-details,
+.mp-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.mp-details input,
+.mp-edit input {
+  min-inline-size: 0;
+}
+
+.mp-track.editing {
+  padding: 0.4rem 0.3rem;
+}
+
+.mp-edit {
+  flex: 1;
+}
+
+.mp-grip {
+  flex: none;
+  color: var(--w-text-muted);
+  cursor: grab;
+}
+
+.mp-track.dragging {
+  opacity: 0.5;
 }
 
 .mp-track select {

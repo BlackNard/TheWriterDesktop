@@ -91,7 +91,12 @@ const bridge: Bridge<WriterApi> = {
     removeTrack: invoking(CHANNELS.musicRemoveTrack),
     createPlaylist: invoking(CHANNELS.musicCreatePlaylist),
     removePlaylist: invoking(CHANNELS.musicRemovePlaylist),
-    setInPlaylist: invoking(CHANNELS.musicSetInPlaylist)
+    setInPlaylist: invoking(CHANNELS.musicSetInPlaylist),
+    lookupLink: invoking(CHANNELS.musicLookupLink),
+    editTrack: invoking(CHANNELS.musicEditTrack),
+    setDuration: invoking(CHANNELS.musicSetDuration),
+    renamePlaylist: invoking(CHANNELS.musicRenamePlaylist),
+    reorderPlaylist: invoking(CHANNELS.musicReorderPlaylist)
   },
   vault: {
     scan: invoking(CHANNELS.vaultScan),

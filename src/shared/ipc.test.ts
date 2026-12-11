@@ -72,6 +72,11 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'music:createPlaylist': ['Calm'],
   'music:removePlaylist': ['l1'],
   'music:setInPlaylist': ['l1', 't1', true],
+  'music:lookupLink': ['https://youtu.be/x'],
+  'music:editTrack': ['t1', 'Title', 'Artist'],
+  'music:setDuration': ['t1', 90],
+  'music:renamePlaylist': ['l1', 'Storms'],
+  'music:reorderPlaylist': ['l1', ['t2', 't1']],
   'notes:transfer': ['n1', 'e1'],
   'vault:scan': [],
   'vault:apply': ['p1', []],
@@ -204,7 +209,12 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       removeTrack: method('music:removeTrack'),
       createPlaylist: method('music:createPlaylist'),
       removePlaylist: method('music:removePlaylist'),
-      setInPlaylist: method('music:setInPlaylist')
+      setInPlaylist: method('music:setInPlaylist'),
+      lookupLink: method('music:lookupLink'),
+      editTrack: method('music:editTrack'),
+      setDuration: method('music:setDuration'),
+      renamePlaylist: method('music:renamePlaylist'),
+      reorderPlaylist: method('music:reorderPlaylist')
     },
     vault: {
       scan: method('vault:scan'),

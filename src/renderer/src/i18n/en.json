@@ -1113,7 +1113,16 @@
     "add": "Add music",
     "tracks": "Available tracks",
     "mini": "Now playing",
-    "open": "Open the music player"
+    "open": "Open the music player",
+    "titleField": "Title",
+    "artist": "Artist",
+    "edit": "Edit {{name}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "renamePlaylist": "Rename this playlist",
+    "playlistName": "Playlist name",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down"
   },
   "vault": {
     "open": "Import from Obsidian",

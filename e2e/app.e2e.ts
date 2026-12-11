@@ -1831,6 +1831,37 @@ test('copies an audio file in, plays it across pages and keeps playlists', async
     await expect(audio).toHaveCount(1)
   })
 
+  await test.step('the length and artist are kept, and a playlist is renamed and reordered', async () => {
+    const wind = join(temporary, 'Wind.wav')
+    copyFileSync(song, wind)
+    await page.getByRole('button', { name: 'Music', exact: true }).click()
+    const tracks = page.getByRole('region', { name: 'Available tracks' })
+    await expect(tracks.getByText('1:00')).toBeVisible()
+    await page.getByRole('button', { name: 'Edit Rain' }).click()
+    await page.getByRole('textbox', { name: 'Artist' }).fill('The Gutters')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(tracks.getByText('The Gutters')).toBeVisible()
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [file] })) as never
+    }, wind)
+    await page.getByRole('button', { name: 'Add audio files' }).click()
+    await page.getByRole('combobox', { name: 'Add Wind to a playlist' }).selectOption('Calm')
+    await page.getByRole('combobox', { name: 'Playlist', exact: true }).selectOption('Calm')
+    await page.getByRole('button', { name: 'Rename this playlist' }).click()
+    await page.getByRole('textbox', { name: 'Playlist name', exact: true }).fill('Storms')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('option', { name: 'Storms' })).toBeAttached()
+    await page.getByRole('button', { name: 'Move Rain down' }).click()
+    await expect(tracks.getByRole('listitem').first()).toContainText('Wind')
+    await expect(page.getByRole('button', { name: 'Move Rain down' })).toBeDisabled()
+    await shot(page, 'music-playlist')
+    await page.reload()
+    await page.getByRole('button', { name: 'Music', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Playlist', exact: true }).selectOption('Storms')
+    await expect(tracks.getByRole('listitem').first()).toContainText('Wind')
+    await expect(tracks.getByRole('listitem').nth(1)).toContainText('The Gutters')
+  })
+
   await verifyAndClose(session)
 })
 

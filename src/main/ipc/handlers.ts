@@ -55,6 +55,11 @@ export interface HandlerDeps {
     | 'createPlaylist'
     | 'removePlaylist'
     | 'setInPlaylist'
+    | 'lookupLink'
+    | 'editTrack'
+    | 'setDuration'
+    | 'renamePlaylist'
+    | 'reorderPlaylist'
   >
   exports: Pick<ExportService, 'book' | 'save' | 'load'>
   onInternalError?: (error: unknown) => void
@@ -192,12 +197,21 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.exportsLoad]: handler(() => deps.exports.load()),
     [CHANNELS.musicLibrary]: handler(() => deps.music.library()),
     [CHANNELS.musicAddFiles]: handler(() => deps.music.addFiles()),
-    [CHANNELS.musicAddLink]: handler((url) => deps.music.addLink(url)),
+    [CHANNELS.musicAddLink]: handler((url, title, artist) => deps.music.addLink(url, title, artist)),
     [CHANNELS.musicRemoveTrack]: handler((id) => deps.music.removeTrack(itemId(id))),
     [CHANNELS.musicCreatePlaylist]: handler((name) => deps.music.createPlaylist(name)),
     [CHANNELS.musicRemovePlaylist]: handler((id) => deps.music.removePlaylist(itemId(id))),
     [CHANNELS.musicSetInPlaylist]: handler((id, track, on) =>
       deps.music.setInPlaylist(itemId(id), track, on)
+    ),
+    [CHANNELS.musicLookupLink]: handler((url) => deps.music.lookupLink(url)),
+    [CHANNELS.musicEditTrack]: handler((id, title, artist) =>
+      deps.music.editTrack(itemId(id), title, artist)
+    ),
+    [CHANNELS.musicSetDuration]: handler((id, seconds) => deps.music.setDuration(itemId(id), seconds)),
+    [CHANNELS.musicRenamePlaylist]: handler((id, name) => deps.music.renamePlaylist(itemId(id), name)),
+    [CHANNELS.musicReorderPlaylist]: handler((id, order) =>
+      deps.music.reorderPlaylist(itemId(id), order)
     ),
     [CHANNELS.notesTransfer]: handler((id, owner) => deps.notes.transfer(itemId(id), owner)),
     [CHANNELS.vaultScan]: handler(() => deps.vault.scan()),
