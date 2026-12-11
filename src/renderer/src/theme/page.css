@@ -101,3 +101,16 @@
   font: 700 24px/32px 'Page', serif;
   text-align: center;
 }
+
+.page-mirror {
+  position: fixed;
+  inset-block-start: -100000px;
+  box-sizing: content-box;
+  inline-size: var(--page-content-width);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout style;
+}
