@@ -1060,6 +1060,7 @@ button[aria-pressed='true'] {
   display: block;
   margin-inline: calc(-1 * var(--page-margin));
   user-select: none;
+  pointer-events: none;
 }
 
 .page-gap {
@@ -2896,4 +2897,8 @@ button.novel-continue {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.ProseMirror > .page-chapter-title {
+  pointer-events: none;
 }

@@ -1,6 +1,6 @@
 import { Extension } from '@tiptap/core'
 import type { Schema } from '@tiptap/pm/model'
-import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
+import { Plugin, PluginKey, Selection, TextSelection, type EditorState } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import type { PageMetrics } from '@shared/pageSetup'
 import type { Direction } from '@shared/types'
@@ -238,6 +238,29 @@ export const Pages = Extension.create<{ controller: PagesController | null }>({
           }
         },
         props: {
+          handleDOMEvents: {
+            mousedown(view, event) {
+              if (event.target !== view.dom || event.button !== 0 || !view.editable) return false
+              const { doc } = view.state
+              const end = Selection.atEnd(doc)
+              const start = Selection.atStart(doc)
+              let selection: Selection
+              if (event.clientY > view.coordsAtPos(end.from).bottom) {
+                selection = end
+              } else if (event.clientY < view.coordsAtPos(start.from).top) {
+                selection = start
+              } else {
+                const found = view.posAtCoords({ left: event.clientX, top: event.clientY })
+                selection = found ? Selection.near(doc.resolve(found.pos)) : end
+              }
+              if (!(selection instanceof TextSelection) && !selection.$from.parent.isTextblock)
+                return false
+              event.preventDefault()
+              view.focus()
+              view.dispatch(view.state.tr.setSelection(selection).scrollIntoView())
+              return true
+            }
+          },
           decorations: (state) => pagesKey.getState(state)?.decorations ?? DecorationSet.empty
         },
         view(view) {
