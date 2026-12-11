@@ -1,5 +1,4 @@
 import { PROFILE_FIELDS } from '@shared/profiles'
-import { WRITING_PROMPTS } from '@shared/prompts'
 import { foldForSearch } from '@shared/text'
 import type { BibleEntry, BibleProfile, BibleType } from '@shared/types'
 import { useEffect, useId, useMemo, useState } from 'react'
@@ -8,9 +7,9 @@ import { getApi } from '../../api'
 import { errorKey } from '../../errors'
 import { useIdeasStore } from '../../state/ideasStore'
 
-type Shown = BibleType | 'ideas' | 'prompts'
+type Shown = BibleType | 'ideas'
 
-const SHOWN: readonly Shown[] = ['character', 'location', 'term', 'ideas', 'prompts']
+const SHOWN: readonly Shown[] = ['character', 'location', 'term', 'ideas']
 
 function Profile({ id }: { id: string }) {
   const { t } = useTranslation()
@@ -134,25 +133,11 @@ function Ideas({ projectId }: { projectId: string }) {
   )
 }
 
-function Prompts() {
-  const { t } = useTranslation()
-  return (
-    <ul className="panel-list" aria-label={t('biblePanel.prompts')}>
-      {WRITING_PROMPTS.map((key) => (
-        <li key={key}>
-          <p>{t(`biblePanel.prompt.${key}`)}</p>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 export function BiblePanel({ projectId }: { projectId: string }) {
   const { t } = useTranslation()
   const [shown, setShown] = useState<Shown>('character')
   const selectId = useId()
-  const label = (kind: Shown) =>
-    kind === 'ideas' ? t('biblePanel.ideas') : kind === 'prompts' ? t('biblePanel.prompts') : t(`bible.tab.${kind}`)
+  const label = (kind: Shown) => (kind === 'ideas' ? t('biblePanel.ideas') : t(`bible.tab.${kind}`))
 
   return (
     <aside className="side-panel" aria-label={t('biblePanel.title')}>
@@ -169,8 +154,6 @@ export function BiblePanel({ projectId }: { projectId: string }) {
       </select>
       {shown === 'ideas' ? (
         <Ideas projectId={projectId} />
-      ) : shown === 'prompts' ? (
-        <Prompts />
       ) : (
         <Profiles key={shown} projectId={projectId} type={shown} />
       )}
