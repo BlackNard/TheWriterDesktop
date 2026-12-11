@@ -2824,7 +2824,7 @@ test('lays the library out as a writing desk that fills the window', async () =>
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   })
 
-  await test.step('continue writing lands in a page that fills the window', async () => {
+  await test.step('continue writing lands on a full page sheet that scrolls', async () => {
     await page.getByRole('link', { name: 'Continue writing' }).click()
     await expect(textBox(page, 'Chapter 1')).toBeFocused()
     const body = await box(page, '.frame-body')
@@ -2833,9 +2833,9 @@ test('lays the library out as a writing desk that fills the window', async () =>
     expect(body.bottom - footer.bottom).toBeLessThanOrEqual(32)
     expect(footer.y - sheet.bottom).toBeLessThanOrEqual(16)
     expect(sheet.height).toBeGreaterThan(900)
-    expect((await overflow(page)).down).toBe(0)
+    expect((await overflow(page)).sideways).toBe(0)
     await textBox(page, 'Chapter 1').evaluate((element: HTMLElement) => element.blur())
-    await page.mouse.click(sheet.x + sheet.width / 2, sheet.bottom - 60)
+    await page.mouse.click(sheet.x + sheet.width / 2, body.y + 300)
     await expect(textBox(page, 'Chapter 1')).toBeFocused()
     await shot(page, 'desk-writing')
     await page.getByRole('link', { name: 'Library', exact: true }).click()
