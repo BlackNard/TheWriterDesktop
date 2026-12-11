@@ -107,6 +107,13 @@ describe('the mirror', () => {
     expect(mirror.element.querySelectorAll('p > br, h1 > br, pre code > br')).toHaveLength(3)
   })
 
+  it('gives a paragraph that ends in a hard break the same extra line as the editor', async () => {
+    await mirror.layout(
+      doc({ type: 'paragraph', content: [{ type: 'text', text: 'a' }, { type: 'hardBreak' }] })
+    )
+    expect(mirror.element.querySelector('p')!.innerHTML).toBe('a<br><br>')
+  })
+
   it('carries the direction and the page text class', () => {
     mirror.destroy()
     mirror = new PageMirror(schema, tiny, 'rtl', 'x')

@@ -38,6 +38,12 @@ function align(node: DocNode): string {
   return typeof value === 'string' && ALIGNS.includes(value) ? ` data-align="${value}"` : ''
 }
 
+function textblockHtml(nodes: DocNode[]): string {
+  const html = inline(nodes)
+  if (nodes.length === 0) return '<br>'
+  return nodes[nodes.length - 1].type === 'hardBreak' ? `${html}<br>` : html
+}
+
 function inline(nodes: DocNode[]): string {
   return nodes
     .map((node) => {
@@ -73,10 +79,10 @@ function block(node: DocNode): string {
   const filled = () => children.map(block).join('')
   switch (node.type) {
     case 'paragraph':
-      return `<p${align(node)}${classes(node)}>${inline(children) || '<br>'}</p>`
+      return `<p${align(node)}${classes(node)}>${textblockHtml(children)}</p>`
     case 'heading': {
       const tag = `h${level(node)}`
-      return `<${tag}${align(node)}${classes(node)}>${inline(children) || '<br>'}</${tag}>`
+      return `<${tag}${align(node)}${classes(node)}>${textblockHtml(children)}</${tag}>`
     }
     case 'bulletList':
       return `<ul>${filled()}</ul>`
@@ -89,7 +95,7 @@ function block(node: DocNode): string {
     case 'blockquote':
       return `<blockquote>${filled()}</blockquote>`
     case 'codeBlock':
-      return `<pre${classes(node)}><code>${inline(children) || '<br>'}</code></pre>`
+      return `<pre${classes(node)}><code>${textblockHtml(children)}</code></pre>`
     case 'horizontalRule':
       return '<hr>'
     case 'pageBreak':

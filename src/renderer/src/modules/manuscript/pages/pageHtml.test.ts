@@ -50,6 +50,8 @@ const fixture: DocNode[] = [
     content: [text('non breaking "quoted" & more')]
   },
   { type: 'paragraph' },
+  { type: 'paragraph', content: [text('ends'), { type: 'hardBreak' }] },
+  { type: 'paragraph', content: [{ type: 'hardBreak' }] },
   { type: 'paragraph', attrs: { align: 'center' } },
   {
     type: 'bulletList',

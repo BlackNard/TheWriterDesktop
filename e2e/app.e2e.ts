@@ -743,6 +743,7 @@ test('writes on Word-style pages', async () => {
 interface Recorded {
   count: number
   starts: string[]
+  drift: number[]
 }
 
 async function recordPages(page: Page): Promise<Recorded> {
@@ -773,7 +774,19 @@ async function recordPages(page: Page): Promise<Recorded> {
       return ''
     })
   })
-  return { count, starts }
+  const drift = await page.evaluate(() => {
+    const root = document.querySelector('.ProseMirror')!
+    const sheet = document.querySelector('.writing-page') as HTMLElement
+    const height = parseFloat(sheet.style.getPropertyValue('--page-height'))
+    const margin = parseFloat(sheet.style.getPropertyValue('--page-margin'))
+    const top = root.getBoundingClientRect().top
+    return [...root.querySelectorAll<HTMLElement>('.page-gap')].map((gap, index) => {
+      const fill = parseFloat(gap.style.getPropertyValue('--page-fill'))
+      const gapSize = parseFloat(gap.style.getPropertyValue('--page-gap'))
+      return gap.getBoundingClientRect().top - top + fill + margin - ((index + 1) * height + index * gapSize)
+    })
+  })
+  return { count, starts, drift }
 }
 
 function unescapeXml(text: string): string {
@@ -863,7 +876,11 @@ test('exports keep the editor pages', async () => {
     await page.keyboard.press('Control+s')
     await page.getByRole('link', { name: 'Next' }).click()
     await textBox(page, 'Chapter 3').click()
-    for (let index = 0; index < 60; index += 1) await page.keyboard.press('Enter')
+    for (let index = 0; index < 28; index += 1) await page.keyboard.press('Enter')
+    await page.keyboard.type('Edge')
+    await page.keyboard.press('Shift+Enter')
+    await page.keyboard.press('Enter')
+    for (let index = 0; index < 40; index += 1) await page.keyboard.press('Enter')
     await page.keyboard.press('Control+Enter')
     await page.keyboard.type('After the break')
     await page.keyboard.press('Control+s')
@@ -875,10 +892,17 @@ test('exports keep the editor pages', async () => {
   await test.step('the editor pages and the exports agree on A4', async () => {
     a4 = await walk()
     expect(a4.map((chapter) => chapter.count).every((count) => count >= 2)).toBe(true)
+    expect(a4.flatMap((chapter) => chapter.drift).every((value) => Math.abs(value) < 4)).toBe(true)
     await openMenu(page)
     await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
     await exportBoth()
     check(a4)
+    await page.getByRole('link', { name: 'Whole book' }).click()
+    for (let index = 0; index < titles.length; index += 1) {
+      const counts = page.locator('.book-chapter').nth(index).locator('.page-count')
+      await expect(counts).toHaveText(`Page 1 of ${a4[index].count}`, { timeout: 30_000 })
+    }
+    await page.getByRole('link', { name: 'Back to outline' }).click()
     copyFileSync(join(out, 'Tides.pdf'), join(process.cwd(), 'test-results', 'pages-sample.pdf'))
     copyFileSync(join(out, 'Tides.docx'), join(process.cwd(), 'test-results', 'pages-sample.docx'))
   })
@@ -892,6 +916,7 @@ test('exports keep the editor pages', async () => {
     await openMenu(page)
     await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
     const letter = await walk()
+    expect(letter.flatMap((chapter) => chapter.drift).every((value) => Math.abs(value) < 4)).toBe(true)
     expect(letter[0].count).toBeGreaterThan(a4[0].count)
     await openMenu(page)
     await page.getByRole('link', { name: 'Manuscript', exact: true }).click()

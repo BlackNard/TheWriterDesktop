@@ -4,8 +4,10 @@ const EMPTY_TEXTBLOCKS = 'p, h1, h2, h3, pre code'
 
 export function addTrailingBreaks(root: ParentNode): void {
   for (const element of root.querySelectorAll(EMPTY_TEXTBLOCKS)) {
-    if (element.childNodes.length === 0)
+    const last = element.lastChild
+    if (!last || last.nodeName === 'BR') {
       element.appendChild(element.ownerDocument.createElement('br'))
+    }
   }
 }
 

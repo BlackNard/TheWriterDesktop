@@ -100,13 +100,19 @@ function groupLines(element: HTMLElement): { top: number; center: number }[] {
   return groups
 }
 
+function isTrailing(br: HTMLBRElement): boolean {
+  if (br !== br.parentNode?.lastChild) return false
+  const before = br.previousSibling
+  return before === null || before.nodeName === 'BR'
+}
+
 function leaves(element: HTMLElement): (Text | HTMLBRElement)[] {
   const found: (Text | HTMLBRElement)[] = []
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node.nodeType === Node.TEXT_NODE) {
       if ((node as Text).data.length > 0) found.push(node as Text)
-    } else if ((node as Element).tagName === 'BR') {
+    } else if ((node as Element).tagName === 'BR' && !isTrailing(node as HTMLBRElement)) {
       found.push(node as HTMLBRElement)
     }
   }

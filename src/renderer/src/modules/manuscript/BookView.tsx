@@ -15,6 +15,7 @@ import { loadBody } from './ChapterEditor'
 import { ChapterNumber } from './ChapterNumber'
 import { DirectionSwitch } from './DirectionSwitch'
 import { FormatToolbar } from './FormatToolbar'
+import { PageCount } from './pages/PageCount'
 import { usePages } from './pages/usePages'
 import { readable } from './readable'
 import { SaveIndicator } from './SaveIndicator'
@@ -37,7 +38,7 @@ function Text(props: {
 }) {
   const { t } = useTranslation()
   const { id, title, direction } = props.item
-  const { controller, sheet } = usePages(props.item.projectId, direction, null)
+  const { controller, sheet } = usePages(props.item.projectId, direction, title)
   const { editor, key, tooLarge } = useTextEditor(id, title, props.body, controller)
   const { onActive, onReady } = props
 
@@ -60,6 +61,7 @@ function Text(props: {
       <div className="writing-page" dir={direction} ref={sheet}>
         <EditorContent editor={editor} />
       </div>
+      <PageCount editor={editor} />
       <SaveIndicator saveKey={key} quiet />
     </>
   )
