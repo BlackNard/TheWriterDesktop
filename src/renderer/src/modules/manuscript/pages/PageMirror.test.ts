@@ -9,7 +9,10 @@ import { PageMirror, positionOf } from './PageMirror'
 const schema = getSchema(editorExtensions(() => ''))
 const doc = (...content: DocNode[]) => schema.nodeFromJSON({ type: 'doc', content })
 const node = (json: DocNode) => schema.nodeFromJSON(json)
-const para = (text: string): DocNode => ({ type: 'paragraph', content: [{ type: 'text', text }] })
+const para = (text: string): DocNode => ({
+  type: 'paragraph',
+  content: [{ type: 'text', text }]
+})
 const original = HTMLElement.prototype.getBoundingClientRect
 const tiny: PageMetrics = { ...pageMetrics('a4'), contentHeightPx: 48 }
 
@@ -37,7 +40,13 @@ afterEach(() => {
 describe('positionOf', () => {
   const body = doc(
     para('Hello'),
-    { type: 'bulletList', content: [{ type: 'listItem', content: [para('one')] }, { type: 'listItem', content: [para('two')] }] },
+    {
+      type: 'bulletList',
+      content: [
+        { type: 'listItem', content: [para('one')] },
+        { type: 'listItem', content: [para('two')] }
+      ]
+    },
     para('end')
   )
 
@@ -55,7 +64,9 @@ describe('positionOf', () => {
   it('finds a position inside a nested paragraph', () => {
     const pos = positionOf(body, { path: [1, 1, 0], offset: 2 })
     expect(body.textBetween(pos, pos + 1)).toBe('o')
-    expect(positionOf(body, { path: [1, 1, 0], offset: -1 })).toBe(positionOf(body, { path: [1, 1], offset: -1 }) + 1)
+    expect(positionOf(body, { path: [1, 1, 0], offset: -1 })).toBe(
+      positionOf(body, { path: [1, 1], offset: -1 }) + 1
+    )
   })
 })
 
@@ -76,7 +87,9 @@ describe('the mirror', () => {
     const first = doc(para('one'), para('two'), para('three'))
     await mirror.layout(first)
     const before = [...mirror.element.querySelectorAll('p')]
-    const withNew = first.copy(Fragment.from([first.child(0), node(para('new')), first.child(1), first.child(2)]))
+    const withNew = first.copy(
+      Fragment.from([first.child(0), node(para('new')), first.child(1), first.child(2)])
+    )
     await mirror.layout(withNew)
     const after = [...mirror.element.querySelectorAll('p')]
     expect(after).toHaveLength(4)
@@ -88,7 +101,9 @@ describe('the mirror', () => {
   })
 
   it('gives every empty block a line break', async () => {
-    await mirror.layout(doc({ type: 'paragraph' }, { type: 'heading', attrs: { level: 1 } }, { type: 'codeBlock' }))
+    await mirror.layout(
+      doc({ type: 'paragraph' }, { type: 'heading', attrs: { level: 1 } }, { type: 'codeBlock' })
+    )
     expect(mirror.element.querySelectorAll('p > br, h1 > br, pre code > br')).toHaveLength(3)
   })
 
@@ -97,7 +112,9 @@ describe('the mirror', () => {
     mirror = new PageMirror(schema, tiny, 'rtl', 'x')
     expect(mirror.element.getAttribute('dir')).toBe('rtl')
     expect(mirror.element.classList.contains('page-text')).toBe(true)
-    expect(mirror.element.style.getPropertyValue('--page-content-width')).toBe(`${tiny.contentWidthPx}px`)
+    expect(mirror.element.style.getPropertyValue('--page-content-width')).toBe(
+      `${tiny.contentWidthPx}px`
+    )
   })
 
   it('finds the start of each page between blocks, with fills and positions', async () => {

@@ -4,6 +4,7 @@ import { StarterKit } from '@tiptap/starter-kit'
 import { FindReplace } from './findReplace'
 import { OverusedWords } from './overusedWords'
 import { PageBreak } from './pages/pageBreakNode'
+import { Pages, type PagesController } from './pages/pagesExtension'
 import { SizeLimit } from './sizeLimit'
 
 export const ALIGNMENTS = ['start', 'center', 'end', 'justify'] as const
@@ -56,13 +57,14 @@ const Align = Extension.create({
 export function editorExtensions(
   placeholder: () => string,
   onLimit: (refused: boolean) => void = () => undefined,
-  options: { pageBreakKey?: boolean } = {}
+  options: { pageBreakKey?: boolean; pages?: PagesController } = {}
 ): Extensions {
   return [
     StarterKit.configure({ link: false, heading: { levels: [1, 2, 3] } }),
     Placeholder.configure({ placeholder }),
     Align,
     PageBreak.configure({ key: options.pageBreakKey === true }),
+    Pages.configure({ controller: options.pages ?? null }),
     FindReplace,
     OverusedWords,
     SizeLimit.configure({ onLimit })

@@ -1003,24 +1003,22 @@ button[aria-pressed='true'] {
 }
 
 .writing-page {
-  padding: var(--space-8);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: var(--color-surface);
-  font-family: var(--font-page);
-  font-size: var(--font-size-reading);
-  line-height: var(--line-height-reading);
+  display: flex;
+  justify-content: safe center;
+  padding-block: var(--space-4);
+  overflow-x: auto;
+}
+
+.writing-page > div {
+  flex: 0 0 auto;
 }
 
 .writing:not(.book) {
   min-block-size: 100%;
 }
 
-.writing:not(.book) .writing-page,
-.writing:not(.book) .writing-page > div {
-  display: flex;
+.writing:not(.book) .writing-page {
   flex: 1 0 auto;
-  flex-direction: column;
 }
 
 .writing-numbers {
@@ -1046,17 +1044,84 @@ button[aria-pressed='true'] {
   overflow-wrap: break-word;
 }
 
-.writing:not(.book) .ProseMirror {
-  flex: 1 0 auto;
-  min-block-size: 12rem;
+.writing-page .ProseMirror {
+  box-sizing: border-box;
+  inline-size: var(--page-width, 794px);
+  min-block-size: var(--page-height, 1123px);
+  padding: var(--page-margin, 96px);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 12%);
+}
+
+.page-gap,
+.page-last {
+  position: relative;
+  display: block;
+  margin-inline: calc(-1 * var(--page-margin));
+  user-select: none;
+}
+
+.page-gap {
+  block-size: calc(var(--page-fill) + 2 * var(--page-margin) + var(--page-gap));
+  background: linear-gradient(
+    to bottom,
+    transparent calc(var(--page-fill) + var(--page-margin)),
+    var(--color-background) 0,
+    var(--color-background) calc(var(--page-fill) + var(--page-margin) + var(--page-gap)),
+    transparent 0
+  );
+}
+
+span.page-gap {
+  display: inline-block;
+  inline-size: calc(100% + 2 * var(--page-margin));
+  vertical-align: top;
+  text-indent: 0;
+  white-space: normal;
+}
+
+.page-last {
+  block-size: var(--page-last-fill);
+}
+
+.page-gap::before,
+.page-last::before {
+  content: attr(data-page);
+  position: absolute;
+  inset-inline: 0;
+  color: var(--color-text-muted);
+  font: 12px/1 var(--font-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-indent: 0;
+}
+
+.page-gap::before {
+  inset-block-start: calc(var(--page-fill) + var(--page-margin) / 2 - 6px);
+}
+
+.page-last::before {
+  inset-block-start: calc(var(--page-last-fill) + var(--page-margin) / 2 - 6px);
+}
+
+.page-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.writing-page:focus-within .ProseMirror {
+  border-color: var(--color-accent);
+}
+
+.ProseMirror .page-break {
+  block-size: 0;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px dashed var(--color-border);
 }
 
 .ProseMirror:focus-visible {
   outline: none;
-}
-
-.writing-page:focus-within {
-  border-color: var(--color-accent);
 }
 
 .ProseMirror pre {
@@ -1172,7 +1237,7 @@ button[aria-pressed='true'] {
   align-self: flex-end;
 }
 
-.writing.typewriter .ProseMirror {
+.writing.typewriter .writing-page {
   padding-block: 45vh;
 }
 
@@ -1355,12 +1420,8 @@ button.quiet:hover {
   padding-block: var(--space-4);
 }
 
-.writing.book .ProseMirror {
-  min-block-size: 4rem;
-}
-
-.writing.book .writing-page:not(:focus-within) {
-  border-color: transparent;
+.writing.book .writing-page .ProseMirror {
+  min-block-size: 0;
 }
 
 .writing.book .writing-tools {

@@ -15,6 +15,7 @@ import { loadBody } from './ChapterEditor'
 import { ChapterNumber } from './ChapterNumber'
 import { DirectionSwitch } from './DirectionSwitch'
 import { FormatToolbar } from './FormatToolbar'
+import { usePages } from './pages/usePages'
 import { readable } from './readable'
 import { SaveIndicator } from './SaveIndicator'
 import { SprintStatus } from './SprintStatus'
@@ -36,7 +37,8 @@ function Text(props: {
 }) {
   const { t } = useTranslation()
   const { id, title, direction } = props.item
-  const { editor, key, tooLarge } = useTextEditor(id, title, props.body)
+  const { controller, sheet } = usePages(props.item.projectId, direction, null)
+  const { editor, key, tooLarge } = useTextEditor(id, title, props.body, controller)
   const { onActive, onReady } = props
 
   useEffect(() => {
@@ -55,7 +57,7 @@ function Text(props: {
           {t('editor.tooLarge')}
         </p>
       )}
-      <div className="writing-page" dir={direction}>
+      <div className="writing-page" dir={direction} ref={sheet}>
         <EditorContent editor={editor} />
       </div>
       <SaveIndicator saveKey={key} quiet />
@@ -122,7 +124,13 @@ function BookChapter(props: {
   )
 }
 
-export function BookView({ projectId, chapters }: { projectId: string; chapters: ManuscriptItem[] }) {
+export function BookView({
+  projectId,
+  chapters
+}: {
+  projectId: string
+  chapters: ManuscriptItem[]
+}) {
   const { t, i18n } = useTranslation()
   const update = useManuscriptStore((state) => state.update)
   const { focus, setFocus } = useWritingModes()
@@ -161,7 +169,9 @@ export function BookView({ projectId, chapters }: { projectId: string; chapters:
           </Link>
           <h1>{t('book.title')}</h1>
           <span className="muted">
-            {t('manuscript.words', { number: words.toLocaleString(i18n.language) })}
+            {t('manuscript.words', {
+              number: words.toLocaleString(i18n.language)
+            })}
           </span>
           <WritingNumbers />
           <button type="button" onClick={() => setFocus(true)}>

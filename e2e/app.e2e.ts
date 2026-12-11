@@ -608,7 +608,7 @@ test('writes chapters and never loses text', async () => {
     )
     await expect(textBox(page, 'Chapter 1')).toContainText('Pasted words')
     await expect(page.locator('.ProseMirror strong', { hasText: 'Pasted' })).toHaveCount(1)
-    await expect(page.locator('.ProseMirror [style]')).toHaveCount(0)
+    await expect(page.locator('.ProseMirror [style]:not(.page-gap):not(.page-last)')).toHaveCount(0)
     await expect(page.locator('style')).toHaveCount(0)
   })
 
@@ -652,6 +652,92 @@ test('writes chapters and never loses text', async () => {
   })
 
   await verifyAndClose(second)
+})
+
+function lines(count: number, prefix: string): string {
+  return Array.from({ length: count }, (_, index) => `<p>${prefix} ${index + 1}</p>`).join('')
+}
+
+test('writes on Word-style pages', async () => {
+  const session = await launch()
+  const { page } = session
+  const position = page.locator('.page-count')
+
+  await test.step('text flows onto a second page and back', async () => {
+    await createProject(page, 'Create your first novel', /^Blank/, STORY_TITLE)
+    await page.getByRole('button', { name: 'New chapter' }).click()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await expect(position).toHaveText('Page 1 of 1')
+    await pasteHtml(page, lines(50, 'Line'))
+    await expect(position).toHaveText('Page 2 of 2')
+    await expect(page.locator('.page-gap')).toHaveCount(1)
+    await page.locator('.page-gap').scrollIntoViewIfNeeded()
+    await shot(page, 'pages-light')
+    for (let index = 0; index < 30; index += 1) await page.keyboard.press('Shift+ArrowUp')
+    await page.keyboard.press('Delete')
+    await expect(position).toHaveText('Page 1 of 1')
+    await expect(page.locator('.page-gap')).toHaveCount(0)
+  })
+
+  await test.step('a manual break starts a page with Ctrl+Enter', async () => {
+    await page.keyboard.press('Control+Enter')
+    await expect(page.locator('.page-break')).toHaveCount(1)
+    await expect(position).toHaveText('Page 2 of 2')
+    await page.keyboard.type('After the break')
+    await expect(textBox(page, 'Chapter 1')).toContainText('After the break')
+    await expect(position).toHaveText('Page 2 of 2')
+  })
+
+  await test.step('the caret crosses the gap with the arrow keys', async () => {
+    await page.keyboard.press('Control+Home')
+    await expect(position).toHaveText('Page 1 of 2')
+    for (let index = 0; index < 60; index += 1) await page.keyboard.press('ArrowDown')
+    await expect(position).toHaveText('Page 2 of 2')
+    for (let index = 0; index < 60; index += 1) await page.keyboard.press('ArrowUp')
+    await expect(position).toHaveText('Page 1 of 2')
+  })
+
+  await test.step('finding and marking words do not move the pages', async () => {
+    await page.keyboard.press('Control+F')
+    await page.getByRole('textbox', { name: 'Find', exact: true }).fill('Line')
+    await expect(page.locator('.page-gap, .page-last')).toHaveCount(2)
+    await expect(position).toHaveText(/of 2$/)
+    await page.keyboard.press('Escape')
+  })
+
+  await test.step('a hundred pages open quickly and keep up with typing', async () => {
+    await page.keyboard.press('Control+A')
+    await pasteHtml(page, lines(3800, 'Row'))
+    await expect(position).toHaveText(/of 1\d\d$/, { timeout: 30000 })
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name: new RegExp(`^${STORY_TITLE}`) }).click()
+    const opened = Date.now()
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await expect(position).toHaveText(/Page 1 of 1\d\d$/, { timeout: 10000 })
+    expect(Date.now() - opened).toBeLessThan(4000)
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.press('Control+End')
+    const typed = Date.now()
+    await page.keyboard.type('x')
+    await expect(textBox(page, 'Chapter 1')).toContainText('x')
+    expect(Date.now() - typed).toBeLessThan(2000)
+  })
+
+  await test.step('an Arabic chapter flows right to left', async () => {
+    await page.getByRole('button', { name: 'Right to left' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await page.keyboard.press('Control+A')
+    await pasteHtml(page, lines(50, 'سطر'))
+    await expect(page.locator('.writing-page')).toHaveAttribute('dir', 'rtl')
+    await expect(page.locator('.page-gap')).toHaveCount(1)
+    await page.locator('.page-gap').scrollIntoViewIfNeeded()
+    await shot(page, 'pages-arabic')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, 'pages-dark')
+  })
+
+  await verifyAndClose(session)
 })
 
 test('finds, replaces and keeps the writer in view in both directions', async () => {
@@ -1109,7 +1195,7 @@ test('measures readability and marks overused words without touching the text', 
     await overused.getByRole('button', { name: 'Lower the limit' }).click()
     await expect(overused.getByRole('status')).toHaveText('4')
     await expect(marks(page)).toHaveCount(6)
-    await expect(page.locator('.ProseMirror [style]')).toHaveCount(0)
+    await expect(page.locator('.ProseMirror [style]:not(.page-gap):not(.page-last)')).toHaveCount(0)
     await expect(page.locator('style')).toHaveCount(0)
     await page.waitForTimeout(2000)
     await expect(page.getByText('Saved', { exact: true })).toBeVisible()

@@ -33,7 +33,12 @@ interface Measured {
 }
 
 const TEXTBLOCKS = 'p, h1, h2, h3, pre'
-const FONT_FACES = ['400 16px Page', '700 16px Page', 'italic 400 16px Page', 'italic 700 16px Page']
+const FONT_FACES = [
+  '400 16px Page',
+  '700 16px Page',
+  'italic 400 16px Page',
+  'italic 700 16px Page'
+]
 const SAMPLE = 'Aa'
 const ARABIC_SAMPLE = 'اب'
 
@@ -134,14 +139,19 @@ function centerOfOffset(parts: (Text | HTMLBRElement)[], offset: number): number
 function lineOfCenter(groups: { center: number }[], center: number): number {
   let best = 0
   for (let index = 1; index < groups.length; index += 1) {
-    if (Math.abs(groups[index].center - center) < Math.abs(groups[best].center - center)) best = index
+    if (Math.abs(groups[index].center - center) < Math.abs(groups[best].center - center))
+      best = index
   }
   return best
 }
 
 function indexAmongElements(element: Element): number {
   let index = 0
-  for (let sibling = element.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+  for (
+    let sibling = element.previousElementSibling;
+    sibling;
+    sibling = sibling.previousElementSibling
+  ) {
     index += 1
   }
   return index
@@ -179,6 +189,7 @@ export class PageMirror {
     this.title = document.createElement('div')
     this.title.className = 'page-chapter-title'
     this.title.textContent = title
+    this.title.hidden = title === ''
     this.root.appendChild(this.title)
     document.body.appendChild(this.root)
   }
@@ -190,6 +201,7 @@ export class PageMirror {
   setTitle(title: string): void {
     if (this.title.textContent === title) return
     this.title.textContent = title
+    this.title.hidden = title === ''
   }
 
   destroy(): void {
@@ -233,7 +245,9 @@ export class PageMirror {
     }
     const kept = this.blocks.slice(0, prefix)
     const tail = this.blocks.slice(this.blocks.length - suffix)
-    const middle = next.slice(prefix, next.length - suffix).map((node) => serializeBlock(this.serializer, node))
+    const middle = next
+      .slice(prefix, next.length - suffix)
+      .map((node) => serializeBlock(this.serializer, node))
     for (const element of this.blocks.slice(prefix, this.blocks.length - suffix)) element.remove()
     const anchor = tail[0] ?? null
     for (const element of middle) this.root.insertBefore(element, anchor)
@@ -284,7 +298,13 @@ export class PageMirror {
         })
       }
     }
-    const measured: Measured = { height: rect.height, marginEnd: margin, kind, lines, segments }
+    const measured: Measured = {
+      height: rect.height,
+      marginEnd: margin,
+      kind,
+      lines,
+      segments
+    }
     this.cache.set(element, measured)
     return measured
   }
@@ -296,7 +316,9 @@ export class PageMirror {
     const boxes: BlockBox[] = []
     const measures: Measured[] = []
     const titleRect = this.title.getBoundingClientRect()
-    const titleMargin = parseFloat(getComputedStyle(this.title).marginBlockEnd) || 0
+    const titleMargin = this.title.hidden
+      ? 0
+      : parseFloat(getComputedStyle(this.title).marginBlockEnd) || 0
     boxes.push({
       kind: 'title',
       path: [],
@@ -305,7 +327,13 @@ export class PageMirror {
       marginEnd: titleMargin,
       lines: []
     })
-    measures.push({ height: 0, marginEnd: 0, kind: 'title', lines: [], segments: [] })
+    measures.push({
+      height: 0,
+      marginEnd: 0,
+      kind: 'title',
+      lines: [],
+      segments: []
+    })
     this.blocks.forEach((element, index) => {
       const top = element.getBoundingClientRect().top
       const measured = this.cache.get(element) ?? this.measure(element, top)
@@ -317,7 +345,10 @@ export class PageMirror {
         top: base,
         bottom: base + measured.height,
         marginEnd: measured.marginEnd,
-        lines: measured.lines.map((line) => ({ top: base + line.top, bottom: base + line.bottom }))
+        lines: measured.lines.map((line) => ({
+          top: base + line.top,
+          bottom: base + line.bottom
+        }))
       })
     })
     const plan = planPages(boxes, this.metrics.contentHeightPx)
@@ -328,23 +359,37 @@ export class PageMirror {
       let address: BreakAddress = { path: [block], offset: -1 }
       if (start.line > 0) {
         const segment = measured.segments.find(
-          (candidate) => start.line >= candidate.first && start.line < candidate.first + candidate.count
+          (candidate) =>
+            start.line >= candidate.first && start.line < candidate.first + candidate.count
         )
         if (segment) {
           const within = start.line - segment.first
           const path = [block, ...segment.inner]
           address =
-            within === 0 ? { path, offset: -1 } : { path, offset: this.offsetOfLine(segment, within) }
+            within === 0
+              ? { path, offset: -1 }
+              : { path, offset: this.offsetOfLine(segment, within) }
         }
       }
-      breaks.push({ address, pos: positionOf(doc, address), fill: plan.fills[index] })
+      breaks.push({
+        address,
+        pos: positionOf(doc, address),
+        fill: plan.fills[index]
+      })
     })
-    return { count: plan.starts.length, breaks, lastFill: plan.fills[plan.fills.length - 1] }
+    return {
+      count: plan.starts.length,
+      breaks,
+      lastFill: plan.fills[plan.fills.length - 1]
+    }
   }
 
   private offsetOfLine(segment: Segment, line: number): number {
     const parts = leaves(segment.element)
-    const size = parts.reduce((total, part) => total + (part instanceof Text ? part.data.length : 1), 0)
+    const size = parts.reduce(
+      (total, part) => total + (part instanceof Text ? part.data.length : 1),
+      0
+    )
     const groups = groupLines(segment.element)
     let low = 1
     let high = Math.max(1, size - 1)

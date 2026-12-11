@@ -582,6 +582,9 @@
       "veryDifficult": "صعب جدًا"
     }
   },
+  "pages": {
+    "position": "صفحة {{page}} من {{count}}"
+  },
   "overused": {
     "title": "الكلمات المكررة",
     "threshold": "المستعملة أكثر من",

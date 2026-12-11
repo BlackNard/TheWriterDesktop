@@ -582,6 +582,9 @@
       "veryDifficult": "very difficult"
     }
   },
+  "pages": {
+    "position": "Page {{page}} of {{count}}"
+  },
   "overused": {
     "title": "Overused words",
     "threshold": "Used more than",

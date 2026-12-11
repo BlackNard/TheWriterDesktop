@@ -16,7 +16,11 @@ const text = (value: string, ...marks: string[]): DocNode => ({
 
 const fixture: DocNode[] = [
   { type: 'heading', attrs: { level: 1 }, content: [text('Title & <more>')] },
-  { type: 'heading', attrs: { level: 2, align: 'center' }, content: [text('Middle')] },
+  {
+    type: 'heading',
+    attrs: { level: 2, align: 'center' },
+    content: [text('Middle')]
+  },
   { type: 'heading', attrs: { level: 3 }, content: [] },
   {
     type: 'paragraph',
@@ -35,14 +39,25 @@ const fixture: DocNode[] = [
       text('all', 'bold', 'italic', 'underline', 'strike')
     ]
   },
-  { type: 'paragraph', attrs: { align: 'justify' }, content: [text('a'), { type: 'hardBreak' }, text('b')] },
-  { type: 'paragraph', attrs: { align: 'end' }, content: [text('non breaking "quoted" & more')] },
+  {
+    type: 'paragraph',
+    attrs: { align: 'justify' },
+    content: [text('a'), { type: 'hardBreak' }, text('b')]
+  },
+  {
+    type: 'paragraph',
+    attrs: { align: 'end' },
+    content: [text('non breaking "quoted" & more')]
+  },
   { type: 'paragraph' },
   { type: 'paragraph', attrs: { align: 'center' } },
   {
     type: 'bulletList',
     content: [
-      { type: 'listItem', content: [{ type: 'paragraph', content: [text('one')] }] },
+      {
+        type: 'listItem',
+        content: [{ type: 'paragraph', content: [text('one')] }]
+      },
       {
         type: 'listItem',
         content: [
@@ -50,7 +65,12 @@ const fixture: DocNode[] = [
           {
             type: 'orderedList',
             attrs: { start: 3 },
-            content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [text('nested')] }] }]
+            content: [
+              {
+                type: 'listItem',
+                content: [{ type: 'paragraph', content: [text('nested')] }]
+              }
+            ]
           }
         ]
       }
@@ -100,7 +120,9 @@ describe('pageHtml', () => {
     expect(pageHtml([{ type: 'paragraph', content: [link('https://a.test/?q=1&r="2"')] }])).toBe(
       '<p><a href="https://a.test/?q=1&amp;r=&quot;2&quot;">x</a></p>'
     )
-    expect(pageHtml([{ type: 'paragraph', content: [link('javascript:alert(1)')] }])).toBe('<p>x</p>')
+    expect(pageHtml([{ type: 'paragraph', content: [link('javascript:alert(1)')] }])).toBe(
+      '<p>x</p>'
+    )
   })
 
   it('never lets text become markup', () => {

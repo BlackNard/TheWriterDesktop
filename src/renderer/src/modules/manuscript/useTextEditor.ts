@@ -10,6 +10,7 @@ import { useManuscriptStore } from '../../state/manuscriptStore'
 import { useSprintStore } from '../../state/sprintStore'
 import { useWritingStore } from '../../state/writingStore'
 import { editorExtensions } from './editorExtensions'
+import type { PagesController } from './pages/pagesExtension'
 import { cleanPastedHtml } from './pastedHtml'
 
 export const bodyKey = (id: string) => `body:${id}`
@@ -24,13 +25,22 @@ export function saveBody(id: string, doc: DocumentNode): Promise<void> {
     })
 }
 
-export function useTextEditor(id: string, name: string, body: DocNode | null) {
+export function useTextEditor(
+  id: string,
+  name: string,
+  body: DocNode | null,
+  pages: PagesController | null = null
+) {
   const { t, i18n } = useTranslation()
   const key = bodyKey(id)
   const [tooLarge, setTooLarge] = useState(false)
   const extensions = useMemo(
-    () => editorExtensions(() => i18n.t('editor.placeholder'), setTooLarge, { pageBreakKey: true }),
-    [i18n]
+    () =>
+      editorExtensions(() => i18n.t('editor.placeholder'), setTooLarge, {
+        pageBreakKey: true,
+        pages: pages ?? undefined
+      }),
+    [i18n, pages]
   )
   const label = t('editor.text', { name })
 
@@ -40,6 +50,7 @@ export function useTextEditor(id: string, name: string, body: DocNode | null) {
     injectCSS: false,
     editorProps: {
       attributes: {
+        class: 'page-text',
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': label,

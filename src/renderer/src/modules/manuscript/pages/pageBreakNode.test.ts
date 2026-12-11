@@ -56,7 +56,11 @@ describe('the page break node', () => {
   it('is bound to Mod-Enter and undone as one step', () => {
     open('<p>Hello world</p>')
     caretAfter('Hello ')
-    const event = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      ctrlKey: true,
+      bubbles: true
+    })
     editor.view.dom.dispatchEvent(event)
     expect(types()).toEqual(['paragraph', 'pageBreak', 'paragraph'])
     editor.commands.undo()
@@ -68,7 +72,11 @@ describe('the page break node', () => {
     open('<p>Hello world</p>', false)
     caretAfter('Hello ')
     editor.view.dom.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        ctrlKey: true,
+        bubbles: true
+      })
     )
     expect(types()).not.toContain('pageBreak')
   })
@@ -88,10 +96,17 @@ describe('the page break node', () => {
   })
 
   it('round-trips through its HTML', () => {
-    open({ type: 'doc', content: [{ type: 'paragraph' }, { type: 'pageBreak' }, { type: 'paragraph' }] })
+    open({
+      type: 'doc',
+      content: [{ type: 'paragraph' }, { type: 'pageBreak' }, { type: 'paragraph' }]
+    })
     expect(editor.getHTML()).toContain('data-page-break')
     const again = open(editor.getHTML())
-    expect(again.getJSON().content!.map((node) => node.type)).toEqual(['paragraph', 'pageBreak', 'paragraph'])
+    expect(again.getJSON().content!.map((node) => node.type)).toEqual([
+      'paragraph',
+      'pageBreak',
+      'paragraph'
+    ])
   })
 
   it('is not counted as text, is accepted when saving and is dropped from Markdown', () => {
@@ -106,6 +121,8 @@ describe('the page break node', () => {
     expect(countWords(plainText(doc))).toBe(3)
     expect(plainText(doc)).toBe('One two\nthree')
     expect(() => serializeDoc(doc)).not.toThrow()
-    expect(chapterToMarkdown({ title: 'A', direction: 'ltr', body: doc })).toBe('# A\n\nOne two\n\nthree\n')
+    expect(chapterToMarkdown({ title: 'A', direction: 'ltr', body: doc })).toBe(
+      '# A\n\nOne two\n\nthree\n'
+    )
   })
 })

@@ -249,7 +249,7 @@ describe('direction and formatting', () => {
     await user.click(screen.getByRole('button', { name: e.format.start }))
     await user.click(screen.getByRole('button', { name: e.format.bulletList }))
     expect(editor.view.dom.querySelector('ul li')).not.toBeNull()
-    expect(editor.view.dom.querySelector('[style]')).toBeNull()
+    expect(editor.view.dom.querySelector('[style]:not(.page-gap):not(.page-last)')).toBeNull()
     expect(document.querySelector('style[data-tiptap-style]')).toBeNull()
   })
 
