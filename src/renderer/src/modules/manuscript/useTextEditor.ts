@@ -29,7 +29,7 @@ export function useTextEditor(id: string, name: string, body: DocNode | null) {
   const key = bodyKey(id)
   const [tooLarge, setTooLarge] = useState(false)
   const extensions = useMemo(
-    () => editorExtensions(() => i18n.t('editor.placeholder'), setTooLarge),
+    () => editorExtensions(() => i18n.t('editor.placeholder'), setTooLarge, { pageBreakKey: true }),
     [i18n]
   )
   const label = t('editor.text', { name })
