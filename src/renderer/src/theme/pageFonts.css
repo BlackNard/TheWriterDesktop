@@ -1,0 +1,49 @@
+@font-face {
+  font-family: 'Page';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../node_modules/@fontsource/literata/files/literata-latin-400-normal.woff2') format('woff2'), url('../../../../node_modules/@fontsource/literata/files/literata-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Page';
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../node_modules/@fontsource/literata/files/literata-latin-400-italic.woff2') format('woff2'), url('../../../../node_modules/@fontsource/literata/files/literata-latin-400-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Page';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('../../../../node_modules/@fontsource/literata/files/literata-latin-700-normal.woff2') format('woff2'), url('../../../../node_modules/@fontsource/literata/files/literata-latin-700-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Page';
+  font-style: italic;
+  font-weight: 700;
+  font-display: block;
+  src: url('../../../../node_modules/@fontsource/literata/files/literata-latin-700-italic.woff2') format('woff2'), url('../../../../node_modules/@fontsource/literata/files/literata-latin-700-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Page';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../node_modules/@fontsource/noto-naskh-arabic/files/noto-naskh-arabic-arabic-400-normal.woff2') format('woff2'), url('../../../../node_modules/@fontsource/noto-naskh-arabic/files/noto-naskh-arabic-arabic-400-normal.woff') format('woff');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: 'Page';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('../../../../node_modules/@fontsource/noto-naskh-arabic/files/noto-naskh-arabic-arabic-700-normal.woff2') format('woff2'), url('../../../../node_modules/@fontsource/noto-naskh-arabic/files/noto-naskh-arabic-arabic-700-normal.woff') format('woff');
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+}
