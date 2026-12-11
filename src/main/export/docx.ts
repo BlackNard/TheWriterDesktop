@@ -140,7 +140,7 @@ function blocks(
   const key = path.join('/')
   switch (node.type) {
     case 'pageBreak':
-      return ''
+      return context.pending ? paragraph('', context) : ''
     case 'paragraph':
     case 'heading': {
       const align = alignOf(node)
@@ -236,7 +236,7 @@ export function bookToDocx(
   })
 
   const document = `${HEAD}<w:document ${NS} xmlns:r="${RELATIONS}"><w:body>${parts.join('')}${sectionProperties(metrics, true)}</w:body></w:document>`
-  const body = `<w:spacing w:before="0" w:after="0" w:line="${Math.round(metrics.linePx * TWIPS_PER_PX)}" w:lineRule="exact"/><w:widowControl w:val="0"/>`
+  const body = `<w:widowControl w:val="0"/><w:spacing w:before="0" w:after="0" w:line="${Math.round(metrics.linePx * TWIPS_PER_PX)}" w:lineRule="exact"/>`
   const sizeHalfPoints = Math.round(metrics.fontPx * 1.5)
   const styles = `${HEAD}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Literata" w:hAnsi="Literata" w:eastAsia="Literata" w:cs="Noto Naskh Arabic"/><w:sz w:val="${sizeHalfPoints}"/><w:szCs w:val="${sizeHalfPoints}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr>${body}</w:pPr></w:pPrDefault></w:docDefaults>${style('Title', 'Title', 64, 600, 4000, 240)}${style('Heading1', 'heading 1', 36, 480, 0, 720)}${style('Heading2', 'heading 2', 36, 480, 0, 360)}${style('Heading3', 'heading 3', 30, 420, 0, 240)}${style('Heading4', 'heading 4', 27, 360, 0, 180)}<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style></w:styles>`
   const footer = `${HEAD}<w:ftr ${NS}><w:p><w:pPr><w:pStyle w:val="Footer"/><w:jc w:val="center"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`

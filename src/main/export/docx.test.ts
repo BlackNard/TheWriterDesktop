@@ -69,6 +69,24 @@ describe('Word pages', () => {
     expect(xml.match(/w:pageBreakBefore|w:type="page"/g)).toHaveLength(1)
   })
 
+  it('keeps an empty page between two manual breaks in a row', () => {
+    const body = doc(para(text('a')), { type: 'pageBreak' }, { type: 'pageBreak' }, para(text('b')))
+    const xml = documentXml(
+      bookToDocx(book(body), metrics, {
+        c: [
+          { path: [2], offset: -1 },
+          { path: [3], offset: -1 }
+        ]
+      })
+    )
+    expect(xml.match(/<w:pageBreakBefore\/>/g)).toHaveLength(2)
+  })
+
+  it('puts widow control before the line spacing in the defaults', () => {
+    const all = bookToDocx(book(doc(para(text('x')))), metrics, { c: [] }).toString('utf8')
+    expect(all.indexOf('<w:widowControl')).toBeLessThan(all.indexOf('<w:spacing w:before="0" w:after="0" w:line="360"'))
+  })
+
   it('writes nothing for a trailing manual break', () => {
     const body = doc(para(text('a')), { type: 'pageBreak' })
     const xml = documentXml(bookToDocx(book(body), metrics, { c: [] }))

@@ -121,10 +121,17 @@ export class PagesController {
       layout = null
     }
     this.busy = false
-    if (this.view !== view || view.isDestroyed) return
-    if (!layout) return
-    if (this.stale || view.state.doc !== doc) {
-      this.stale = false
+    const again = this.stale
+    this.stale = false
+    if (this.view !== view || view.isDestroyed) {
+      if (again) this.request()
+      return
+    }
+    if (!layout) {
+      if (again) this.request()
+      return
+    }
+    if (again || view.state.doc !== doc) {
       this.request()
       return
     }
