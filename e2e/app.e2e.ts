@@ -740,6 +740,168 @@ test('writes on Word-style pages', async () => {
   await verifyAndClose(session)
 })
 
+interface Recorded {
+  count: number
+  starts: string[]
+}
+
+async function recordPages(page: Page): Promise<Recorded> {
+  const position = page.locator('.page-count')
+  let last = ''
+  await expect
+    .poll(
+      async () => {
+        const now = (await position.textContent()) ?? ''
+        const same = now === last && /of \d+/.test(now)
+        last = now
+        return same
+      },
+      { intervals: [600], timeout: 30_000 }
+    )
+    .toBe(true)
+  const count = Number(/of (\d+)/.exec(last)![1])
+  const starts = await page.evaluate(() => {
+    const root = document.querySelector('.ProseMirror')!
+    return [...root.querySelectorAll('.page-gap')].map((gap) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+      walker.currentNode = gap
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if ((node.parentElement as Element).closest('.page-gap, .page-last, .page-chapter-title')) continue
+        const text = (node as Text).data.replace(/\s+/g, ' ').trim()
+        if (text) return text.slice(0, 12)
+      }
+      return ''
+    })
+  })
+  return { count, starts }
+}
+
+function unescapeXml(text: string): string {
+  return text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+}
+
+function wordStarts(file: Buffer): string[] {
+  const xml = file.toString('utf8')
+  const body = xml.slice(xml.indexOf('<w:document'), xml.indexOf('</w:document>'))
+  const starts = body.split(/<w:pageBreakBefore\/>|<w:br w:type="page"\/>|<w:pPr><w:sectPr>/).map((part) => {
+    for (const match of part.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)) {
+      const text = unescapeXml(match[1]).replace(/\s+/g, ' ').trim()
+      if (text) return text.slice(0, 12)
+    }
+    return ''
+  })
+  for (let index = starts.length - 2; index >= 0; index -= 1) {
+    if (!starts[index]) starts[index] = starts[index + 1]
+  }
+  return starts
+}
+
+function pdfPages(file: Buffer): number {
+  return file.toString('latin1').match(/\/Type\s*\/Page(?![a-zA-Z])/g)?.length ?? 0
+}
+
+test('exports keep the editor pages', async () => {
+  const session = await launch()
+  const { app, page } = session
+  const out = join(temporary, 'out')
+  mkdirSync(out)
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showSaveDialog = (async (...args: unknown[]) => {
+      const options = args.at(-1) as { defaultPath: string }
+      return { canceled: false, filePath: `${folder}/${options.defaultPath}` }
+    }) as never
+  }, out)
+  const titles = ['Chapter 1', 'Chapter 2', 'Chapter 3']
+
+  async function walk(): Promise<Recorded[]> {
+    const recorded: Recorded[] = []
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    for (let index = 0; index < titles.length; index += 1) {
+      await expect(textBox(page, titles[index])).toBeVisible()
+      recorded.push(await recordPages(page))
+      if (index < titles.length - 1) await page.getByRole('link', { name: 'Next' }).click()
+    }
+    return recorded
+  }
+
+  async function exportBoth(): Promise<void> {
+    for (const format of ['pdf', 'docx']) {
+      await page.getByRole('button', { name: 'Export', exact: true }).click()
+      await page.getByRole('combobox', { name: 'Format' }).selectOption(format)
+      await page.getByRole('button', { name: 'Choose where to save' }).click()
+      await expect(page.getByRole('dialog')).toBeHidden({ timeout: 60_000 })
+    }
+  }
+
+  function check(recorded: Recorded[]): void {
+    const pdf = readFileSync(join(out, 'Tides.pdf'))
+    expect(pdf.subarray(0, 4).toString()).toBe('%PDF')
+    expect(pdfPages(pdf)).toBe(1 + recorded.reduce((total, chapter) => total + chapter.count, 0))
+    const expected = [
+      'Tides',
+      ...recorded.flatMap((chapter, index) => [titles[index], ...chapter.starts])
+    ]
+    expect(wordStarts(readFileSync(join(out, 'Tides.docx')))).toEqual(expected)
+  }
+
+  let a4: Recorded[] = []
+
+  await test.step('three chapters are written', async () => {
+    await createProject(page, 'Create your first novel', /^Blank/, 'Tides')
+    for (let index = 0; index < 3; index += 1) {
+      await page.getByRole('button', { name: 'New chapter' }).click()
+    }
+    await page.getByRole('link', { name: 'Write Chapter 1' }).click()
+    await textBox(page, 'Chapter 1').click()
+    await pasteHtml(page, lines(72, 'Alpha'))
+    await page.keyboard.press('Control+s')
+    await page.getByRole('link', { name: 'Next' }).click()
+    await textBox(page, 'Chapter 2').click()
+    await page.getByRole('button', { name: 'Right to left' }).click()
+    await textBox(page, 'Chapter 2').click()
+    await pasteHtml(page, lines(60, 'سطر hello'))
+    await page.keyboard.press('Control+s')
+    await page.getByRole('link', { name: 'Next' }).click()
+    await textBox(page, 'Chapter 3').click()
+    for (let index = 0; index < 60; index += 1) await page.keyboard.press('Enter')
+    await page.keyboard.press('Control+Enter')
+    await page.keyboard.type('After the break')
+    await page.keyboard.press('Control+s')
+    await expect.poll(() => savedText(page, 'Tides', 'Chapter 3')).toContain('After the break')
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
+  })
+
+  await test.step('the editor pages and the exports agree on A4', async () => {
+    a4 = await walk()
+    expect(a4.map((chapter) => chapter.count).every((count) => count >= 2)).toBe(true)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
+    await exportBoth()
+    check(a4)
+    copyFileSync(join(out, 'Tides.pdf'), join(process.cwd(), 'test-results', 'pages-sample.pdf'))
+    copyFileSync(join(out, 'Tides.docx'), join(process.cwd(), 'test-results', 'pages-sample.docx'))
+  })
+
+  await test.step('Letter pages change the count and the exports follow', async () => {
+    await page.getByRole('link', { name: 'Library', exact: true }).click()
+    await page.getByRole('button', { name: 'Edit Tides' }).click()
+    await page.getByLabel('Page size').selectOption('letter')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByRole('button', { name: /^Tides/ }).click()
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
+    const letter = await walk()
+    expect(letter[0].count).toBeGreaterThan(a4[0].count)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Manuscript', exact: true }).click()
+    await exportBoth()
+    check(letter)
+  })
+
+  await verifyAndClose(session)
+})
+
 test('finds, replaces and keeps the writer in view in both directions', async () => {
   const session = await launch()
   const { page } = session
