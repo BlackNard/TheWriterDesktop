@@ -162,7 +162,6 @@ export class PageMirror {
   private blocks: HTMLElement[] = []
   private nodes: ProseMirrorNode[] = []
   private readonly cache = new WeakMap<HTMLElement, Measured>()
-  private titleMeasured: Measured | null = null
   private fontsReady: Promise<void> | null = null
 
   constructor(
@@ -191,7 +190,6 @@ export class PageMirror {
   setTitle(title: string): void {
     if (this.title.textContent === title) return
     this.title.textContent = title
-    this.titleMeasured = null
   }
 
   destroy(): void {
