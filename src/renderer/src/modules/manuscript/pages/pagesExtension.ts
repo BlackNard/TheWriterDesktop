@@ -54,6 +54,7 @@ export class PagesController {
     if (sameSetup(this.setup, next)) return
     const rebuild = this.setup.metrics !== next.metrics || this.setup.direction !== next.direction
     this.setup = next
+    this.markTitle()
     if (rebuild) this.dropMirror()
     this.request()
   }
@@ -68,7 +69,15 @@ export class PagesController {
 
   attach(view: EditorView): void {
     this.view = view
+    this.markTitle()
     this.request()
+  }
+
+  private markTitle(): void {
+    const dom = this.view?.dom
+    if (!dom) return
+    if (this.setup.title) dom.setAttribute('data-title', this.setup.title)
+    else dom.removeAttribute('data-title')
   }
 
   detach(): void {
@@ -184,20 +193,6 @@ function build(state: EditorState, layout: PageLayout, controller: PagesControll
       ignoreSelection: true
     })
   )
-  const title = controller.title
-  if (title) {
-    const heading = document.createElement('div')
-    heading.className = 'page-chapter-title'
-    heading.setAttribute('contenteditable', 'false')
-    heading.textContent = title
-    items.push(
-      Decoration.widget(0, heading, {
-        side: -2,
-        key: `title-${title}`,
-        ignoreSelection: true
-      })
-    )
-  }
   return DecorationSet.create(doc, items)
 }
 

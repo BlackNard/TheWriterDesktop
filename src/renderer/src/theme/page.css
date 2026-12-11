@@ -123,3 +123,12 @@
 .page-text p.split-head[data-align='justify'] {
   text-align-last: justify;
 }
+
+.page-text[data-title]::before {
+  content: attr(data-title);
+  display: block;
+  margin-block-end: 48px;
+  font: 700 24px/32px 'Page', serif;
+  text-align: center;
+  text-indent: 0;
+}

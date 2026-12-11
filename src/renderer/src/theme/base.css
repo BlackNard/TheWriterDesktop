@@ -2899,6 +2899,3 @@ button.novel-continue {
   overflow: hidden;
 }
 
-.ProseMirror > .page-chapter-title {
-  pointer-events: none;
-}
