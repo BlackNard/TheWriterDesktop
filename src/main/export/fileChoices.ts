@@ -3,6 +3,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { SECURE_WEB_PREFERENCES } from '../security'
+import type { PageSize } from '@shared/pageSetup'
+import { woffToSfnt } from './fontEmbed'
+import type { EmbeddedFont } from './docx'
 import type { FileChoices } from './exportService'
 
 interface Face {
@@ -46,7 +49,34 @@ export function printFonts(assets: string = join(__dirname, '../renderer/assets'
   }).join('\n')
 }
 
-async function printPdf(html: string): Promise<Buffer> {
+const EMBEDDED: { family: EmbeddedFont['family']; style: EmbeddedFont['style']; prefix: string }[] = [
+  { family: 'Literata', style: 'regular', prefix: 'literata-latin-400-normal' },
+  { family: 'Literata', style: 'bold', prefix: 'literata-latin-700-normal' },
+  { family: 'Literata', style: 'italic', prefix: 'literata-latin-400-italic' },
+  { family: 'Literata', style: 'boldItalic', prefix: 'literata-latin-700-italic' },
+  { family: 'Noto Naskh Arabic', style: 'regular', prefix: 'noto-naskh-arabic-arabic-400-normal' },
+  { family: 'Noto Naskh Arabic', style: 'bold', prefix: 'noto-naskh-arabic-arabic-700-normal' }
+]
+
+export function embeddedFonts(assets: string = join(__dirname, '../renderer/assets')): EmbeddedFont[] {
+  let names: string[]
+  try {
+    names = readdirSync(assets)
+  } catch {
+    return []
+  }
+  return EMBEDDED.flatMap(({ family, style, prefix }) => {
+    const file = names.find((name) => name.startsWith(prefix) && name.endsWith('.woff'))
+    if (!file) return []
+    try {
+      return [{ family, style, data: woffToSfnt(readFileSync(join(assets, file))) }]
+    } catch {
+      return []
+    }
+  })
+}
+
+async function printPdf(html: string, size: PageSize): Promise<Buffer> {
   const folder = mkdtempSync(join(tmpdir(), 'thewriter-print-'))
   const window = new BrowserWindow({
     show: false,
@@ -57,9 +87,10 @@ async function printPdf(html: string): Promise<Buffer> {
     writeFileSync(page, html)
     await window.loadFile(page)
     return await window.webContents.printToPDF({
-      pageSize: 'A5',
+      pageSize: size === 'letter' ? 'Letter' : 'A4',
+      preferCSSPageSize: true,
       printBackground: true,
-      margins: { top: 0.7, bottom: 0.7, left: 0.6, right: 0.6 }
+      margins: { top: 0, bottom: 0, left: 0, right: 0 }
     })
   } finally {
     window.destroy()

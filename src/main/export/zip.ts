@@ -3,13 +3,13 @@ import { crc32 } from 'node:zlib'
 const UTF8_NAMES = 0x0800
 const FIRST_DAY = 0x21
 
-export function zip(files: [string, string][]): Buffer {
+export function zip(files: [string, string | Buffer][]): Buffer {
   const entries: Buffer[] = []
   const directory: Buffer[] = []
   let offset = 0
   for (const [name, text] of files) {
     const path = Buffer.from(name, 'utf8')
-    const data = Buffer.from(text, 'utf8')
+    const data = typeof text === 'string' ? Buffer.from(text, 'utf8') : text
     const sum = crc32(data) >>> 0
 
     const local = Buffer.alloc(30)

@@ -38,9 +38,28 @@ describe('export', () => {
     await user.selectOptions(screen.getByLabelText(en.export.what), id)
     await user.click(screen.getByRole('button', { name: en.export.run }))
     await waitFor(() =>
-      expect(api.exports.book).toHaveBeenCalledWith('p1', { format: 'docx', chapterId: id })
+      expect(api.exports.book).toHaveBeenCalledWith('p1', {
+        format: 'docx',
+        chapterId: id,
+        pages: { [id]: [] }
+      })
     )
     expect(useToasts.getState().toasts.map((toast) => toast.message)).toEqual([en.export.done])
+  })
+
+  it('sends no page breaks for Markdown', async () => {
+    const { id } = await api.manuscript.create('p1', {
+      typeKey: 'chapter',
+      parentId: null,
+      title: 'Storm'
+    })
+    const user = await openDialog()
+    await user.selectOptions(screen.getByLabelText(en.export.format), 'markdown')
+    await user.selectOptions(screen.getByLabelText(en.export.what), id)
+    await user.click(screen.getByRole('button', { name: en.export.run }))
+    await waitFor(() =>
+      expect(api.exports.book).toHaveBeenCalledWith('p1', { format: 'markdown', chapterId: id })
+    )
   })
 
   it('saves a backup file of the novel', async () => {

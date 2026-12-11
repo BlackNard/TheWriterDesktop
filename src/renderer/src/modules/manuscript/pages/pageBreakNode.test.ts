@@ -121,7 +121,7 @@ describe('the page break node', () => {
     expect(countWords(plainText(doc))).toBe(3)
     expect(plainText(doc)).toBe('One two\nthree')
     expect(() => serializeDoc(doc)).not.toThrow()
-    expect(chapterToMarkdown({ title: 'A', direction: 'ltr', body: doc })).toBe(
+    expect(chapterToMarkdown({ id: 'a', title: 'A', direction: 'ltr', body: doc })).toBe(
       '# A\n\nOne two\n\nthree\n'
     )
   })

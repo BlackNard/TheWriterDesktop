@@ -270,7 +270,7 @@ export interface WriterApi {
     turn(ideaId: string, kind: TurnKind, ownerId: string | null): Promise<IdeaBoard>
   }
   exports: {
-    book(projectId: string, request: ExportRequest): Promise<{ saved: boolean }>
+    book(projectId: string, request: ExportRequest): Promise<{ saved: boolean; pages: number }>
     save(projectId: string): Promise<{ saved: boolean }>
     load(): Promise<{ projectId: string | null }>
   }

@@ -1,3 +1,4 @@
+import type { BreakAddress } from './pageAddress'
 import type { PageSize } from './pageSetup'
 
 export type Language = 'en' | 'ar'
@@ -393,4 +394,5 @@ export type ExportFormat = 'pdf' | 'docx' | 'markdown'
 export interface ExportRequest {
   format: ExportFormat
   chapterId: string | null
+  pages?: Record<string, BreakAddress[]>
 }

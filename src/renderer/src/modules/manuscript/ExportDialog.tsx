@@ -6,6 +6,7 @@ import { getApi } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { flushPendingEdits } from '../../state/flush'
 import { useToasts } from '../../state/toasts'
+import { exportLayout } from './pages/exportLayout'
 
 type Kind = ExportFormat | 'backup'
 
@@ -27,7 +28,13 @@ export function ExportDialog(props: {
     const { saved } =
       kind === 'backup'
         ? await api.save(props.projectId)
-        : await api.book(props.projectId, { format: kind, chapterId: chapterId || null })
+        : await api.book(props.projectId, {
+            format: kind,
+            chapterId: chapterId || null,
+            ...(kind === 'markdown'
+              ? {}
+              : { pages: await exportLayout(props.projectId, chapterId || null) })
+          })
     if (saved) useToasts.getState().show(t('export.done'))
     props.onClose()
   }

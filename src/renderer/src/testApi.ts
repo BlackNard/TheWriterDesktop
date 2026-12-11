@@ -122,7 +122,7 @@ export function fakeApi(projects: Project[] = []) {
     manuscript,
     snapshots: fakeSnapshots(manuscript),
     exports: {
-      book: vi.fn<WriterApi['exports']['book']>(async () => ({ saved: true })),
+      book: vi.fn<WriterApi['exports']['book']>(async () => ({ saved: true, pages: 0 })),
       save: vi.fn<WriterApi['exports']['save']>(async () => ({ saved: true })),
       load: vi.fn<WriterApi['exports']['load']>(async () => ({ projectId: null }))
     },

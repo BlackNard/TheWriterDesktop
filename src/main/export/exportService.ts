@@ -1,6 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { bookToHtml, chapterToMarkdown, fileNameFrom, type Book } from '@shared/exportDoc'
+import {
+  bookPageCount,
+  bookToHtml,
+  chapterToMarkdown,
+  fileNameFrom,
+  type Book
+} from '@shared/exportDoc'
+import { validBreaks, type BreakAddress } from '@shared/pageAddress'
+import { DEFAULT_PAGE_SIZE, pageMetrics, type PageSize } from '@shared/pageSetup'
 import { chaptersOf } from '@shared/outline'
 import type { DocNode, ExportFormat } from '@shared/types'
 import { isRecord, ValidationError } from '@shared/validation'
@@ -10,7 +18,7 @@ import type { LibraryService } from '../services/libraryService'
 import type { ManuscriptService } from '../services/manuscriptService'
 import { NotFoundError } from '../services/errors'
 import { requireId } from '../services/ids'
-import { bookToDocx } from './docx'
+import { bookToDocx, type EmbeddedFont } from './docx'
 import { exportNovel, importNovel } from './novelFile'
 
 export const NOVEL_EXTENSION = 'twnovel'
@@ -21,7 +29,7 @@ export interface FileChoices {
   saveAs(defaultName: string, extension: string): Promise<string | null>
   folder(): Promise<string | null>
   open(extension: string): Promise<string | null>
-  printPdf(html: string): Promise<Buffer>
+  printPdf(html: string, size: PageSize): Promise<Buffer>
 }
 
 function writeWhole(file: string, data: Buffer | string): void {
@@ -45,6 +53,11 @@ function freshFolder(parent: string, name: string): string {
   }
 }
 
+export interface PageAssets {
+  css: string
+  fonts: () => EmbeddedFont[]
+}
+
 export class ExportService {
   private readonly projects: ProjectsRepo
 
@@ -52,12 +65,13 @@ export class ExportService {
     private readonly db: Db,
     private readonly sources: { manuscript: ManuscriptService; library: LibraryService },
     private readonly files: FileChoices,
-    private readonly fonts: () => string = () => ''
+    private readonly fonts: () => string = () => '',
+    private readonly pageAssets: PageAssets = { css: '', fonts: () => [] }
   ) {
     this.projects = new ProjectsRepo(db)
   }
 
-  async book(projectId: string, request: unknown): Promise<{ saved: boolean }> {
+  async book(projectId: string, request: unknown): Promise<{ saved: boolean; pages: number }> {
     if (!isRecord(request) || !FORMATS.includes(request.format as ExportFormat)) {
       throw new ValidationError('Unknown kind of export')
     }
@@ -66,12 +80,12 @@ export class ExportService {
       throw new ValidationError('Unknown chapter')
     }
     const format = request.format as ExportFormat
-    const book = this.read(projectId, chapterId)
+    const { book, size } = this.read(projectId, chapterId)
     const name = fileNameFrom(chapterId ? book.chapters[0].title : book.title)
 
     if (format === 'markdown') {
       const parent = await this.files.folder()
-      if (!parent) return { saved: false }
+      if (!parent) return { saved: false, pages: 0 }
       const folder = freshFolder(parent, name)
       const width = String(book.chapters.length).length
       book.chapters.forEach((chapter, index) => {
@@ -81,18 +95,23 @@ export class ExportService {
           chapterToMarkdown(chapter)
         )
       })
-      return { saved: true }
+      return { saved: true, pages: 0 }
     }
 
+    const pages = this.pagesOf(book, request.pages)
     const file = await this.files.saveAs(`${name}.${format}`, format)
-    if (!file) return { saved: false }
+    if (!file) return { saved: false, pages: 0 }
+    const metrics = pageMetrics(size)
     writeWhole(
       file,
       format === 'pdf'
-        ? await this.files.printPdf(bookToHtml(book, this.fonts()))
-        : bookToDocx(book)
+        ? await this.files.printPdf(
+            bookToHtml(book, this.fonts(), this.pageAssets.css, metrics, pages),
+            size
+          )
+        : bookToDocx(book, metrics, pages, this.pageAssets.fonts())
     )
-    return { saved: true }
+    return { saved: true, pages: bookPageCount({ ...book, cover: format === 'pdf' ? book.cover : null }, pages) }
   }
 
   async save(projectId: string): Promise<{ saved: boolean }> {
@@ -117,7 +136,17 @@ export class ExportService {
     return { projectId: importNovel(this.db, readFileSync(file, 'utf8')) }
   }
 
-  private read(projectId: string, chapterId: string | null): Book {
+  private pagesOf(book: Book, raw: unknown): Record<string, BreakAddress[]> {
+    if (!isRecord(raw)) throw new ValidationError('The page breaks are missing')
+    const pages: Record<string, BreakAddress[]> = {}
+    for (const chapter of book.chapters) {
+      if (!Object.hasOwn(raw, chapter.id)) throw new ValidationError('The page breaks are missing')
+      pages[chapter.id] = validBreaks(chapter.body, raw[chapter.id])
+    }
+    return pages
+  }
+
+  private read(projectId: string, chapterId: string | null): { book: Book; size: PageSize } {
     const project = this.require(projectId)
     const { manuscript, library } = this.sources
     const all = chaptersOf(manuscript.list(project.id))
@@ -125,16 +154,20 @@ export class ExportService {
     if (wanted.length === 0) throw new ValidationError('There is nothing to export yet')
     const novel = library.overview().novels.find((candidate) => candidate.id === project.id)
     return {
-      title: project.title,
-      author: library.writer().name,
-      language: project.language,
-      cover: chapterId === null ? (novel?.cover ?? null) : null,
-      titlePage: chapterId === null,
-      chapters: wanted.map((chapter) => ({
-        title: chapter.title,
-        direction: chapter.direction,
-        body: manuscript.get(chapter.id).body as DocNode | null
-      }))
+      size: novel?.pageSize ?? DEFAULT_PAGE_SIZE,
+      book: {
+        title: project.title,
+        author: library.writer().name,
+        language: project.language,
+        cover: chapterId === null ? (novel?.cover ?? null) : null,
+        titlePage: chapterId === null,
+        chapters: wanted.map((chapter) => ({
+          id: chapter.id,
+          title: chapter.title,
+          direction: chapter.direction,
+          body: manuscript.get(chapter.id).body as DocNode | null
+        }))
+      }
     }
   }
 

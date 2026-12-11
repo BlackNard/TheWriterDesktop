@@ -114,3 +114,12 @@
   pointer-events: none;
   contain: layout style;
 }
+
+.page-text p.split-tail,
+.page-text li.split-tail > p:first-child {
+  text-indent: 0;
+}
+
+.page-text p.split-head[data-align='justify'] {
+  text-align-last: justify;
+}
