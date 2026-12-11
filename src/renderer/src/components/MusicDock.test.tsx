@@ -178,6 +178,18 @@ describe('track details', () => {
     expect(await screen.findByText('The Gutters')).toBeVisible()
   })
 
+  it('returns focus to the edit button after saving and after cancelling', async () => {
+    const user = await open()
+    await addFiles(user)
+    const edit = () => screen.getByRole('button', { name: fill(m.edit, 'Rain') })
+    await user.click(edit())
+    await user.click(screen.getByRole('button', { name: m.save }))
+    await waitFor(() => expect(edit()).toHaveFocus())
+    await user.click(edit())
+    await user.click(screen.getByRole('button', { name: m.cancel }))
+    await waitFor(() => expect(edit()).toHaveFocus())
+  })
+
   it('cancels an edit with Escape without closing the player', async () => {
     const user = await open()
     await addFiles(user)
@@ -235,6 +247,29 @@ describe('playlists', () => {
     expect(api.music.renamePlaylist).toHaveBeenCalledWith('list-1', 'Storms')
     expect(await screen.findByRole('option', { name: 'Storms' })).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: m.playlistName })).not.toBeInTheDocument()
+  })
+
+  it('returns focus to the rename button after renaming or cancelling', async () => {
+    const user = await open()
+    await playlist(user)
+    await user.click(screen.getByRole('button', { name: m.renamePlaylist }))
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.getByRole('button', { name: m.renamePlaylist })).toHaveFocus())
+    await user.click(screen.getByRole('button', { name: m.renamePlaylist }))
+    await user.type(screen.getByRole('textbox', { name: m.playlistName }), 'x{Enter}')
+    await waitFor(() => expect(screen.getByRole('button', { name: m.renamePlaylist })).toHaveFocus())
+  })
+
+  it('does not grab focus later when a move failed', async () => {
+    const user = await open()
+    await playlist(user)
+    api.music.reorderPlaylist.mockRejectedValueOnce(new Error('internal'))
+    await user.click(screen.getByRole('button', { name: fill(m.moveDown, 'Rain') }))
+    await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: m.addFiles }))
+    await waitFor(() => expect(api.music.addFiles).toHaveBeenCalledTimes(4))
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: fill(m.moveDown, 'Rain') })).not.toHaveFocus()
   })
 
   it('moves tracks with the buttons and keeps focus on the moved track', async () => {

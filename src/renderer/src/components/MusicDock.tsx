@@ -105,7 +105,7 @@ export function MusicDock() {
         return
       }
     }
-  }, [library])
+  }, [library, editing, renaming])
 
   const list = library?.playlists.find((candidate) => candidate.id === listId)
   const shown = list
@@ -144,7 +144,9 @@ export function MusicDock() {
     const [moved] = ids.splice(from, 1)
     ids.splice(to, 0, moved)
     refocus.current = focus
-    void change(() => getApi().music.reorderPlaylist(list.id, ids))
+    void change(() => getApi().music.reorderPlaylist(list.id, ids)).then((moved) => {
+      if (!moved) refocus.current = []
+    })
   }
 
   function move(index: number, delta: -1 | 1, focus: string[]) {
@@ -174,15 +176,25 @@ export function MusicDock() {
     event.preventDefault()
     if (!editTitle.trim()) return
     void change(() => getApi().music.editTrack(track.id, editTitle, editArtist)).then((saved) => {
-      if (saved) setEditing(null)
+      if (saved) closeEdit(track.id)
     })
+  }
+
+  function closeEdit(id: string) {
+    refocus.current = [`${id}:edit`]
+    setEditing(null)
+  }
+
+  function closeRename() {
+    refocus.current = ['rename']
+    setRenaming(false)
   }
 
   function saveRename(event: FormEvent) {
     event.preventDefault()
     if (!list || !renameText.trim()) return
     void change(() => getApi().music.renamePlaylist(list.id, renameText)).then((saved) => {
-      if (saved) setRenaming(false)
+      if (saved) closeRename()
     })
   }
 
@@ -494,6 +506,7 @@ export function MusicDock() {
                   variant="ghost"
                   icon
                   size="sm"
+                  data-focus="rename"
                   aria-label={t('music.renamePlaylist')}
                   title={t('music.renamePlaylist')}
                   onClick={() => {
@@ -522,7 +535,7 @@ export function MusicDock() {
               <form
                 className="mp-row"
                 onSubmit={saveRename}
-                onKeyDown={(event) => stopEscape(event, () => setRenaming(false))}
+                onKeyDown={(event) => stopEscape(event, closeRename)}
               >
                 <input
                   type="text"
@@ -534,7 +547,7 @@ export function MusicDock() {
                   onChange={(event) => setRenameText(event.target.value)}
                 />
                 <Button type="submit">{t('music.save')}</Button>
-                <Button type="button" variant="ghost" onClick={() => setRenaming(false)}>
+                <Button type="button" variant="ghost" onClick={closeRename}>
                   {t('music.cancel')}
                 </Button>
               </form>
@@ -568,7 +581,7 @@ export function MusicDock() {
                       <form
                         className="mp-edit"
                         onSubmit={(event) => saveEdit(event, track)}
-                        onKeyDown={(event) => stopEscape(event, () => setEditing(null))}
+                        onKeyDown={(event) => stopEscape(event, () => closeEdit(track.id))}
                       >
                         <input
                           type="text"
@@ -592,7 +605,7 @@ export function MusicDock() {
                           <Button type="submit" size="sm">
                             {t('music.save')}
                           </Button>
-                          <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)}>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => closeEdit(track.id)}>
                             {t('music.cancel')}
                           </Button>
                         </div>
@@ -699,6 +712,7 @@ export function MusicDock() {
                       variant="ghost"
                       icon
                       size="sm"
+                      data-focus={`${track.id}:edit`}
                       aria-label={t('music.edit', labels)}
                       title={t('music.edit', labels)}
                       onClick={() => startEdit(track)}
