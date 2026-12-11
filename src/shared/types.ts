@@ -1,3 +1,5 @@
+import type { PageSize } from './pageSetup'
+
 export type Language = 'en' | 'ar'
 
 export type ThemeSetting = 'system' | 'light' | 'dark'
@@ -21,6 +23,7 @@ export interface NovelDetails {
   period: string
   targetWords: number
   deadline: string
+  pageSize: PageSize
 }
 
 export interface Novel extends Project, NovelDetails {

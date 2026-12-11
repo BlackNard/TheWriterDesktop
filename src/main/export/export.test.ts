@@ -179,6 +179,26 @@ describe('ExportService', () => {
     expect(db.all('SELECT id FROM projects')).toHaveLength(3)
   })
 
+  it('keeps the page size through a saved novel file, and defaults old files to A4', async () => {
+    library.update(project, { pageSize: 'letter' })
+    await exports.save(project)
+    const file = join(folder, 'Tides.twnovel')
+    const copy = (await exports.load()).projectId!
+    expect(db.get('SELECT page_size AS pageSize FROM projects WHERE id = ?', copy)).toEqual({
+      pageSize: 'letter'
+    })
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    delete parsed.tables.projects[0].page_size
+    writeFileSync(file, JSON.stringify(parsed))
+    const older = (await exports.load()).projectId!
+    expect(db.get('SELECT page_size AS pageSize FROM projects WHERE id = ?', older)).toEqual({
+      pageSize: 'a4'
+    })
+    parsed.tables.projects[0].page_size = 'a5'
+    writeFileSync(file, JSON.stringify(parsed))
+    await expect(exports.load()).rejects.toThrow(ValidationError)
+  })
+
   it('imports a novel whose last chapter is gone and whose idea moved away', async () => {
     const ideas = new IdeasService(db)
     const board = new IdeaBoardService(db, {

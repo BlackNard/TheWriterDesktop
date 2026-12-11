@@ -22,7 +22,7 @@ const SELECT_NOVELS = `
   SELECT id, title, blueprint_id AS blueprintId, summary, language,
          created_at AS createdAt, updated_at AS updatedAt,
          genre, period, target_words AS targetWords, deadline,
-         last_chapter_id AS lastChapterId
+         page_size AS pageSize, last_chapter_id AS lastChapterId
   FROM projects
 `
 
@@ -44,7 +44,7 @@ export class LibraryRepo {
     this.db.run(
       `UPDATE projects
        SET title = ?, summary = ?, genre = ?, period = ?, target_words = ?, deadline = ?,
-           updated_at = ?
+           page_size = ?, updated_at = ?
        WHERE id = ?`,
       row.title,
       row.summary,
@@ -52,6 +52,7 @@ export class LibraryRepo {
       row.period,
       row.targetWords,
       row.deadline,
+      row.pageSize,
       row.updatedAt,
       row.id
     )

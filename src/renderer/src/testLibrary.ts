@@ -16,6 +16,7 @@ export function fakeLibrary(projects: Project[], list: () => Promise<Project[]>)
     period: '',
     targetWords: 0,
     deadline: '',
+    pageSize: 'a4',
     words: 0,
     chapters: 0,
     continueAt: null,

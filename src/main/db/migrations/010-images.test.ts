@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase, type Db } from '../db'
 import { currentVersion, runMigrations } from '../migrate'
 import { MIGRATIONS } from './index'
+import { rowsOf } from './rowsOf'
 
 const SCHEMA_9 = readFileSync(join(__dirname, '../fixtures/schema-9.sql'), 'utf8')
 const PROJECT = '11111111-1111-4111-8111-111111111111'
@@ -41,7 +42,7 @@ const TABLES = [
   'sprints'
 ]
 
-const everything = () => TABLES.map((table) => db.all(`SELECT * FROM ${table}`))
+const everything = () => TABLES.map((table) => rowsOf(db, table))
 
 const entity = (id: string) =>
   db.run(

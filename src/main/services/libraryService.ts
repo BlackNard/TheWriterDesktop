@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { isDay, localDay, NOVEL_LIMITS, streaks } from '@shared/novel'
+import { isPageSize } from '@shared/pageSetup'
 import type {
   EditedChapter,
   LibraryOverview,
@@ -21,7 +22,8 @@ const NOVEL_KEYS: readonly string[] = [
   'period',
   'targetWords',
   'deadline',
-  'summary'
+  'summary',
+  'pageSize'
 ]
 const WRITER_KEYS: readonly string[] = ['name', 'dailyGoal']
 
@@ -102,7 +104,7 @@ export class LibraryService {
     const row = this.require(id)
     const changes = requirePatch(patch, NOVEL_KEYS)
     if (Object.keys(changes).length === 0) return this.describe(row)
-    const { title, genre, period, targetWords, deadline, summary } = changes
+    const { title, genre, period, targetWords, deadline, summary, pageSize } = changes
     if (title !== undefined) row.title = normalizeTitle(title)
     if (genre !== undefined) row.genre = requireShort(genre, NOVEL_LIMITS.genre, 'Genre').trim()
     if (period !== undefined) {
@@ -113,6 +115,10 @@ export class LibraryService {
       row.targetWords = requireCount(targetWords, NOVEL_LIMITS.targetWords, 'Target')
     }
     if (deadline !== undefined) row.deadline = requireDeadline(deadline)
+    if (pageSize !== undefined) {
+      if (!isPageSize(pageSize)) throw new ValidationError('A page size is A4 or Letter')
+      row.pageSize = pageSize
+    }
     row.updatedAt = this.now().toISOString()
     this.repo.save(row)
     return this.describe(row)

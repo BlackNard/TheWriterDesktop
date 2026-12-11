@@ -40,7 +40,8 @@ describe('migration 005', () => {
       period: '',
       target_words: 0,
       deadline: '',
-      last_chapter_id: null
+      last_chapter_id: null,
+      page_size: 'a4'
     })
     expect(db.all('SELECT * FROM writing_days')).toEqual([])
     expect(db.all('SELECT * FROM assets')).toEqual([])

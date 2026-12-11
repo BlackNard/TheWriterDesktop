@@ -12,6 +12,7 @@ import { ideaBoard } from './012-idea-board'
 import { dayChapters } from './013-day-chapters'
 import { music } from './014-music'
 import { musicDetails } from './015-music-details'
+import { pageSetup } from './016-page-setup'
 import { sprints } from './009-sprints'
 import { images } from './010-images'
 
@@ -30,5 +31,6 @@ export const MIGRATIONS: Migration[] = [
   ideaBoard,
   dayChapters,
   music,
-  musicDetails
+  musicDetails,
+  pageSetup
 ]
