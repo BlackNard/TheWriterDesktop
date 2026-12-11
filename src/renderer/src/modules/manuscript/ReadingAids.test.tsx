@@ -226,7 +226,7 @@ describe('overused words', () => {
     await user.click(toggle(o.title))
     await replace(editor, 'lantern lantern lantern lantern lantern lantern')
     await waitFor(() => expect(listed()).toEqual([['lantern', '6']]), { timeout: 3000 })
-    expect(marks(editor)).toHaveLength(6)
+    await waitFor(() => expect(marks(editor)).toHaveLength(6), { timeout: 3000 })
   })
 
   it('works on the free writing page', async () => {
