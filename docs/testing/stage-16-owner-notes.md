@@ -41,7 +41,7 @@ A new **Notes** section in the menu.
 5. Write a note with a `[[` link and a `#tag`. Try **Search all notes**, **New folder** and **Notes graph**.
 6. **Import from Obsidian** with your own vault, in the sample data first. Every note arrives in Notes with its folders, uncategorised. Import it again: nothing is added twice.
 
-## 5. Your notes on the import (second build)
+## 5. Your notes on the import (third build)
 
 Import your vault into one of the sample novels.
 
@@ -49,8 +49,9 @@ Import your vault into one of the sample novels.
 2. Arabic notes read from right to left, lists and headings included, while English lines in them stay left to right.
 3. Click links inside notes. Each opens the right note; the back arrow returns you.
 4. **Notes graph** shows the links, fits the window, and has zoom and fit buttons.
-5. The writing area is larger. The list button hides the note list for more room.
+5. The writing area is larger, with no outline around it. The arrow at the top of the note list collapses it, and the arrow left in its place brings it back.
 6. Scrollbars match the app in both themes, everywhere.
+7. **Saved** stays at the bottom of the writing area, whatever the length of the note.
 
 If a link still does not open, tell us how it is written in Obsidian, for example `[[Name]]` or `[text](folder/file.md)`.
 

@@ -1166,7 +1166,8 @@
     "generalNote": "General note",
     "deleteBody": "This deletes the note everywhere it is filed.",
     "deleteFolderBody": "The notes and folders inside move up. Nothing else is deleted.",
-    "showList": "Note list",
+    "showList": "Show the note list",
+    "hideList": "Hide the note list",
     "back": "Back to the previous note"
   }
 }

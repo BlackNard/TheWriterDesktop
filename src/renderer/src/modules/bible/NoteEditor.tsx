@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next'
 import { getApi } from '../../api'
 import { Icon } from '../../components/Icon'
 import { flushSave, queueSave } from '../../state/autosave'
-import { SaveIndicator } from '../manuscript/SaveIndicator'
 import { SizeLimit } from '../manuscript/sizeLimit'
 import { TextDirection } from './textDirection'
 import { suggestionsFor, WikiLinks, type Suggest } from './wikiLinks'
@@ -228,7 +227,6 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
           ))}
         </ul>
       )}
-      <SaveIndicator saveKey={key} />
     </div>
   )
 }

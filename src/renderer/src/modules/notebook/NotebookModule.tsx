@@ -23,10 +23,29 @@ import { Backlinks } from '../bible/Backlinks'
 import { ForceGraph, type GraphControls } from '../bible/ForceGraph'
 import { NoteEditor, noteKey } from '../bible/NoteEditor'
 import { moduleLabel } from '../label'
+import { SaveIndicator } from '../manuscript/SaveIndicator'
 import { FilingBar } from './FilingBar'
 import { VaultImport } from './VaultImport'
 
 const SEARCH_DELAY = 150
+
+const LIST_KEY = 'notes.list'
+
+function storedListShown(): boolean {
+  try {
+    return localStorage.getItem(LIST_KEY) !== 'hidden'
+  } catch {
+    return true
+  }
+}
+
+function storeListShown(shown: boolean) {
+  try {
+    localStorage.setItem(LIST_KEY, shown ? 'shown' : 'hidden')
+  } catch {
+    return
+  }
+}
 
 function useNotebook(projectId: string) {
   const [notes, setNotes] = useState<NoteEntry[] | null>(null)
@@ -119,7 +138,11 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
   const [revision, setRevision] = useState(0)
   const found = useSearch(projectId, query, notes)
   const selectedId = itemId ?? null
-  const [listShown, setListShown] = useState(true)
+  const [listShown, setListShownState] = useState(storedListShown)
+  const setListShown = (shown: boolean) => {
+    setListShownState(shown)
+    storeListShown(shown)
+  }
   const [trail, setTrail] = useState<string[]>([])
   const controls = useRef<GraphControls>(null)
   const previous = useRef(selectedId)
@@ -388,15 +411,6 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
         <div className="bw-head-actions">
           <Button
             icon
-            aria-label={t('notebook.showList')}
-            title={t('notebook.showList')}
-            aria-pressed={listShown}
-            onClick={() => setListShown(!listShown)}
-          >
-            <Icon name="list" size={16} />
-          </Button>
-          <Button
-            icon
             aria-label={t('notebook.back')}
             title={t('notebook.back')}
             disabled={!canGoBack}
@@ -456,7 +470,28 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
         </p>
       )}
       <div className={listShown ? 'bw-notes' : 'bw-notes focused'}>
+        {!listShown && (
+          <div className="bw-list-rail">
+            <Button
+              icon
+              aria-label={t('notebook.showList')}
+              title={t('notebook.showList')}
+              onClick={() => setListShown(true)}
+            >
+              <Icon name="chevron-right" size={16} className="flip" />
+            </Button>
+          </div>
+        )}
         <aside className="bw-notes-side" aria-label={t('notebook.list')} hidden={!listShown}>
+          <Button
+            icon
+            className="bw-collapse"
+            aria-label={t('notebook.hideList')}
+            title={t('notebook.hideList')}
+            onClick={() => setListShown(false)}
+          >
+            <Icon name="chevron-left" size={16} className="flip" />
+          </Button>
           {folderName !== null && (
             <form className="bw-folder-form" onSubmit={addFolder}>
               <input
@@ -632,6 +667,11 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
                 onOpen={open}
               />
               <Backlinks projectId={projectId} noteId={document.id} ownerId={null} />
+            </div>
+          )}
+          {document && !graphShown && (
+            <div className="note-status">
+              <SaveIndicator saveKey={noteKey(document.id)} />
             </div>
           )}
         </div>

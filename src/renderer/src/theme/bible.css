@@ -1261,7 +1261,12 @@ button.bw-chip {
 }
 
 .module.notebook .bw-notes.focused {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.module.notebook .bw-notes-side > .bw-collapse {
+  align-self: flex-end;
+  flex-shrink: 0;
 }
 
 .module.notebook .bw-notes-side[hidden] {
@@ -1334,4 +1339,17 @@ button.bw-chip {
 
 .web-scope .bw-editor-area .ProseMirror:focus-visible {
   outline: none;
+}
+
+.note-status {
+  position: sticky;
+  inset-block-end: 0;
+  flex-shrink: 0;
+  min-block-size: 2rem;
+  margin-block-start: auto;
+  padding: var(--space-1) var(--space-4);
+  border-block-start: 1px solid var(--w-border);
+  background: var(--w-surface);
+  color: var(--w-text-muted);
+  font-size: 0.8rem;
 }

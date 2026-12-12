@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
 import { discardSaves, flushSave, pendingValue } from '../../state/autosave'
 import { trackSave } from '../../state/flush'
+import { SaveIndicator } from '../manuscript/SaveIndicator'
 import { Backlinks } from './Backlinks'
 import { NoteEditor, noteKey } from './NoteEditor'
 
@@ -538,6 +539,11 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
               noteId={document.id}
               ownerId={entry.id}
             />
+          </div>
+        )}
+        {document && (
+          <div className="note-status">
+            <SaveIndicator saveKey={noteKey(document.id)} />
           </div>
         )}
       </div>

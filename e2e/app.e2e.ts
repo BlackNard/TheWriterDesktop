@@ -2293,16 +2293,25 @@ test('imports an Obsidian vault into Notes, then files and unfiles a note', asyn
     await expect(page.getByRole('textbox', { name: /Pier/ })).toBeVisible()
     await page.getByRole('button', { name: 'Back to the previous note' }).click()
     await expect(editor).toBeVisible()
-    await page.getByRole('button', { name: 'Note list' }).click()
+    await page.getByRole('button', { name: 'Hide the note list' }).click()
+    await shot(page, 'vault-list-hidden')
     const area = (await page.locator('.bw-notes-main').boundingBox())!
     expect(area.width).toBeGreaterThan((await page.evaluate(() => innerWidth)) * 0.9)
-    await page.getByRole('button', { name: 'Note list' }).click()
+    await page.getByRole('button', { name: 'Show the note list' }).click()
     await page.getByRole('button', { name: 'Notes graph' }).click()
     await expect(page.getByRole('group', { name: 'Notes graph' })).toBeVisible()
     await shot(page, 'vault-graph')
     await page.getByRole('button', { name: 'Notes graph' }).click()
     await page.getByRole('button', { name: 'Pier', exact: true }).click()
     await expect(page.getByRole('textbox', { name: /Pier/ })).toContainText('A cold pier')
+    await editor.page().locator('.bw-editor-area .ProseMirror').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' x')
+    const status = page.locator('.note-status')
+    await expect(status).toContainText('Saved')
+    const main = (await page.locator('.bw-notes-main').boundingBox())!
+    const line = (await status.boundingBox())!
+    expect(Math.abs(main.y + main.height - line.y - line.height)).toBeLessThan(3)
     await shot(page, 'vault-note')
   })
 

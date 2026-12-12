@@ -242,15 +242,24 @@ describe('the general notes', () => {
     await waitFor(() => expect(directions().slice(0, 3)).toEqual(['rtl', 'ltr', 'rtl']))
   })
 
-  it('can hide the note list to give the writing the whole window', async () => {
+  it('collapses the note list from the list itself and reopens it', async () => {
     await add('Rumour')
     const user = await open()
-    const toggle = screen.getByRole('button', { name: n.showList })
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    await user.click(toggle)
+    const aside = () => screen.getByRole('complementary', { name: n.list })
+    await user.click(within(aside()).getByRole('button', { name: n.hideList }))
     expect(screen.queryByRole('list', { name: n.list })).toBeNull()
-    await user.click(toggle)
+    await user.click(screen.getByRole('button', { name: n.showList }))
     expect(list()).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: n.showList })).toBeNull()
+  })
+
+  it('remembers that the note list was collapsed', async () => {
+    await add('Rumour')
+    localStorage.setItem('notes.list', 'hidden')
+    const user = openWorkspace(api, '/project/p1/notebook')
+    await user.click(await screen.findByRole('button', { name: n.showList }))
+    expect(list()).toBeInTheDocument()
+    expect(localStorage.getItem('notes.list')).toBe('shown')
   })
 
   it('goes back to the note a link was followed from and reveals its folder', async () => {
@@ -296,7 +305,7 @@ describe('the general notes', () => {
 
   it('brings the list back to name a new folder', async () => {
     const user = await open()
-    await user.click(screen.getByRole('button', { name: n.showList }))
+    await user.click(screen.getByRole('button', { name: n.hideList }))
     await user.click(screen.getByRole('button', { name: en.bible.newFolder }))
     expect(screen.getByRole('textbox', { name: en.bible.folderName })).toBeInTheDocument()
     expect(list()).toBeInTheDocument()
@@ -326,5 +335,35 @@ describe('the general notes', () => {
     await current('Gamma')
     await user.click(back())
     await current('Alpha')
+  })
+
+  it('keeps the save status in one place, outside the writing that scrolls', async () => {
+    const { id } = await add('Rumour')
+    await api.notes.file(id, mara)
+    const fixed = async () => {
+      typeInto(await editorBox(), 'x')
+      await act(() => flushPendingEdits())
+      const pane = document.querySelector('.bw-editor-pane') as HTMLElement
+      const status = document.querySelector('.bw-notes-main > .note-status') as HTMLElement
+      expect(status).toHaveTextContent(en.editor.saved)
+      expect(within(pane).queryByText(en.editor.saved)).toBeNull()
+    }
+    const user = await open()
+    await user.click(row('Rumour'))
+    await fixed()
+    await user.click(screen.getByRole('button', { name: n.graph }))
+    expect(document.querySelector('.note-status')).toBeNull()
+  })
+
+  it('keeps the save status in the same place in a profile', async () => {
+    const { id } = await add('Rumour')
+    await api.notes.file(id, mara)
+    const user = openWorkspace(api, `/project/p1/bible/${mara}?tab=notes`)
+    await user.click(await screen.findByRole('button', { name: 'Rumour' }))
+    typeInto(await editorBox(), 'x')
+    await act(() => flushPendingEdits())
+    expect(document.querySelector('.bw-notes-main > .note-status')).toHaveTextContent(
+      en.editor.saved
+    )
   })
 })
