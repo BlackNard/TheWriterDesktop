@@ -6,6 +6,7 @@ import { GoalsModule } from './goals/GoalsModule'
 import { IdeasModule } from './ideas/IdeasModule'
 import { ManuscriptModule } from './manuscript/ManuscriptModule'
 import { ModulePlaceholder } from './ModulePlaceholder'
+import { NotebookModule } from './notebook/NotebookModule'
 import { ScenarioModule } from './scenario/ScenarioModule'
 
 type ModuleComponent = ComponentType<{ projectId: string; itemId?: string }>
@@ -24,5 +25,6 @@ export const MODULE_COMPONENTS: Record<ModuleId, ModuleComponent> = {
   bible: BibleModule,
   ideas: IdeasModule,
   plot: ScenarioModule,
-  goals: GoalsModule
+  goals: GoalsModule,
+  notebook: NotebookModule
 }

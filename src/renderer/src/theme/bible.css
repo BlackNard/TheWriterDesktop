@@ -1209,3 +1209,44 @@ button.bw-chip {
 .bw-card-panel .bw-tags {
   margin-block-start: var(--space-3);
 }
+
+.bw-graph .graph-node.note circle {
+  fill: var(--mark-blue);
+}
+
+.nb-filing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nb-filing-label {
+  color: var(--w-text-muted);
+}
+
+.nb-filing .bw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.nb-filed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-small);
+}
+
+.nb-folder .bw-folder-notes {
+  margin-inline-start: var(--space-3);
+}
+
+.nb-graph {
+  flex: 1;
+  min-block-size: 24rem;
+}
+
+.module.notebook .bw-notes {
+  block-size: calc(100vh - 13rem);
+}

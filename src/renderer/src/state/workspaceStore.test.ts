@@ -68,7 +68,7 @@ describe('workspace store', () => {
     const create = store().apply((layout) => createGroup(layout, 'Writing', () => 'g1').layout)
     const assign = store().apply((layout) => assignGroup(layout, 'bible', 'g1'))
     await Promise.all([expect(create).rejects.toThrow(), expect(assign).rejects.toThrow()])
-    expect(store().layout).toEqual(createLayout(['manuscript', 'bible', 'plot', 'ideas']))
+    expect(store().layout).toEqual(createLayout(['manuscript', 'bible', 'plot', 'ideas', 'notebook']))
   })
 
   it('does not show another project while the new one loads', async () => {
@@ -77,7 +77,7 @@ describe('workspace store', () => {
     expect(store().projectId).toBe('p2')
     expect(store().layout).toBeNull()
     await loading
-    expect(store().layout?.modules).toHaveLength(4)
+    expect(store().layout?.modules).toHaveLength(5)
   })
 
   it('ignores a slow load of the previous project', async () => {
@@ -88,7 +88,7 @@ describe('workspace store', () => {
     slow.release(createLayout(['manuscript']))
     await first
     expect(store().projectId).toBe('p2')
-    expect(store().layout?.modules).toHaveLength(4)
+    expect(store().layout?.modules).toHaveLength(5)
   })
 
   it('saves pending changes to their own project after a switch and keeps them off screen', async () => {
@@ -102,7 +102,7 @@ describe('workspace store', () => {
     slow.release(api.workspace.save.mock.calls[0][1])
     await Promise.all([first, second])
     expect(store().projectId).toBe('p2')
-    expect(store().layout?.modules).toHaveLength(4)
+    expect(store().layout?.modules).toHaveLength(5)
     expect(api.workspace.save.mock.calls.map(([id]) => id)).toEqual(['p1', 'p1'])
     expect(hidden(api.workspace.save.mock.calls[1][1])).toEqual(['bible', 'plot'])
   })
@@ -116,7 +116,7 @@ describe('workspace store', () => {
     slow.fail(internal())
     await expect(failing).rejects.toThrow()
     expect(store().failure).toBeNull()
-    expect(store().layout?.modules).toHaveLength(4)
+    expect(store().layout?.modules).toHaveLength(5)
   })
 
   it('waits for pending saves before reloading a project', async () => {

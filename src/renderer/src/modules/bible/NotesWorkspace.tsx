@@ -1,9 +1,9 @@
 import { NOTE_TEMPLATES, templateBody } from '@shared/notes'
-import type { Backlink, BibleEntry, DocNode, LinkTarget, NoteDocument, NoteEntry } from '@shared/types'
+import type { BibleEntry, DocNode, LinkTarget, NoteDocument, NoteEntry } from '@shared/types'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { getApi } from '../../api'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
 import { discardSaves, flushSave, pendingValue } from '../../state/autosave'
 import { trackSave } from '../../state/flush'
+import { Backlinks } from './Backlinks'
 import { NoteEditor, noteKey } from './NoteEditor'
 
 function useNotes(ownerId: string, projectId: string) {
@@ -36,41 +37,6 @@ function useNotes(ownerId: string, projectId: string) {
   }, [refresh])
 
   return { notes, setNotes, targets, failure, setFailure, refresh }
-}
-
-function Backlinks({ noteId, ownerId }: { noteId: string; ownerId: string }) {
-  const { t } = useTranslation()
-  const [links, setLinks] = useState<Backlink[]>([])
-  useEffect(() => {
-    let current = true
-    getApi()
-      .notes.backlinks(noteId)
-      .then(
-        (found) => current && setLinks(found),
-        () => undefined
-      )
-    return () => {
-      current = false
-    }
-  }, [noteId])
-  if (links.length === 0) return null
-  return (
-    <div className="backlinks">
-      <h3>{t('bible.linkedFrom')}</h3>
-      <ul>
-        {links.map((link) => (
-          <li key={link.noteId}>
-            <Link to={`../${link.ownerId}?tab=notes`} relative="path" state={{ note: link.noteId }}>
-              <bdi>{link.noteTitle}</bdi>
-            </Link>{' '}
-            <span className="muted">
-              <bdi>{link.ownerId === ownerId ? t('bible.thisProfile') : link.ownerTitle}</bdi>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
 }
 
 export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direction: 'ltr' | 'rtl' }) {
@@ -112,7 +78,7 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
         const stored = await getApi().notes.get(selectedId)
         const unsaved = pendingValue<DocumentNode>(noteKey(selectedId))
         const loaded = unsaved ? { ...stored, body: unsaved.toJSON() as DocNode } : stored
-        if (current && loaded.ownerId === entry.id) {
+        if (current && loaded.filedUnder.includes(entry.id)) {
           setDocument(loaded)
           setTitle(loaded.title)
         } else if (current) {
@@ -203,13 +169,28 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
     }
   }
 
+  async function removeSelected() {
+    if (!document) return
+    const { id } = document
+    try {
+      await flushSave(noteKey(id))
+      await trackSave(getApi().notes.unfile(id, entry.id))
+      setSelectedId(null)
+      void refresh()
+    } catch (error) {
+      setFailure(errorKey(error))
+    }
+  }
+
   function open(id: string) {
     const target = targets.find((candidate) => candidate.id === id)
     if (!target) {
       setFailure('bible.linkMissing')
       return
     }
-    if (target.typeKey === 'note') {
+    if (target.typeKey === 'note' && target.ownerId === '') {
+      void navigate(`/project/${entry.projectId}/notebook/${target.id}`)
+    } else if (target.typeKey === 'note') {
       void navigate(`/project/${entry.projectId}/bible/${target.ownerId}?tab=notes`, {
         state: { note: target.id }
       })
@@ -476,7 +457,7 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
             )
           })}
         </ul>
-        <Backlinks noteId={entry.id} ownerId={entry.id} />
+        <Backlinks projectId={entry.projectId} noteId={entry.id} ownerId={entry.id} />
       </aside>
       <div className="bw-notes-main">
         {!document && (
@@ -501,34 +482,41 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
               }}
             />
             <div className="bw-note-meta">
-              <select
-                aria-label={t('bible.folder')}
-                value={document.folderId ?? ''}
-                onChange={(event) => void moveNote(document.id, event.target.value || null)}
-              >
-                <option value="">{t('bible.noFolder')}</option>
-                {folders.map((folder) => (
-                  <option key={folder.id} value={folder.id}>
-                    {folder.title}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label={t('bible.moveToProfile')}
-                value=""
-                onChange={(event) => {
-                  if (event.target.value) void transferSelected(event.target.value)
-                }}
-              >
-                <option value="">{t('bible.moveToProfile')}</option>
-                {targets
-                  .filter((target) => target.typeKey !== 'note' && target.id !== entry.id)
-                  .map((target) => (
-                    <option key={target.id} value={target.id}>
-                      {target.title}
+              {document.ownerId === entry.id && (
+                <>
+                <select
+                  aria-label={t('bible.folder')}
+                  value={document.folderId ?? ''}
+                  onChange={(event) => void moveNote(document.id, event.target.value || null)}
+                >
+                  <option value="">{t('bible.noFolder')}</option>
+                  {folders.map((folder) => (
+                    <option key={folder.id} value={folder.id}>
+                      {folder.title}
                     </option>
                   ))}
-              </select>
+                </select>
+                <select
+                  aria-label={t('bible.moveToProfile')}
+                  value=""
+                  onChange={(event) => {
+                    if (event.target.value) void transferSelected(event.target.value)
+                  }}
+                >
+                  <option value="">{t('bible.moveToProfile')}</option>
+                  {targets
+                    .filter((target) => target.typeKey !== 'note' && target.id !== entry.id)
+                    .map((target) => (
+                      <option key={target.id} value={target.id}>
+                        {target.title}
+                      </option>
+                    ))}
+                </select>
+                </>
+              )}
+              <Button size="sm" onClick={() => void removeSelected()}>
+                {t('bible.removeFromProfile')}
+              </Button>
               <Button
                 variant="danger"
                 size="sm"
@@ -545,7 +533,11 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
               onSaved={() => void refresh()}
               onOpen={open}
             />
-            <Backlinks noteId={document.id} ownerId={entry.id} />
+            <Backlinks
+              projectId={entry.projectId}
+              noteId={document.id}
+              ownerId={entry.id}
+            />
           </div>
         )}
       </div>
@@ -561,7 +553,7 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
             ]
             const left = await trackSave(getApi().notes.delete(deleting.id))
             discardSaves(gone)
-            setNotes(left)
+            setNotes(left.filter((note) => note.filedUnder.includes(entry.id)))
             if (selectedId && gone.includes(selectedId)) setSelectedId(null)
             setDeleting(null)
             void refresh()

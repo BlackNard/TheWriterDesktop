@@ -2464,6 +2464,10 @@ button.novel-continue {
   fill: var(--color-text-muted);
 }
 
+.graph-node.note circle {
+  fill: var(--mark-blue);
+}
+
 .graph-node.term circle {
   fill: var(--color-danger);
 }

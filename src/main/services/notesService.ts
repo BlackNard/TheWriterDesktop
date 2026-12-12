@@ -103,49 +103,6 @@ export class NotesService {
     })
   }
 
-  bulk(projectId: string) {
-    const rows = this.items.list(projectId, 'note')
-    const known = new Set([...this.items.list(projectId, 'entity'), ...rows].map((row) => row.id))
-    const counts = new Map<string, number>()
-    for (const row of rows.filter((candidate) => candidate.typeKey === 'note')) {
-      const ownerId = this.ownerIdOf(row, rows)
-      counts.set(ownerId, (counts.get(ownerId) ?? 0) + 1)
-    }
-    return {
-      add: (ownerId: string, rawTitle: string): string => {
-        const owner = this.requireOwner(ownerId)
-        const count = counts.get(owner.id) ?? 0
-        if (owner.projectId !== projectId) throw new ValidationError('That is another novel')
-        if (count >= NOTE_LIMITS.notes) {
-          throw new ValidationError(`There is a limit of ${NOTE_LIMITS.notes} notes`)
-        }
-        const timestamp = this.timestamp()
-        const id = this.newId()
-        this.items.insert({
-          id,
-          projectId,
-          kind: 'note',
-          typeKey: 'note',
-          parentId: owner.id,
-          position: this.items.childIds(projectId, 'note', owner.id).length,
-          title: normalizeTitle(rawTitle),
-          attributes: '{}',
-          direction: owner.direction,
-          wordCount: 0,
-          createdAt: timestamp,
-          updatedAt: timestamp
-        })
-        counts.set(owner.id, count + 1)
-        known.add(id)
-        return id
-      },
-      fill: (id: string, body: unknown): void => {
-        const { doc, json } = serializeDoc(body)
-        this.writeBody(id, projectId, doc, json, this.timestamp(), known)
-      }
-    }
-  }
-
   general(projectId: string): NoteEntry[] {
     const project = this.requireProject(projectId)
     const rows = this.noteRows(project.id)

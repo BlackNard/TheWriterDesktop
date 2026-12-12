@@ -9,8 +9,8 @@ import { fakeApi, fakeProject } from '../testApi'
 import { held, named, openMenu, openWorkspace, sidebar, sidebarLinks } from './testWorkspace'
 
 const blank = fakeProject('p1', 'Notebook')
-const { manuscript, bible, plot, ideas, goals } = en.module
-const initial = [manuscript.title, bible.title, plot.title, ideas.title]
+const { manuscript, bible, plot, ideas, notebook, goals } = en.module
+const initial = [manuscript.title, bible.title, plot.title, ideas.title, notebook.title]
 
 let api: ReturnType<typeof fakeApi>
 
@@ -82,18 +82,19 @@ describe('CustomizePanel', () => {
       'bible',
       'manuscript',
       'plot',
-      'ideas'
+      'ideas',
+      'notebook'
     ])
     await user.click(button(en.customize.moveDown, manuscript.title))
     await waitFor(() =>
-      expect(sidebarLinks()).toEqual([plot.title, manuscript.title, ideas.title])
+      expect(sidebarLinks()).toEqual([plot.title, manuscript.title, ideas.title, notebook.title])
     )
     await user.click(button(en.customize.moveUp, manuscript.title))
     await waitFor(() =>
-      expect(sidebarLinks()).toEqual([manuscript.title, plot.title, ideas.title])
+      expect(sidebarLinks()).toEqual([manuscript.title, plot.title, ideas.title, notebook.title])
     )
     expect(button(en.customize.moveUp, bible.title)).toBeDisabled()
-    expect(button(en.customize.moveDown, ideas.title)).toBeDisabled()
+    expect(button(en.customize.moveDown, notebook.title)).toBeDisabled()
   })
 
   it('removes a module', async () => {
@@ -191,13 +192,13 @@ describe('CustomizePanel', () => {
     await user.click(button(en.customize.hide, bible.title))
     await user.click(button(en.customize.hide, plot.title))
     await user.type(field(en.customize.nameFor, ideas.title), 'Home{Enter}')
-    expect(sidebarLinks()).toEqual([manuscript.title, 'Home'])
+    expect(sidebarLinks()).toEqual([manuscript.title, 'Home', notebook.title])
     expect(api.workspace.save).toHaveBeenCalledTimes(1)
     await act(async () => first.release(api.workspace.save.mock.calls[0][1]))
     await waitFor(() => expect(api.workspace.save).toHaveBeenCalledTimes(3))
     expect(entry(lastSaved(), 'bible')?.hidden).toBe(true)
     expect(entry(lastSaved(), 'plot')?.hidden).toBe(true)
     expect(entry(lastSaved(), 'ideas')?.label).toBe('Home')
-    expect(sidebarLinks()).toEqual([manuscript.title, 'Home'])
+    expect(sidebarLinks()).toEqual([manuscript.title, 'Home', notebook.title])
   })
 })

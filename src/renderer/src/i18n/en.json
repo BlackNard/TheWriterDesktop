@@ -182,6 +182,9 @@
     },
     "goals": {
       "title": "Writing goals"
+    },
+    "notebook": {
+      "title": "Notes"
     }
   },
   "blueprint": {
@@ -906,7 +909,8 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "zoomReset": "Reset zoom",
-    "legend": "Legend"
+    "legend": "Legend",
+    "removeFromProfile": "Remove from this profile"
   },
   "biblePanel": {
     "title": "Story bible",
@@ -1134,34 +1138,33 @@
   "vault": {
     "open": "Import from Obsidian",
     "title": "Notes from {{name}}",
-    "hint": "Choose where each note goes. Your vault is not changed. Pictures and attachments are not imported.",
+    "hint": "Every note is added to Notes with its folders and links, ready to be filed. Importing again adds only what is new. Your vault is not changed. Pictures and attachments are not imported.",
     "skipped": "Files too large or over the limit: {{number}}",
     "none": "No Markdown notes were found in that folder.",
-    "folder": "Show folder",
-    "allFolders": "All folders",
-    "top": "Top of the vault",
-    "moveAll": "Move all shown to…",
-    "ownerAll": "Profile for all shown notes",
-    "placeFor": "Where {{name}} goes",
-    "profileFor": "Profile for {{name}}",
-    "chooseProfile": "Choose a profile…",
-    "newProfile": "{{name}} (new)",
-    "previous": "Previous",
-    "next": "Next",
-    "page": "Page {{page}} of {{pages}}",
-    "homeless": "Notes still needing a profile: {{number}}",
     "run": "Import notes: {{number}}",
-    "done": "Imported. New profiles: {{profiles}}. Notes: {{notes}}. Ideas: {{ideas}}. Chapters: {{chapters}}.",
-    "close": "Close",
-    "kind": {
-      "character": "Character",
-      "location": "Place",
-      "term": "Term",
-      "note": "Note on a profile",
-      "idea": "Idea",
-      "chapter": "Chapter",
-      "skip": "Do not import"
-    },
-    "crowded": "A profile can hold at most {{number}} notes."
+    "done": "Imported. New: {{added}}. Updated: {{updated}}. Unchanged: {{unchanged}}. Your edits kept: {{kept}}.",
+    "close": "Close"
+  },
+  "notebook": {
+    "list": "All notes",
+    "newNote": "New general note",
+    "search": "Search all notes",
+    "filter": "Show",
+    "all": "All notes",
+    "uncategorised": "Uncategorised",
+    "graph": "Notes graph",
+    "noMatch": "No notes match.",
+    "filedUnder": "Filed under",
+    "fileUnder": "File under…",
+    "unfile": "Remove from {{name}}",
+    "characters": "Characters",
+    "places": "Places",
+    "newCharacter": "Create new character",
+    "newPlace": "Create new place",
+    "newCharacterName": "Name of the new character",
+    "newPlaceName": "Name of the new place",
+    "generalNote": "General note",
+    "deleteBody": "This deletes the note everywhere it is filed.",
+    "deleteFolderBody": "The notes and folders inside move up. Nothing else is deleted."
   }
 }
