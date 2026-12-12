@@ -38,6 +38,15 @@ foreach ($file in @($archive, $setup)) {
 }
 
 Copy-Item -LiteralPath $guide -Destination (Join-Path $build 'HOW-TO-TEST.md')
+
+& node (Join-Path $PSScriptRoot 'seed-sample.mjs') (Join-Path $build 'sample-data')
+if ($LASTEXITCODE -ne 0) { throw 'The sample data could not be written.' }
+Set-Content -LiteralPath (Join-Path $build 'TheWriter with sample data.cmd') -Encoding ascii -Value @(
+    '@echo off'
+    'set "THEWRITER_USER_DATA=%~dp0sample-data"'
+    'start "" "%~dp0TheWriter.exe"'
+)
+
 Set-Content -LiteralPath (Join-Path $build 'BUILD-INFO.txt') -Value @(
     "Build: $Name"
     "Version: $($evidence.version)"
