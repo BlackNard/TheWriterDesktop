@@ -1709,6 +1709,34 @@ body.carrying * {
   inset-block-end: 0;
 }
 
+.timeline .plan-card:not(:first-child)::after {
+  inset-inline-start: calc(-1 * var(--space-6) - 6px);
+  inline-size: 14px;
+  block-size: 12px;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.event-arrows {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.event-arrow {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+.event-arrow-head {
+  fill: var(--color-accent);
+}
+
 .events-board {
   align-self: stretch;
   overflow: auto;

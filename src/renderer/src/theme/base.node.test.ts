@@ -19,3 +19,9 @@ describe('frame styles', () => {
     }
   })
 })
+
+describe('event order', () => {
+  it('points an arrow into every event after the first in the list', () => {
+    expect(rule('.timeline .plan-card:not(:first-child)::after')).toContain('clip-path: polygon')
+  })
+})

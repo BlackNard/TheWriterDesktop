@@ -397,6 +397,19 @@ describe('the events views', () => {
     return [item.boardX, item.boardY]
   }
 
+  it('draws an arrow from each event to the next on the board', async () => {
+    await card('event', 'a')
+    await card('event', 'b')
+    await card('event', 'c')
+    const user = await open('events')
+    const lines = () => document.querySelectorAll('.event-arrows path.event-arrow')
+    expect(lines()).toHaveLength(0)
+    await user.click(screen.getByRole('radio', { name: ev.board }))
+    expect(lines()).toHaveLength(2)
+    for (const line of lines()) expect(line.getAttribute('marker-end')).toMatch(/^url\(#/)
+    expect(document.querySelector('.event-arrows')).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('adds event cards holding a title, points and a colour only', async () => {
     const user = await open('events')
     await user.click(button(ev.add))
