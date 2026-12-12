@@ -12,6 +12,7 @@ import { flushSave, queueSave } from '../../state/autosave'
 import { SizeLimit } from '../manuscript/sizeLimit'
 import { TextDirection } from './textDirection'
 import { suggestionsFor, WikiLinks, type Suggest } from './wikiLinks'
+import { savedBody, WikiSource } from './wikiSource'
 
 const TOOLS = [
   { id: 'bold', icon: 'bold', run: (editor: Editor) => editor.chain().focus().toggleBold().run(), active: (editor: Editor) => editor.isActive('bold') },
@@ -105,6 +106,7 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
       Placeholder.configure({ placeholder: () => t('bible.notePlaceholder') }),
       SizeLimit.configure({ onLimit: setTooLarge }),
       TextDirection,
+      WikiSource,
       WikiLinks.configure({
         targets: () => latest.current.targets,
         onSuggest: (next) =>
@@ -151,11 +153,15 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
         dir: direction
       }
     },
-    onUpdate: ({ editor: current }) => {
+    onUpdate: ({ editor: current, transaction }) => {
       if (!current.isEditable) return
-      queueSave(key, current.state.doc, (doc: DocumentNode) =>
+      const doc = current.state.doc
+      const stored = (node: DocumentNode) =>
+        savedBody(node.toJSON() as DocNode, latest.current.targets)
+      if (JSON.stringify(stored(transaction.before)) === JSON.stringify(stored(doc))) return
+      queueSave(key, { toJSON: () => stored(doc) }, (value) =>
         getApi()
-          .notes.saveBody(note.id, doc.toJSON() as DocNode)
+          .notes.saveBody(note.id, value.toJSON())
           .then(() => latest.current.onSaved())
       )
     }

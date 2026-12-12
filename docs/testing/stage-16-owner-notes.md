@@ -41,7 +41,7 @@ A new **Notes** section in the menu.
 5. Write a note with a `[[` link and a `#tag`. Try **Search all notes**, **New folder** and **Notes graph**.
 6. **Import from Obsidian** with your own vault, in the sample data first. Every note arrives in Notes with its folders, uncategorised. Import it again: nothing is added twice.
 
-## 5. Your notes on the import (third build)
+## 5. Your notes on the import (fourth build)
 
 Import your vault into one of the sample novels.
 
@@ -52,6 +52,7 @@ Import your vault into one of the sample novels.
 5. The writing area is larger, with no outline around it. The arrow at the top of the note list collapses it, and the arrow left in its place brings it back.
 6. Scrollbars match the app in both themes, everywhere.
 7. **Saved** stays at the bottom of the writing area, whatever the length of the note.
+8. Move the cursor with the arrow keys up to a link, or click just beside it. It opens as `[[Name]]` so you can edit the name; move away and it is a link again. Clicking the link itself still opens the note, and no box is drawn around it.
 
 If a link still does not open, tell us how it is written in Obsidian, for example `[[Name]]` or `[text](folder/file.md)`.
 

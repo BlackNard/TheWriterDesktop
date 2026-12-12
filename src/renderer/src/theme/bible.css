@@ -931,7 +931,8 @@ button.bw-chip {
   line-height: 1.7;
 }
 
-.bw-editor .wiki-link {
+.bw-editor .wiki-link,
+.bw-editor .wiki-source {
   color: var(--w-link);
 }
 

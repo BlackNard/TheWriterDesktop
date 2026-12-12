@@ -2374,6 +2374,10 @@ button.novel-continue {
   cursor: pointer;
 }
 
+.wiki-source {
+  color: var(--color-accent);
+}
+
 .wiki-suggestions {
   list-style: none;
   margin: var(--space-2) 0 0;

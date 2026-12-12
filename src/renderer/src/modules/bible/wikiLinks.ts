@@ -2,6 +2,7 @@ import { foldForSearch } from '@shared/text'
 import type { LinkTarget } from '@shared/types'
 import { InputRule, mergeAttributes, Node } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { linkSource, sourceRuns } from './wikiSource'
 
 export interface Suggest {
   from: number
@@ -18,6 +19,11 @@ export interface WikiOptions {
 
 const OPEN = /\[\[([^[\]\n]*)$/
 const key = new PluginKey('wikiSuggest')
+
+function linkAt(event: MouseEvent): string | null {
+  const element = (event.target as HTMLElement | null)?.closest?.('.wiki-link')
+  return element?.getAttribute('data-wiki') || null
+}
 
 export function suggestionsFor(targets: LinkTarget[], query: string, limit = 8): LinkTarget[] {
   const wanted = foldForSearch(query.trim())
@@ -37,7 +43,7 @@ export const WikiLinks = Node.create<WikiOptions>({
   group: 'inline',
   inline: true,
   atom: true,
-  selectable: true,
+  selectable: false,
 
   addOptions() {
     return {
@@ -95,6 +101,7 @@ export const WikiLinks = Node.create<WikiOptions>({
   addProseMirrorPlugins() {
     const options = this.options
     return [
+      linkSource(() => options.targets()),
       new Plugin({
         key,
         view() {
@@ -108,11 +115,18 @@ export const WikiLinks = Node.create<WikiOptions>({
               const { $from } = selection
               const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼')
               const match = OPEN.exec(before)
-              options.onSuggest(
-                match
-                  ? { from: selection.from - match[0].length, to: selection.from, query: match[1] }
-                  : null
+              const run = sourceRuns(view.state.doc).find(
+                (each) => selection.from > each.from && selection.from < each.to
               )
+              if (!match || run?.text === `[[${String(run?.source.label)}]]`) {
+                options.onSuggest(null)
+                return
+              }
+              options.onSuggest({
+                from: selection.from - match[0].length,
+                to: run?.to ?? selection.from,
+                query: match[1]
+              })
             },
             destroy() {
               options.onSuggest(null)
@@ -123,12 +137,19 @@ export const WikiLinks = Node.create<WikiOptions>({
           handleKeyDown(_view, event) {
             return options.onKey(event)
           },
-          handleClick(_view, _pos, event) {
-            const element = (event.target as HTMLElement | null)?.closest?.('.wiki-link')
-            const id = element?.getAttribute('data-wiki')
-            if (!id) return false
-            options.onOpen(id)
-            return true
+          handleDOMEvents: {
+            mousedown(_view, event) {
+              if (event.button !== 0 || !linkAt(event)) return false
+              event.preventDefault()
+              return true
+            },
+            click(_view, event) {
+              const id = linkAt(event)
+              if (!id) return false
+              event.preventDefault()
+              options.onOpen(id)
+              return true
+            }
           }
         }
       })

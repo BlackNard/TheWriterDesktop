@@ -165,10 +165,8 @@ describe('links between notes and profiles', () => {
     await user.click(await screen.findByRole('button', { name: 'Old' }))
     const box = await screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', 'Old') })
     const span = box.querySelector('.wiki-link') as HTMLElement
-    const view = editorOf(box).view
-    act(() => {
-      view.someProp('handleClick', (handler) => handler(view, 0, { target: span } as unknown as MouseEvent))
-    })
+    fireEvent.mouseDown(span)
+    fireEvent.click(span)
     expect(await screen.findByRole('alert')).toHaveTextContent(b.linkMissing)
     expect(made.id).toBe('note-1')
   })
@@ -243,5 +241,28 @@ describe('profile tags', () => {
     expect(await screen.findByRole('button', { name: ar.bible.newNote })).toBeVisible()
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
     await act(async () => undefined)
+  })
+
+  it('opens the brackets of a link without saving, and saves the link while they are open', async () => {
+    await api.notes.create('c1', {
+      typeKey: 'note',
+      folderId: null,
+      title: 'Mooring',
+      body: doc(paragraph(link('l1', 'Harbour')))
+    })
+    const user = await open('c1')
+    await user.click(await screen.findByRole('button', { name: 'Mooring' }))
+    const box = await screen.findByRole('textbox', { name: b.noteText.replace('{{name}}', 'Mooring') })
+    act(() => {
+      editorOf(box).commands.setTextSelection(2)
+    })
+    expect(box).toHaveTextContent('[[Harbour]]')
+    await flushPendingEdits()
+    expect(api.notes.saveBody).not.toHaveBeenCalled()
+    typeInto(box, ' by night')
+    await flushPendingEdits()
+    expect(JSON.stringify(api.notes.saveBody.mock.calls.at(-1)?.[1])).toContain(
+      '"type":"wikiLink","attrs":{"id":"l1","label":"Harbour"}'
+    )
   })
 })
