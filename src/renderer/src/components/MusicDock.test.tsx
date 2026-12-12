@@ -33,6 +33,14 @@ async function open() {
 }
 
 describe('the music dock', () => {
+  it('keeps the play icon on the same side whatever language a title is in', async () => {
+    const user = await open()
+    await user.click(await screen.findByRole('button', { name: m.addFiles }))
+    const play = await screen.findByRole('button', { name: fill(m.play, 'Rain') })
+    expect(play).not.toHaveAttribute('dir')
+    expect(within(play).getByText('Rain')).toHaveAttribute('dir', 'auto')
+  })
+
   it('plays an added file, keeps playing when closed and stops', async () => {
     const user = await open()
     await user.click(await screen.findByRole('button', { name: m.addFiles }))

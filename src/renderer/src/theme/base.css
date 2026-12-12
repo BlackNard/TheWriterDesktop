@@ -2899,3 +2899,61 @@ button.novel-continue {
   overflow: hidden;
 }
 
+
+.dialog form,
+.dialog > div:not(.actions) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.dialog .actions {
+  margin-block-start: var(--space-4);
+}
+
+.dialog label.plot-row {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.module.ideas,
+.module.goals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.module.goals h2,
+.module.goals h3,
+.module.goals ul {
+  margin-block: 0;
+}
+
+.goal-stats progress {
+  margin-block-start: var(--space-1);
+}
+
+.plot-row > input[type='text'] {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.plot-list > li.plot-row + li.plot-row {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.plot-view > .plot-list {
+  margin-block-end: var(--space-2);
+}

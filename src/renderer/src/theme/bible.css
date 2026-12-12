@@ -807,6 +807,7 @@ button.bw-chip {
   display: flex;
   flex: 1;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.35rem;
   min-inline-size: 0;
   padding: 0.35rem 0.5rem;
@@ -1203,4 +1204,8 @@ button.bw-chip {
 .bw-tabbar-tools .save-state {
   color: var(--w-text-muted);
   font-size: 0.8rem;
+}
+
+.bw-card-panel .bw-tags {
+  margin-block-start: var(--space-3);
 }

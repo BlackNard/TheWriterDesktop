@@ -642,7 +642,6 @@ export function MusicDock() {
                     <button
                       type="button"
                       className="mp-track-play"
-                      dir="auto"
                       data-focus={`${track.id}:play`}
                       aria-label={t('music.play', labels)}
                       aria-pressed={active}
@@ -651,7 +650,9 @@ export function MusicDock() {
                     >
                       <Icon name={active && playing ? 'pause' : 'play'} size={14} />
                       <span className="mp-track-text">
-                        <span className="mp-track-title">{label(track)}</span>
+                        <span className="mp-track-title" dir="auto">
+                          {label(track)}
+                        </span>
                         {(track.artist || track.duration !== null) && (
                           <span className="mp-track-by">
                             {track.artist && <bdi>{track.artist}</bdi>}
