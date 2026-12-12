@@ -1331,3 +1331,7 @@ button.bw-chip {
   padding-inline: 0;
   font-size: 1.8rem;
 }
+
+.web-scope .bw-editor-area .ProseMirror:focus-visible {
+  outline: none;
+}

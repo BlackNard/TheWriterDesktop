@@ -41,3 +41,12 @@ describe('scrollbars', () => {
     expect(css).not.toContain('scrollbar-color')
   })
 })
+
+describe('the note editor', () => {
+  it('draws no outline around the text while writing', () => {
+    const notes = readFileSync(join(__dirname, 'bible.css'), 'utf8').replace(/\r\n/g, '\n')
+    expect(notes).toContain(
+      '.web-scope .bw-editor-area .ProseMirror:focus-visible {\n  outline: none;\n}'
+    )
+  })
+})

@@ -2287,6 +2287,8 @@ test('imports an Obsidian vault into Notes, then files and unfiles a note', asyn
     await page.getByRole('button', { name: 'Sea', exact: true }).click()
     const editor = page.getByRole('textbox', { name: /Sea/ })
     await expect(editor.locator('p').first()).toHaveAttribute('dir', 'rtl')
+    await editor.click()
+    await expect(editor).toHaveCSS('outline-style', 'none')
     await editor.locator('.wiki-link').click()
     await expect(page.getByRole('textbox', { name: /Pier/ })).toBeVisible()
     await page.getByRole('button', { name: 'Back to the previous note' }).click()
