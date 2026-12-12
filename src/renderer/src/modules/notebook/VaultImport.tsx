@@ -54,7 +54,7 @@ export function VaultImport({ projectId, onDone }: { projectId: string; onDone()
   return (
     <>
       <Button size="sm" disabled={busy} onClick={() => void open()}>
-        <Icon name="folder-input" size={14} />
+        <Icon name="upload" size={14} />
         {t('vault.open')}
       </Button>
       {failure && !scan && (
