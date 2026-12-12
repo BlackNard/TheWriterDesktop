@@ -32,3 +32,11 @@ A new `notes` module, on by default, one section per novel.
 **Novel file** carries both new tables. Older files still import.
 
 **Safety.** The migration creates two tables, appends the Notes section to each stored workspace layout once, changes no note, and runs after the usual backup. A novel file made before version 17 gets the section on import. It gets a test from a filled version 16 database.
+
+## After the owner's first test
+
+- The import goes under one folder named after the vault.
+- Links are resolved as Obsidian does: by path or name (same folder first, then shortest path), aliases, embeds of notes, links to .md files and links in properties.
+- Importing again also rewrites notes nobody edited when their links can now be resolved.
+- Note blocks take the direction of the script most of their letters are in.
+- The notes graph fits its window; the editor uses the window and the list can be hidden; scrollbars follow the theme.
