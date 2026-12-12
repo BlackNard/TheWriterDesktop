@@ -2315,6 +2315,11 @@ button.novel-continue {
   margin-inline: auto;
 }
 
+.module.ideas.wide {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
 .bible {
   display: flex;
   flex-direction: column;
@@ -2566,7 +2571,9 @@ button.novel-continue {
 
 .board-scroll {
   overflow: auto;
-  max-height: 70vh;
+  block-size: calc(100vh - 17rem);
+  min-block-size: 32rem;
+  cursor: grab;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background-color: var(--raised);
@@ -2574,9 +2581,15 @@ button.novel-continue {
   background-size: 22px 22px;
 }
 
+.board-scroll.panning {
+  cursor: grabbing;
+  user-select: none;
+}
+
 .board-scroll > svg {
   display: block;
   min-inline-size: 100%;
+  min-block-size: 100%;
 }
 
 .board-slot {
@@ -2599,6 +2612,9 @@ button.novel-continue {
   background: color-mix(in srgb, var(--card-accent) 7%, var(--color-surface));
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.1);
   color: var(--color-text);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   pointer-events: auto;
   transition:
     box-shadow var(--dur) var(--ease-out),
@@ -2612,6 +2628,7 @@ button.novel-continue {
 }
 
 .board-card.dragging {
+  cursor: grabbing;
   box-shadow: 0 8px 18px rgb(0 0 0 / 0.26);
   transform: translateY(-4px) scale(1.02);
 }

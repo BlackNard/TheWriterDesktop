@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applyLanguage } from '../../i18n'
@@ -40,7 +40,77 @@ async function openBoard() {
 const card = async (id: string) =>
   (await api.board.get('p1')).cards.find((candidate) => candidate.id === id)!
 
+function point(target: Element, type: string, x: number, y: number) {
+  act(() => {
+    target.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 })
+    )
+  })
+}
+
 describe('the idea board', () => {
+  it('drags a card by its body and keeps a plain click for opening it', async () => {
+    await openBoard()
+    const body = screen.getByRole('button', { name: 'Lighthouse' })
+    point(body, 'pointerdown', 100, 100)
+    point(body, 'pointermove', 102, 101)
+    point(body, 'pointerup', 102, 101)
+    expect(api.board.place).not.toHaveBeenCalled()
+    point(body, 'pointerdown', 100, 100)
+    point(body, 'pointermove', 180, 150)
+    point(body, 'pointerup', 180, 150)
+    fireEvent.click(body)
+    await waitFor(async () => expect(await card(FIRST)).toMatchObject({ x: 120, y: 90 }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps the group outline around a card while it is dragged', async () => {
+    const user = await openBoard()
+    const name = { name: 'Lighthouse' }
+    await user.type(screen.getByRole('textbox', { name: fill(b.groupOf, name) }), 'Sea{Enter}')
+    const outline = () => document.querySelector('.board-group')!
+    await waitFor(() => expect(outline()).not.toBeNull())
+    const start = Number(outline().getAttribute('x'))
+    const body = screen.getByRole('button', { name: 'Lighthouse' })
+    point(body, 'pointerdown', 100, 100)
+    point(body, 'pointermove', 400, 100)
+    await waitFor(() => expect(Number(outline().getAttribute('x'))).toBeCloseTo(start + 300, 0))
+    expect(api.board.place).toHaveBeenCalledTimes(1)
+    point(body, 'pointerup', 400, 100)
+  })
+
+  it('pans when the empty board is dragged', async () => {
+    await openBoard()
+    const view = document.querySelector<HTMLElement>('.board-scroll')!
+    const at = { left: 100, top: 50 }
+    for (const side of ['Left', 'Top'] as const) {
+      const key = side.toLowerCase() as 'left' | 'top'
+      Object.defineProperty(view, `scroll${side}`, {
+        configurable: true,
+        get: () => at[key],
+        set: (value: number) => {
+          at[key] = value
+        }
+      })
+    }
+    const ground = view.querySelector('svg')!
+    point(ground, 'pointerdown', 300, 300)
+    point(ground, 'pointermove', 260, 310)
+    expect(at).toEqual({ left: 140, top: 40 })
+    point(ground, 'pointerup', 260, 310)
+    point(ground, 'pointermove', 100, 100)
+    expect(at).toEqual({ left: 140, top: 40 })
+    expect(api.board.place).not.toHaveBeenCalled()
+  })
+
+  it('takes the whole width in the board view only', async () => {
+    const user = await openBoard()
+    const module = () => document.querySelector('.module.ideas')!
+    expect(module()).toHaveClass('wide')
+    await user.click(screen.getByRole('button', { name: b.list }))
+    expect(module()).not.toHaveClass('wide')
+  })
+
   it('moves a card with the arrow keys', async () => {
     await openBoard()
     const handle = screen.getByRole('button', { name: fill(b.move, { name: 'Lighthouse' }) })

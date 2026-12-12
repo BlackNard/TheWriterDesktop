@@ -1012,7 +1012,7 @@
     "list": "List",
     "title": "Board",
     "loadFailed": "The board could not be loaded",
-    "hint": "Drag a card by its handle, or focus the handle and use the arrow keys.",
+    "hint": "Drag a card, or focus its handle and use the arrow keys. Drag the empty board to move around.",
     "move": "Move idea: {{name}}",
     "colourOf": "Colour of idea: {{name}}",
     "groupOf": "Group of idea: {{name}}",

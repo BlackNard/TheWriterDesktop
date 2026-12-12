@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,8 +21,9 @@ import { useCommands } from '../../state/commandStore'
 import { trackSave } from '../../state/flush'
 import { useIdeasStore } from '../../state/ideasStore'
 import { ColourSelect } from '../scenario/ColourSelect'
+import { useBoardDrag } from './useBoardDrag'
 
-const MIN_BOARD = 460
+const SPARE = { x: 640, y: 480 }
 const STEP = 20
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-STEP, 0],
@@ -42,8 +44,17 @@ export function IdeaBoardView({ projectId }: { projectId: string }) {
   const [profiles, setProfiles] = useState<BibleEntry[]>([])
   const [loadFailure, setLoadFailure] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
-  const [dragged, setDragged] = useState<(Spot & { id: string }) | null>(null)
-  const grip = useRef<Spot>({ x: 0, y: 0 })
+  const view = useRef<HTMLDivElement>(null)
+  const { carried, panning, grab, pan, swallowClick } = useBoardDrag(view, (id, spot) => {
+    setBoard(
+      (now) =>
+        now && {
+          ...now,
+          cards: now.cards.map((card) => (card.id === id ? { ...card, ...spot } : card))
+        }
+    )
+    void change(getApi().board.place(id, spot))
+  })
   const [heights, setHeights] = useState<Record<string, number>>({})
   const measure = useCallback((id: string, height: number) => {
     setHeights((now) => (height > 0 && now[id] !== height ? { ...now, [id]: height } : now))
@@ -93,13 +104,13 @@ export function IdeaBoardView({ projectId }: { projectId: string }) {
   const placed = board.cards.map((card, index) => ({
     card,
     height: sizes[index],
-    ...(dragged?.id === card.id
-      ? { x: dragged.x, y: dragged.y }
+    ...(carried?.id === card.id
+      ? carried.at
       : { x: card.x ?? auto[index].x, y: card.y ?? auto[index].y })
   }))
   const byId = new Map(placed.map((entry) => [entry.card.id, entry]))
-  const width = Math.max(...placed.map((entry) => entry.x)) + CARD.width + CARD.gap
-  const height = Math.max(MIN_BOARD, ...placed.map((entry) => entry.y + entry.height + CARD.gap))
+  const width = Math.max(...placed.map((entry) => entry.x)) + CARD.width + SPARE.x
+  const height = Math.max(...placed.map((entry) => entry.y + entry.height)) + SPARE.y
   const groups = [...new Set(board.cards.map((card) => card.group).filter(Boolean))].map((name) => {
     const members = placed.filter((entry) => entry.card.group === name)
     const left = Math.min(...members.map((entry) => entry.x)) - 12
@@ -122,34 +133,6 @@ export function IdeaBoardView({ projectId }: { projectId: string }) {
     move(id, { x: clamp(from.x + step[0]), y: clamp(from.y + step[1]) })
   }
 
-  function onPointerDown(event: PointerEvent<HTMLElement>, id: string, from: Spot) {
-    if (event.button !== 0) return
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-    grip.current = { x: event.clientX - from.x, y: event.clientY - from.y }
-    setDragged({ id, x: from.x, y: from.y })
-  }
-
-  function onPointerMove(event: PointerEvent) {
-    if (!dragged) return
-    setDragged({
-      id: dragged.id,
-      x: clamp(event.clientX - grip.current.x),
-      y: clamp(event.clientY - grip.current.y)
-    })
-  }
-
-  function onPointerUp() {
-    if (!dragged) return
-    const { id, x, y } = dragged
-    const before = byId.get(id)!.card
-    setBoard({
-      ...board!,
-      cards: board!.cards.map((card) => (card.id === id ? { ...card, x, y } : card))
-    })
-    setDragged(null)
-    if (before.x !== x || before.y !== y) move(id, { x, y })
-  }
-
   return (
     <>
       <p className="muted">{t('board.hint')}</p>
@@ -158,7 +141,12 @@ export function IdeaBoardView({ projectId }: { projectId: string }) {
           {t('workspace.saveFailed')} {t(failure)}
         </p>
       )}
-      <div className="board-scroll" dir="ltr">
+      <div
+        ref={view}
+        className={panning ? 'board-scroll panning' : 'board-scroll'}
+        dir="ltr"
+        onPointerDown={pan}
+      >
         <svg width={width} height={height} role="group" aria-label={t('board.title')}>
           {groups.map((group) => (
             <g key={group.name}>
@@ -201,7 +189,7 @@ export function IdeaBoardView({ projectId }: { projectId: string }) {
             >
               <Card
                 card={card}
-                dragging={dragged?.id === card.id}
+                dragging={carried?.id === card.id && carried.held}
                 onHeight={measure}
                 board={board}
                 profiles={profiles}
@@ -214,13 +202,9 @@ export function IdeaBoardView({ projectId }: { projectId: string }) {
                 onGroup={(group) => move(card.id, { group })}
                 onLink={(other, on) => void change(getApi().board.link(card.id, other, on))}
                 onTurn={(kind, owner) => void change(getApi().board.turn(card.id, kind, owner))}
-                handle={{
-                  onKeyDown: (event: KeyboardEvent) => onKeyDown(event, card.id, { x, y }),
-                  onPointerDown: (event: PointerEvent<HTMLElement>) =>
-                    onPointerDown(event, card.id, { x, y }),
-                  onPointerMove,
-                  onPointerUp
-                }}
+                onHandleKey={(event) => onKeyDown(event, card.id, { x, y })}
+                onGrab={(event) => grab(event, card.id, { x, y })}
+                onClickCapture={swallowClick}
               />
             </foreignObject>
           ))}
@@ -235,7 +219,9 @@ function Card(props: {
   board: IdeaBoard
   profiles: BibleEntry[]
   projectId: string
-  handle: object
+  onHandleKey(event: KeyboardEvent): void
+  onGrab(event: PointerEvent<HTMLElement>): void
+  onClickCapture(event: MouseEvent): void
   dragging: boolean
   onHeight(id: string, height: number): void
   onEdit(): void
@@ -309,13 +295,15 @@ function Card(props: {
       className={props.dragging ? 'board-card dragging' : 'board-card'}
       data-colour={card.colour}
       dir={i18n.dir()}
+      onPointerDown={props.onGrab}
+      onClickCapture={props.onClickCapture}
     >
       <button
         type="button"
         className="quiet board-handle"
         aria-label={t('board.move', name)}
         title={t('board.move', name)}
-        {...props.handle}
+        onKeyDown={props.onHandleKey}
       >
         <Icon name="grip-vertical" size={14} />
       </button>

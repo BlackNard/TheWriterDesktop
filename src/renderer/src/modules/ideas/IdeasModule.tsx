@@ -21,7 +21,7 @@ export function IdeasModule({ projectId }: { projectId: string }) {
   )
 
   return (
-    <section className="module ideas">
+    <section className={view === 'board' ? 'module ideas wide' : 'module ideas'}>
       <header className="screen-header">
         <h1>
           <bdi>{entry ? moduleLabel(entry, t) : t('module.ideas.title')}</bdi>
