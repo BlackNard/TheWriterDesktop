@@ -63,8 +63,8 @@ const picture = (id: string, item: string) =>
 describe('migration 010', () => {
   it('adds empty profile pictures without rewriting anything', async () => {
     const before = everything()
-    await runMigrations(db, MIGRATIONS)
-    expect(currentVersion(db)).toBe(MIGRATIONS.length)
+    await runMigrations(db, MIGRATIONS.slice(0, 16))
+    expect(currentVersion(db)).toBe(16)
     expect(everything()).toEqual(before)
     expect(db.all('SELECT * FROM item_images')).toEqual([])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])

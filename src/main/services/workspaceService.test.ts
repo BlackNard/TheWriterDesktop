@@ -263,7 +263,7 @@ describe('WorkspaceService stored layouts from the first design', () => {
 
     const layout = workspace.get(id)
 
-    expect(moduleIds(layout)).toEqual(['ideas', 'manuscript', 'bible', 'plot'])
+    expect(moduleIds(layout)).toEqual(['ideas', 'manuscript', 'bible', 'plot', 'notebook'])
     expect(layout.modules[0]).toEqual({ moduleId: 'ideas', groupId: 'g1', hidden: true, label: 'Scraps' })
     expect(layout.modules[1]).toMatchObject({ groupId: 'g1', label: 'Book' })
     expect(layout.groups).toEqual([{ id: 'g1', label: 'Writing' }])
@@ -274,7 +274,7 @@ describe('WorkspaceService stored layouts from the first design', () => {
 
     const template = workspace.listTemplates().find((entry) => entry.id === 'old')
 
-    expect(moduleIds(template!.layout)).toEqual(['ideas', 'manuscript', 'bible', 'plot'])
+    expect(moduleIds(template!.layout)).toEqual(['ideas', 'manuscript', 'bible', 'plot', 'notebook'])
   })
 
   it('stores the converted layout once the owner changes anything', () => {
@@ -283,7 +283,7 @@ describe('WorkspaceService stored layouts from the first design', () => {
 
     workspace.save(id, workspace.get(id))
 
-    expect(moduleIds(JSON.parse(workspaceRow(id)!.layout))).toEqual(['ideas', 'manuscript', 'bible', 'plot'])
+    expect(moduleIds(JSON.parse(workspaceRow(id)!.layout))).toEqual(['ideas', 'manuscript', 'bible', 'plot', 'notebook'])
   })
 })
 
@@ -416,7 +416,7 @@ describe('WorkspaceService templates', () => {
   it('returns built-in templates that can be changed without affecting the originals', () => {
     workspace.listTemplates()[0].layout.modules.length = 0
 
-    expect(workspace.listTemplates()[0].layout.modules).toHaveLength(4)
+    expect(workspace.listTemplates()[0].layout.modules).toHaveLength(5)
   })
 
   it('saves the current layout under a trimmed name', () => {

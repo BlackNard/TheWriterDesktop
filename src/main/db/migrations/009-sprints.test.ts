@@ -54,8 +54,8 @@ const kept = () => db.all('SELECT id, words FROM sprints ORDER BY seq')
 describe('migration 009', () => {
   it('adds an empty list of sprints without rewriting anything', async () => {
     const before = everything()
-    await runMigrations(db, MIGRATIONS)
-    expect(currentVersion(db)).toBe(MIGRATIONS.length)
+    await runMigrations(db, MIGRATIONS.slice(0, 16))
+    expect(currentVersion(db)).toBe(16)
     expect(everything()).toEqual(before)
     expect(kept()).toEqual([])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])

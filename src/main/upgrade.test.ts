@@ -293,7 +293,8 @@ describe('the frozen schema 3 library', () => {
     expect(services.workspace.get(PROJECT).modules.map((entry) => entry.moduleId)).toEqual([
       'manuscript',
       'ideas',
-      'plot'
+      'plot',
+      'notebook'
     ])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])
     expect(premigrate()).toHaveLength(1)

@@ -39,12 +39,12 @@ function clock(...times: string[]): () => Date {
 }
 
 describe('ProjectService create', () => {
-  it('stores the five entity types and the four section layout of a novel', () => {
+  it('stores the five entity types and the five section layout of a novel', () => {
     const project = new ProjectService(db).create({ title: 'Novel', blueprintId: 'novel' })
 
     expect(entityTypeKeys(project.id)).toEqual(['character', 'world', 'location', 'event', 'term'])
     expect(storedLayout(project.id)).toEqual(getBlueprint('novel').layout)
-    expect(getBlueprint('novel').layout.modules).toHaveLength(4)
+    expect(getBlueprint('novel').layout.modules).toHaveLength(5)
   })
 
   it('stores each entity type definition', () => {

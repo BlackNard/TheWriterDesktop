@@ -42,8 +42,8 @@ const add = (id: string, project: string | null) =>
 describe('migration 006', () => {
   it('adds an empty inbox without rewriting anything', async () => {
     const before = everything()
-    await runMigrations(db, MIGRATIONS)
-    expect(currentVersion(db)).toBe(MIGRATIONS.length)
+    await runMigrations(db, MIGRATIONS.slice(0, 16))
+    expect(currentVersion(db)).toBe(16)
     expect(everything()).toEqual(before)
     expect(db.all('SELECT * FROM ideas')).toEqual([])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])

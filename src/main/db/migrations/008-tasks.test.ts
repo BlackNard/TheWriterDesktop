@@ -44,8 +44,8 @@ const noted = () => db.all('SELECT id, done FROM tasks')
 describe('migration 008', () => {
   it('adds an empty to-do list without rewriting anything', async () => {
     const before = everything()
-    await runMigrations(db, MIGRATIONS)
-    expect(currentVersion(db)).toBe(MIGRATIONS.length)
+    await runMigrations(db, MIGRATIONS.slice(0, 16))
+    expect(currentVersion(db)).toBe(16)
     expect(everything()).toEqual(before)
     expect(noted()).toEqual([])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])

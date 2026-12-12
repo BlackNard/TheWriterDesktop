@@ -215,9 +215,18 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     ),
     [CHANNELS.notesTransfer]: handler((id, owner) => deps.notes.transfer(itemId(id), owner)),
     [CHANNELS.vaultScan]: handler(() => deps.vault.scan()),
-    [CHANNELS.vaultApply]: handler((project, choices) =>
-      deps.vault.apply(projectId(project), choices)
+    [CHANNELS.vaultApply]: handler((project) => deps.vault.apply(projectId(project))),
+    [CHANNELS.notesGeneral]: handler((id) => deps.notes.general(projectId(id))),
+    [CHANNELS.notesCreateGeneral]: handler((id, input) =>
+      deps.notes.createGeneral(projectId(id), input)
     ),
+    [CHANNELS.notesFile]: handler((id, profile) => deps.notes.file(itemId(id), itemId(profile))),
+    [CHANNELS.notesUnfile]: handler((id, profile) =>
+      deps.notes.unfile(itemId(id), itemId(profile))
+    ),
+    [CHANNELS.notesPlace]: handler((id, folder) => deps.notes.place(itemId(id), folder)),
+    [CHANNELS.notesSearch]: handler((id, query) => deps.notes.search(projectId(id), query)),
+    [CHANNELS.notesGraph]: handler((id) => deps.notes.graph(projectId(id))),
     [CHANNELS.plotGet]: handler((id) => plot.get(projectId(id))),
     [CHANNELS.plotAdd]: handler((id, kind, titles) => plot.add(projectId(id), kind, titles)),
     [CHANNELS.plotUpdate]: handler((id, patch) => plot.update(markId(id), patch)),

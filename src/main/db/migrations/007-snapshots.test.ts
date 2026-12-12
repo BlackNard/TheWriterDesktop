@@ -46,8 +46,8 @@ const kept = () => db.all('SELECT id FROM snapshots')
 describe('migration 007', () => {
   it('adds an empty snapshot shelf without rewriting anything', async () => {
     const before = everything()
-    await runMigrations(db, MIGRATIONS)
-    expect(currentVersion(db)).toBe(MIGRATIONS.length)
+    await runMigrations(db, MIGRATIONS.slice(0, 16))
+    expect(currentVersion(db)).toBe(16)
     expect(everything()).toEqual(before)
     expect(kept()).toEqual([])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])

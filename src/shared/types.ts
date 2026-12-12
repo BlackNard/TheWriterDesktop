@@ -7,7 +7,7 @@ export type ThemeSetting = 'system' | 'light' | 'dark'
 
 export type BlueprintId = 'novel' | 'blank'
 
-export type ModuleId = 'manuscript' | 'bible' | 'plot' | 'ideas' | 'goals'
+export type ModuleId = 'manuscript' | 'bible' | 'plot' | 'ideas' | 'goals' | 'notebook'
 
 export interface Project {
   id: string
@@ -332,6 +332,12 @@ export interface NoteEntry {
   wordCount: number
   tags: string[]
   updatedAt: string
+  filedUnder: string[]
+}
+
+export interface NotesGraph {
+  nodes: { id: string; title: string; kind: BibleType | 'note' }[]
+  edges: { source: string; target: string; filed: boolean }[]
 }
 
 export interface NoteDocument extends NoteEntry {

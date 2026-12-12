@@ -1,4 +1,4 @@
-import type { VaultChoice, VaultResult, VaultScan } from './vault'
+import type { VaultResult, VaultScan } from './vault'
 import type { LinkDetails, MusicLibrary } from './music'
 import type { CardPatch, IdeaBoard, TurnKind } from './ideaBoard'
 import type { MarkKind, MarkPatch, PlotBoard } from './plot'
@@ -10,6 +10,7 @@ import type {
   BibleProfile,
   BibleProfilePatch,
   Backlink,
+  NotesGraph,
   LinkTarget,
   NewNote,
   NoteDocument,
@@ -176,6 +177,13 @@ export const CHANNELS = {
   notesSaveBody: 'notes:saveBody',
   notesLinkables: 'notes:linkables',
   notesBacklinks: 'notes:backlinks',
+  notesGeneral: 'notes:general',
+  notesCreateGeneral: 'notes:createGeneral',
+  notesFile: 'notes:file',
+  notesUnfile: 'notes:unfile',
+  notesPlace: 'notes:place',
+  notesSearch: 'notes:search',
+  notesGraph: 'notes:graph',
   imagesList: 'images:list',
   imagesAdd: 'images:add',
   imagesCaption: 'images:caption',
@@ -290,7 +298,7 @@ export interface WriterApi {
   }
   vault: {
     scan(): Promise<VaultScan | null>
-    apply(projectId: string, choices: VaultChoice[]): Promise<VaultResult>
+    apply(projectId: string): Promise<VaultResult>
   }
   plot: {
     get(projectId: string): Promise<PlotBoard>
@@ -347,6 +355,13 @@ export interface WriterApi {
     saveBody(id: string, body: DocNode): Promise<SavedNote>
     linkables(projectId: string): Promise<LinkTarget[]>
     backlinks(itemId: string): Promise<Backlink[]>
+    general(projectId: string): Promise<NoteEntry[]>
+    createGeneral(projectId: string, input: NewNote): Promise<{ id: string; notes: NoteEntry[] }>
+    file(noteId: string, profileId: string): Promise<NoteEntry[]>
+    unfile(noteId: string, profileId: string): Promise<NoteEntry[]>
+    place(noteId: string, folderId: string | null): Promise<NoteEntry[]>
+    search(projectId: string, query: string): Promise<string[]>
+    graph(projectId: string): Promise<NotesGraph>
   }
   images: {
     list(itemId: string): Promise<ProfileImage[]>
@@ -525,7 +540,14 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
       delete: unwrapping(notes.delete),
       saveBody: unwrapping(notes.saveBody),
       linkables: unwrapping(notes.linkables),
-      backlinks: unwrapping(notes.backlinks)
+      backlinks: unwrapping(notes.backlinks),
+      general: unwrapping(notes.general),
+      createGeneral: unwrapping(notes.createGeneral),
+      file: unwrapping(notes.file),
+      unfile: unwrapping(notes.unfile),
+      place: unwrapping(notes.place),
+      search: unwrapping(notes.search),
+      graph: unwrapping(notes.graph)
     },
     images: {
       list: unwrapping(images.list),

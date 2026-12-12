@@ -153,7 +153,14 @@ const bridge: Bridge<WriterApi> = {
     delete: invoking(CHANNELS.notesDelete),
     saveBody: invoking(CHANNELS.notesSaveBody),
     linkables: invoking(CHANNELS.notesLinkables),
-    backlinks: invoking(CHANNELS.notesBacklinks)
+    backlinks: invoking(CHANNELS.notesBacklinks),
+    general: invoking(CHANNELS.notesGeneral),
+    createGeneral: invoking(CHANNELS.notesCreateGeneral),
+    file: invoking(CHANNELS.notesFile),
+    unfile: invoking(CHANNELS.notesUnfile),
+    place: invoking(CHANNELS.notesPlace),
+    search: invoking(CHANNELS.notesSearch),
+    graph: invoking(CHANNELS.notesGraph)
   },
   images: {
     list: invoking(CHANNELS.imagesList),

@@ -192,7 +192,7 @@ describe('groups', () => {
 describe('availableModules', () => {
   it('excludes modules already present, hidden ones included', () => {
     const available = availableModules(base).map((m) => m.id)
-    expect(available).toHaveLength(1)
+    expect(available).toHaveLength(2)
     for (const id of ids(base)) expect(available).not.toContain(id)
     expect(available).toContain('goals')
   })

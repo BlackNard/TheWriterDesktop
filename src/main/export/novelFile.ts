@@ -35,6 +35,8 @@ const TABLES: TableSpec[] = [
   table('items', 'project_id = ?', ['id'], ['project_id', 'parent_id']),
   table('item_tags', `item_id IN ${OWN_ITEMS}`, [], ['item_id']),
   table('item_links', `source_id IN ${OWN_ITEMS}`, [], ['source_id', 'target_id']),
+  table('note_filings', `note_id IN ${OWN_ITEMS}`, [], ['note_id', 'profile_id']),
+  table('note_sources', 'project_id = ?', [], ['note_id', 'project_id']),
   table('item_images', `item_id IN ${OWN_ITEMS}`, ['id'], ['item_id']),
   table('assets', 'project_id = ?', ['id'], ['project_id']),
   table('snapshots', `item_id IN ${OWN_ITEMS}`, ['id'], ['item_id']),

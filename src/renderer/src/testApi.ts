@@ -131,10 +131,10 @@ export function fakeApi(projects: Project[] = []) {
     vault: {
       scan: vi.fn<WriterApi['vault']['scan']>(async () => null),
       apply: vi.fn<WriterApi['vault']['apply']>(async () => ({
-        profiles: 0,
-        notes: 0,
-        ideas: 0,
-        chapters: 0
+        added: 0,
+        updated: 0,
+        kept: 0,
+        unchanged: 0
       }))
     },
     plot: fakePlot(),
