@@ -3,6 +3,7 @@ import { isRecord, ValidationError } from '@shared/validation'
 import type { Db, SqlParam } from '../db/db'
 import { currentVersion } from '../db/migrate'
 import { NotFoundError } from '../services/errors'
+import { addNotesSection, NOTES_SECTION_VERSION } from '../db/migrations/017-general-notes'
 
 const FORMAT = 'thewriter-novel'
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
@@ -101,6 +102,11 @@ function parse(db: Db, text: string): Record<string, Row[]> {
     tables[name] = rows as Row[]
   }
   if (tables.projects.length !== 1) refuse()
+  if (file.version < NOTES_SECTION_VERSION) {
+    for (const row of tables.workspaces) {
+      if (typeof row.layout === 'string') row.layout = addNotesSection(row.layout) ?? row.layout
+    }
+  }
   return tables
 }
 

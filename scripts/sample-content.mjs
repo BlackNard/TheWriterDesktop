@@ -153,6 +153,22 @@ export const ENGLISH = {
       { title: 'The rules', lines: ['The [[Lamp oath]] is carved above the door. #custom', '[[Mara Quill]] touches it without thinking.'] }
     ] }
   ],
+  vault: {
+    files: {
+      'Inbox/Fog words.md': 'Words for fog the town uses: #language\n\n- breath\n- the grey\n- [[Weather log]]',
+      'Inbox/Overheard at market.md': '"Crane paid in silver that week." #rumour\n\nAsk [[Old Nan]] which week.',
+      'Inbox/A line for the ending.md': 'The lamp is only a lamp until someone waits for it. #ending',
+      'Research/Weather log.md': '## Spring\nFog most mornings. #weather\n\nSee [[Tides and lamps]].',
+      'Research/Tides and lamps.md': 'A **neap tide** hides the wreck. #sea\n\nLinks to [[Weather log]] and [[Gull Point]].',
+      'Research/Sailors/Knots.md': 'The [[Debt knot]] is tied left over right. #harbour #custom',
+      'Drafting/Questions.md': '1. Who bought the oil?\n2. Why does [[Elias Vane]] stay? #plot'
+    },
+    filings: [
+      ['Overheard at market', [3, 2]],
+      ['Tides and lamps', [8]],
+      ['Questions', [1]]
+    ]
+  },
   ideas: [
     { text: 'The lamp oil smells of cloves: traceable to one shop.', x: 40, y: 40, colour: 'amber', group: 'Clues' },
     { text: 'A button from a clerk’s cuff in the oil store.', x: 320, y: 60, colour: 'amber', group: 'Clues' },
@@ -290,6 +306,20 @@ export const ARABIC = {
       { title: 'قوانين الغرفة', lines: ['نقش [[عهد المصباح]] فوق الباب. #عرف', 'تلمسه [[ليلى الحداد]] دون أن تنتبه.'] }
     ] }
   ],
+  vault: {
+    files: {
+      'وارد/كلمات الضباب.md': 'أسماء الضباب عند أهل البلدة. #لغة\n\nانظر [[سجل الطقس]].',
+      'وارد/حديث السوق.md': 'دفع رئيس الميناء فضة ذلك الأسبوع. #إشاعة',
+      'وارد/سطر للنهاية.md': 'المصباح مجرد مصباح حتى ينتظره أحد. #نهاية',
+      'بحث/سجل الطقس.md': '## الربيع\nضباب في أغلب الصباحات. #طقس\n\nراجع [[المد والمصباح]].',
+      'بحث/المد والمصباح.md': 'المد الضعيف يخفي الحطام. #بحر\n\nمرتبطة بـ [[سجل الطقس]].',
+      'بحث/البحارة/العقد.md': 'عقدة الدين تعقد من اليسار. #ميناء'
+    },
+    filings: [
+      ['حديث السوق', [3, 2]],
+      ['المد والمصباح', [8]]
+    ]
+  },
   ideas: [
     { text: 'للزيت رائحة القرنفل، ولا يبيعه إلا دكان واحد.', x: 40, y: 40, colour: 'amber', group: 'أدلة' },
     { text: 'زر من كم كاتب في المخزن.', x: 320, y: 60, colour: 'amber', group: 'أدلة' },

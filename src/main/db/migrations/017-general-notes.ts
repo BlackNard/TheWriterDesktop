@@ -20,7 +20,7 @@ const SCHEMA = `
   );
 `
 
-function addSection(stored: string): string | null {
+export function addNotesSection(stored: string): string | null {
   let layout: unknown
   try {
     layout = JSON.parse(stored)
@@ -33,8 +33,10 @@ function addSection(stored: string): string | null {
   return JSON.stringify({ ...layout, modules: [...layout.modules, entry] })
 }
 
+export const NOTES_SECTION_VERSION = 17
+
 export const generalNotes: Migration = {
-  version: 17,
+  version: NOTES_SECTION_VERSION,
   name: 'general-notes',
   up(db) {
     db.exec(SCHEMA)
@@ -42,7 +44,7 @@ export const generalNotes: Migration = {
       'SELECT project_id AS id, layout FROM workspaces'
     )
     for (const { id, layout } of stored) {
-      const next = addSection(layout)
+      const next = addNotesSection(layout)
       if (next) db.run('UPDATE workspaces SET layout = ? WHERE project_id = ?', next, id)
     }
   }

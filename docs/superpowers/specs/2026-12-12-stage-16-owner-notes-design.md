@@ -31,4 +31,4 @@ A new `notes` module, on by default, one section per novel.
 
 **Novel file** carries both new tables. Older files still import.
 
-**Safety.** The migration only creates tables and runs after the usual backup. It gets a test from a filled version 16 database.
+**Safety.** The migration creates two tables, appends the Notes section to each stored workspace layout once, changes no note, and runs after the usual backup. A novel file made before version 17 gets the section on import. It gets a test from a filled version 16 database.

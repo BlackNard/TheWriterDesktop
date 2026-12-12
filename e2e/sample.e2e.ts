@@ -57,7 +57,9 @@ test('fills an empty folder with sample novels that the app opens', async () => 
         'writing_day_chapters',
         'tracks',
         'playlist_tracks',
-        'layout_templates'
+        'layout_templates',
+        'note_filings',
+        'note_sources'
       ]) {
         expect(rows(table), table).toBeGreaterThan(0)
       }
@@ -98,9 +100,6 @@ test('fills an empty folder with sample novels that the app opens', async () => 
           .first()
           .click()
         await page.getByRole('button', { name: 'Menu', exact: true }).click()
-        const manuscript = page
-          .getByRole('dialog')
-          .getByRole('link', { name: 'Manuscript', exact: true })
         const settings = page
           .getByRole('dialog')
           .getByRole('link', { name: 'Settings', exact: true })
@@ -110,7 +109,77 @@ test('fills an empty folder with sample novels that the app opens', async () => 
           return (await below.boundingBox())!.y - first.y - first.height
         }
         expect(await gap(templates, settings)).toBeGreaterThanOrEqual(8)
-        await manuscript.click()
+        const go = async (section: string) => {
+          await page.getByRole('dialog').getByRole('link', { name: section, exact: true }).click()
+        }
+        const menu = async (section: string) => {
+          await page.getByRole('button', { name: 'Menu', exact: true }).click()
+          await go(section)
+        }
+
+        await go('Notes')
+        const notes = page.getByRole('list', { name: 'All notes' })
+        await page.getByRole('combobox', { name: 'Show' }).selectOption('none')
+        await expect(notes.getByRole('button', { name: 'Fog words' })).toBeVisible()
+        await expect(notes.getByRole('button', { name: 'Questions' })).toHaveCount(0)
+        await page.getByRole('combobox', { name: 'Show' }).selectOption('all')
+        await notes.getByRole('button', { name: 'Fog words' }).click()
+        await page.getByRole('combobox', { name: 'File under…' }).selectOption({ label: 'Saltmere' })
+        await expect(page.getByRole('button', { name: 'Remove from Saltmere' })).toBeVisible()
+        await page.getByRole('combobox', { name: 'File under…' }).selectOption('new:location')
+        await page.getByRole('textbox', { name: 'Name of the new place' }).fill('Fog Steps')
+        await page.getByRole('textbox', { name: 'Name of the new place' }).press('Enter')
+        await expect(page.getByRole('button', { name: 'Remove from Fog Steps' })).toBeVisible()
+        expect(
+          await page.evaluate(() =>
+            getComputedStyle(document.documentElement).getPropertyValue('--sheet').trim()
+          )
+        ).toBe('#F2EFE6')
+        await page.getByRole('button', { name: 'Notes graph' }).click()
+        await expect(page.getByRole('group', { name: 'Notes graph' })).toBeVisible()
+
+        await menu('Story bible')
+        await page.getByRole('tab', { name: /Places/ }).click()
+        await page.getByRole('link', { name: 'Saltmere', exact: true }).first().click()
+        await page.getByRole('tab', { name: /Notes/ }).click()
+        await page.getByRole('button', { name: 'Fog words' }).click()
+        await page.getByRole('button', { name: 'Remove from this profile' }).click()
+        await expect(page.getByRole('button', { name: 'Fog words' })).toHaveCount(0)
+
+        await menu('Scenario')
+        await page.getByRole('radiogroup').getByTitle('Free board').click()
+        const lines = page.locator('.event-arrows path.event-arrow')
+        await expect(lines).toHaveCount(3)
+        const before = await lines.first().getAttribute('d')
+        const handle = page.getByRole('button', { name: 'Move event 1' })
+        await handle.focus()
+        await page.keyboard.press('ArrowDown')
+        await expect.poll(() => lines.first().getAttribute('d')).not.toBe(before)
+
+        await menu('Ideas')
+        await page.getByRole('button', { name: 'Board', exact: true }).click()
+        const board = page.locator('.board-scroll')
+        const space = (await board.boundingBox())!
+        const window_ = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+        expect(space.width).toBeGreaterThan(window_.width * 0.85)
+        expect(space.height).toBeGreaterThan(window_.height * 0.55)
+        const card = page.getByRole('button', { name: /^The town votes/ })
+        const start = (await card.boundingBox())!
+        await page.mouse.move(start.x + 20, start.y + 10)
+        await page.mouse.down()
+        await page.mouse.move(start.x + 140, start.y + 90, { steps: 8 })
+        await page.mouse.up()
+        await expect
+          .poll(async () => Math.abs((await card.boundingBox())!.x - start.x - 120))
+          .toBeLessThan(3)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await page.mouse.move(space.x + space.width - 60, space.y + 12)
+        await page.mouse.down()
+        await page.mouse.move(space.x + space.width - 260, space.y + 12, { steps: 4 })
+        await page.mouse.up()
+        expect(await board.evaluate((element) => element.scrollLeft)).toBeGreaterThan(100)
+
+        await menu('Manuscript')
         await page.getByRole('button', { name: 'Export', exact: true }).click()
         const box = (name: string) => page.getByRole('combobox', { name })
         expect(await gap(box('Format'), box('Content'))).toBeGreaterThanOrEqual(8)

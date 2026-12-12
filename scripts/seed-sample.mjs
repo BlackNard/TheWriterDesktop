@@ -167,7 +167,33 @@ function connect(page) {
   }
 }
 
-async function seedNovel(api, story, index) {
+async function chooseInDialog(app, picked) {
+  await app.evaluate(({ dialog }, paths) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: paths })
+  }, picked)
+}
+
+async function seedVault(app, api, projectId, story, bible, scratch) {
+  const root = join(scratch, `vault-${story.language}`, 'Sample vault')
+  for (const [path, body] of Object.entries(story.vault.files)) {
+    const file = join(root, path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, body)
+  }
+  await chooseInDialog(app, [root])
+  await api('vault.scan')
+  await api('vault.apply', projectId)
+  const notes = await api('notes.general', projectId)
+  for (const [title, profiles] of story.vault.filings) {
+    const note = notes.find((entry) => entry.title === title && entry.typeKey === 'note')
+    if (!note) throw new Error(`No imported note called ${title}`)
+    for (const profile of profiles) {
+      await api('notes.file', note.id, bible.get(story.bible[profile].name))
+    }
+  }
+}
+
+async function seedNovel(app, api, story, index, scratch) {
   await api('settings.set', { language: story.language })
   const project = await api('projects.create', { title: story.title, blueprintId: 'novel' })
   const id = project.id
@@ -231,7 +257,7 @@ async function seedNovel(api, story, index) {
       synopsis: event.synopsis,
       time: event.time,
       place: event.place,
-      boardX: 40 + number * 320,
+      boardX: 40 + number * 380,
       boardY: 60 + (number % 2) * 180
     })
   }
@@ -335,6 +361,7 @@ async function seedNovel(api, story, index) {
     sprints.push(sprint.id)
   }
 
+  await seedVault(app, api, id, story, entries, scratch)
   await api('workspace.saveTemplate', id, story.template)
   return { id, chapters, sprints }
 }
@@ -351,9 +378,7 @@ async function seedMusic(app, api, scratch) {
     writeFileSync(file, tone(track.notes, 40))
     return file
   })
-  await app.evaluate(({ dialog }, picked) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: picked })
-  }, files)
+  await chooseInDialog(app, files)
   const added = (await api('music.addFiles')).tracks
   for (const [index, track] of tracks.entries()) {
     await api('music.editTrack', added[index].id, track.title, track.artist)
@@ -422,7 +447,10 @@ export async function seedSample(folder) {
       await page.waitForLoadState('load')
       const api = connect(page)
       await api('library.setWriter', { name: 'Sample Author', dailyGoal: 500 })
-      novels = [await seedNovel(api, ARABIC, 1), await seedNovel(api, ENGLISH, 0)]
+      novels = [
+        await seedNovel(app, api, ARABIC, 1, scratch),
+        await seedNovel(app, api, ENGLISH, 0, scratch)
+      ]
       novels.reverse()
       await seedMusic(app, api, scratch)
       await api('settings.set', { language: 'en' })

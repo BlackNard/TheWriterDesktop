@@ -192,4 +192,20 @@ describe('general notes', () => {
     expect(byTitle.get('Unfiled')!.filedUnder).toEqual([])
     expect(notes.list(newMara).map((entry) => entry.title)).toEqual(['Filed'])
   })
+
+  it('adds the Notes section to a novel file made before it existed', () => {
+    const file = JSON.parse(exportNovel(db, project))
+    const layout = JSON.parse(file.tables.workspaces[0].layout)
+    layout.modules = layout.modules.filter(
+      (entry: { moduleId: string }) => entry.moduleId !== 'notebook'
+    )
+    file.tables.workspaces[0].layout = JSON.stringify(layout)
+    file.version = 16
+    const copy = importNovel(db, JSON.stringify(file))
+    const stored = db.all<{ layout: string }>(
+      'SELECT layout FROM workspaces WHERE project_id = ?',
+      copy
+    )[0].layout
+    expect(JSON.parse(stored).modules.at(-1).moduleId).toBe('notebook')
+  })
 })

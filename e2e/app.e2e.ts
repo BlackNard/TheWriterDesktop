@@ -239,7 +239,7 @@ test('creates, customizes and keeps projects without touching the network', asyn
   await test.step('a novel opens with every section', async () => {
     await createProject(page, 'Create your first novel', /^Novel/, NOVEL_TITLE)
     await openMenu(page)
-    await expect(sidebarLinks(page)).toHaveCount(4)
+    await expect(sidebarLinks(page)).toHaveCount(5)
     await closeMenu(page)
     await page.getByRole('link', { name: 'Library', exact: true }).click()
   })
@@ -2244,7 +2244,7 @@ test('explains how to recover a damaged library and refuses permissions', async 
   })
 })
 
-test('imports an Obsidian vault, sorting each note, and moves a note afterwards', async () => {
+test('imports an Obsidian vault into Notes, then files and unfiles a note', async () => {
   const session = await launch()
   const { app, page } = session
   const vault = join(temporary, 'Vault')
@@ -2256,32 +2256,45 @@ test('imports an Obsidian vault, sorting each note, and moves a note afterwards'
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [folder] })) as never
   }, vault)
 
-  await test.step('each note is placed before importing', async () => {
+  await test.step('every note arrives uncategorised', async () => {
     await createProject(page, 'Create your first novel', /^Novel/, STORY_TITLE)
     await openMenu(page)
-    await page.getByRole('link', { name: 'Story bible' }).click()
+    await page.getByRole('link', { name: 'Notes', exact: true }).click()
     await page.getByRole('button', { name: 'Import from Obsidian' }).click()
-    await page.getByRole('combobox', { name: 'Where Pier goes' }).selectOption('note')
-    await page
-      .getByRole('combobox', { name: 'Profile for Pier' })
-      .selectOption('k:Characters/Mara.md')
-    await shot(page, 'vault-import')
     await page.getByRole('button', { name: 'Import notes: 3' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'New profiles: 2' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'New: 3' })).toBeVisible()
     await page.getByRole('button', { name: 'Close', exact: true }).click()
-  })
-
-  await test.step('the note is readable and can move to another profile', async () => {
-    await page.getByRole('link', { name: 'Mara' }).click()
-    await openTab(page, 'Notes')
+    await page.getByRole('combobox', { name: 'Show' }).selectOption('none')
+    await expect(page.getByRole('button', { name: 'Characters', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Pier', exact: true }).click()
     await expect(page.getByRole('textbox', { name: /Pier/ })).toContainText(
       'A cold pier near Mara.'
     )
-    await page.getByRole('combobox', { name: 'Move to another profile…' }).selectOption('Jonas')
-    await backToList(page)
-    await page.getByRole('link', { name: 'Jonas' }).click()
+    await shot(page, 'vault-import')
+  })
+
+  await test.step('importing again adds nothing', async () => {
+    await page.getByRole('button', { name: 'Import from Obsidian' }).click()
+    await page.getByRole('button', { name: 'Import notes: 3' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Unchanged: 3' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
+  })
+
+  await test.step('filing shows the same note in the profile and unfiling keeps it', async () => {
+    await page.getByRole('combobox', { name: 'File under…' }).selectOption('new:character')
+    const named = page.getByRole('textbox', { name: 'Name of the new character' })
+    await named.fill('Jonas Reed')
+    await named.press('Enter')
+    await expect(page.getByRole('button', { name: 'Remove from Jonas Reed' })).toBeVisible()
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Story bible' }).click()
+    await page.getByRole('link', { name: 'Jonas Reed', exact: true }).click()
     await openTab(page, 'Notes')
+    await page.getByRole('button', { name: 'Pier', exact: true }).click()
+    await page.getByRole('button', { name: 'Remove from this profile' }).click()
+    await expect(page.getByRole('button', { name: 'Pier', exact: true })).toHaveCount(0)
+    await openMenu(page)
+    await page.getByRole('link', { name: 'Notes', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Pier', exact: true })).toBeVisible()
   })
 
