@@ -2297,6 +2297,13 @@ test('imports an Obsidian vault into Notes, then files and unfiles a note', asyn
     await page.keyboard.press('Backspace')
     await page.keyboard.press('Backspace')
     await expect(editor.locator('.wiki-link')).toHaveText('Pier')
+    const linkLine = (await editor.locator('p').first().boundingBox())!
+    await page.keyboard.press('Control+Home')
+    await page.mouse.click(linkLine.x + 4, linkLine.y + linkLine.height / 2)
+    await page.keyboard.type(' y')
+    await expect(editor.locator('.wiki-link')).toHaveText('Pier')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Backspace')
     await page.keyboard.press('ArrowRight')
     await editor.locator('.wiki-link').click()
     await expect(editor.locator('.wiki-link')).toHaveClass(/wiki-open/)

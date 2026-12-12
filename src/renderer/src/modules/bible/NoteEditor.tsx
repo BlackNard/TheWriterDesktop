@@ -98,7 +98,9 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
           attrs: { id: target.id, label: target.title },
           content: [{ type: 'text', text: target.title }]
         },
-        ...(editor.state.doc.textBetween(range.to, Math.min(range.to + 1, editor.state.doc.content.size)) === ' '
+        ...(/^[\s\p{P}]/u.test(
+          editor.state.doc.textBetween(range.to, Math.min(range.to + 1, editor.state.doc.content.size))
+        )
           ? []
           : [{ type: 'text', text: ' ' }])
       ])

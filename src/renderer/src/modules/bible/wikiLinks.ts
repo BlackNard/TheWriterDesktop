@@ -1,7 +1,9 @@
 import { foldForSearch } from '@shared/text'
 import type { LinkTarget } from '@shared/types'
 import { InputRule, mergeAttributes, Node } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { Slice } from '@tiptap/pm/model'
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
 import { linkBrackets, linkedId } from './wikiSource'
 
 export interface Suggest {
@@ -39,6 +41,23 @@ export function suggestionsFor(targets: LinkTarget[], query: string, limit = 8):
         first.folded.localeCompare(second.folded)
     )
   return scored.slice(0, limit).map(({ target }) => target)
+}
+
+function leaveLink(view: EditorView): void {
+  const { $from } = view.state.selection
+  if ($from.parent.type.name !== 'wikiLink') return
+  const target = $from.parentOffset === 0 ? $from.before() : $from.after()
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, target)))
+}
+
+function isPlainLine(slice: Slice): boolean {
+  let blocks = 0
+  let plain = true
+  slice.content.descendants((node) => {
+    if (node.isTextblock && node.type.name !== 'wikiLink') blocks += 1
+    else if (!node.isText) plain = false
+  })
+  return plain && blocks <= 1
 }
 
 export const WikiLinks = Node.create<WikiOptions>({
@@ -99,6 +118,8 @@ export const WikiLinks = Node.create<WikiOptions>({
     ]
   },
 
+  priority: 1000,
+
   addProseMirrorPlugins() {
     const options = this.options
     return [
@@ -106,8 +127,9 @@ export const WikiLinks = Node.create<WikiOptions>({
       new Plugin({
         key,
         view() {
+          let renaming: number | null = null
           return {
-            update(view) {
+            update(view, previous) {
               const { selection } = view.state
               if (!selection.empty || !view.hasFocus()) {
                 options.onSuggest(null)
@@ -116,13 +138,15 @@ export const WikiLinks = Node.create<WikiOptions>({
               const { $from } = selection
               if ($from.parent.type.name === 'wikiLink') {
                 const name = $from.parent.textContent
+                if (previous.doc !== view.state.doc) renaming = $from.before()
                 options.onSuggest(
-                  name && name !== $from.parent.attrs.label
+                  renaming === $from.before() && name && name !== $from.parent.attrs.label
                     ? { from: $from.before(), to: $from.after(), query: name }
                     : null
                 )
                 return
               }
+              renaming = null
               const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\uFFFC')
               const match = OPEN.exec(before)
               options.onSuggest(
@@ -137,8 +161,14 @@ export const WikiLinks = Node.create<WikiOptions>({
           }
         },
         props: {
-          handleKeyDown(_view, event) {
-            return options.onKey(event)
+          handleKeyDown(view, event) {
+            if (options.onKey(event)) return true
+            if (event.key === 'Enter') leaveLink(view)
+            return false
+          },
+          handlePaste(view, _event, slice) {
+            if (!isPlainLine(slice)) leaveLink(view)
+            return false
           },
           handleDOMEvents: {
             mousedown(_view, event) {
