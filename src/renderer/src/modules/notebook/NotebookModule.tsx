@@ -116,6 +116,7 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
   const [folderName, setFolderName] = useState<string | null>(null)
   const [closed, setClosed] = useState<Set<string>>(new Set())
   const [deleting, setDeleting] = useState<NoteEntry | null>(null)
+  const [revision, setRevision] = useState(0)
   const found = useSearch(projectId, query, notes)
   const selectedId = itemId ?? null
 
@@ -185,6 +186,19 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
           shown?.id === now.id ? { ...now, body: shown.body } : shown
         )
       }
+    } catch (error) {
+      setFailure(errorKey(error))
+    }
+  }
+
+  async function reload() {
+    await refresh()
+    if (!selectedId) return
+    try {
+      const loaded = await load(selectedId)
+      setDocument(loaded)
+      setTitle(loaded.title)
+      setRevision((value) => value + 1)
     } catch (error) {
       setFailure(errorKey(error))
     }
@@ -335,7 +349,7 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
           <span className="bw-count">{pages.length}</span>
         </div>
         <div className="bw-head-actions">
-          <VaultImport projectId={projectId} onDone={() => void refresh()} />
+          <VaultImport projectId={projectId} onDone={() => void reload()} />
           <Button size="sm" aria-pressed={graphShown} onClick={() => setGraphShown(!graphShown)}>
             <Icon name="network" size={14} />
             {t('notebook.graph')}
@@ -430,7 +444,7 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
           </ul>
         </aside>
         <div className="bw-notes-main">
-          {graphShown ? (
+          {graphShown && (
             <div className="bible-graph bw-graph nb-graph">
               {graph && (
                 <ForceGraph
@@ -447,13 +461,19 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
                 />
               )}
             </div>
-          ) : !document ? (
+          )}
+          {!document && !graphShown && (
             <div className="bw-empty">
               <Icon name="notebook-pen" size={36} />
               <p>{t('bible.pickNote')}</p>
             </div>
-          ) : (
-            <div className="bw-editor-pane" key={document.id}>
+          )}
+          {document && (
+            <div
+              className="bw-editor-pane"
+              key={`${document.id}:${revision}`}
+              hidden={graphShown}
+            >
               <input
                 type="text"
                 dir="auto"

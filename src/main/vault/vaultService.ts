@@ -24,6 +24,14 @@ const fold = (value: string) => value.trim().toLocaleLowerCase()
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const words = (doc: DocNode | null) => plainText(doc).replace(/\s+/g, ' ').trim()
 
+function shape(node: DocNode): unknown {
+  const attrs = Object.entries(node.attrs ?? {})
+    .filter(([name, value]) => value != null && !(node.type === 'wikiLink' && name === 'label'))
+    .sort(([first], [second]) => first.localeCompare(second))
+  const marks = (node.marks ?? []).map((mark) => [mark.type, mark.attrs ?? null])
+  return [node.type, node.text ?? '', attrs, marks, (node.content ?? []).map(shape)]
+}
+
 async function markdownFiles(root: string): Promise<{ files: string[]; skipped: number }> {
   const files: string[] = []
   let skipped = 0
@@ -164,7 +172,8 @@ export class VaultService {
   }
 
   private bodyHash(noteId: string): string {
-    return digest(words(this.services.notes.get(noteId).body))
+    const { body } = this.services.notes.get(noteId)
+    return digest(JSON.stringify(body ? shape(body) : null))
   }
 
   private moved(
@@ -198,7 +207,8 @@ export class VaultService {
     )
     if (!found) return undefined
     taken.add(found.id)
-    const source = { noteId: found.id, key, sourceHash: file.hash, bodyHash: digest(wanted) }
+    const bodyHash = this.bodyHash(found.id)
+    const source = { noteId: found.id, key, sourceHash: file.hash, bodyHash }
     this.sources.save(projectId, source)
     return source
   }

@@ -1250,3 +1250,7 @@ button.bw-chip {
 .module.notebook .bw-notes {
   block-size: calc(100vh - 13rem);
 }
+
+.module.notebook .bw-editor-pane[hidden] {
+  display: none;
+}

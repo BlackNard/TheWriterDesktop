@@ -25,3 +25,10 @@ describe('event order', () => {
     expect(rule('.timeline .plan-card:not(:first-child)::after')).toContain('clip-path: polygon')
   })
 })
+
+describe('event arrows', () => {
+  it('are drawn behind the cards', () => {
+    expect(rule('.event-arrows')).toContain('z-index: 0')
+    expect(rule('.events-board .plan-card,\n.timeline .plan-card')).toContain('z-index: 1')
+  })
+})

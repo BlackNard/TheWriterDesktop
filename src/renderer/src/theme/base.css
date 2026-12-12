@@ -1686,6 +1686,11 @@ body.carrying * {
   margin-inline-start: var(--space-8);
 }
 
+.events-board .plan-card,
+.timeline .plan-card {
+  z-index: 1;
+}
+
 .timeline .plan-card::before {
   content: '';
   position: absolute;
@@ -1719,6 +1724,7 @@ body.carrying * {
 
 .event-arrows {
   position: absolute;
+  z-index: 0;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;

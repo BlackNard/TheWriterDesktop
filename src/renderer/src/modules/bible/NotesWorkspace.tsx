@@ -231,7 +231,7 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
     return (
       <li
         key={note.id}
-        draggable
+        draggable={note.ownerId === entry.id}
         className={note.id === selectedId ? 'bw-note active' : 'bw-note'}
         onDragStart={(event) => {
           setDragging(note.id)
@@ -551,6 +551,7 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
               deleting.id,
               ...(notes ?? []).filter((n) => n.folderId === deleting.id).map((n) => n.id)
             ]
+            await Promise.all(gone.map((id) => flushSave(noteKey(id))))
             const left = await trackSave(getApi().notes.delete(deleting.id))
             discardSaves(gone)
             setNotes(left.filter((note) => note.filedUnder.includes(entry.id)))
@@ -559,7 +560,15 @@ export function NotesWorkspace({ entry, direction }: { entry: BibleEntry; direct
             void refresh()
           }}
         >
-          <p>{t(deleting.typeKey === 'folder' ? 'bible.deleteFolderBody' : 'bible.deleteNoteBody')}</p>
+          <p>
+            {t(
+              deleting.typeKey === 'folder'
+                ? 'bible.deleteFolderBody'
+                : deleting.ownerId !== entry.id || deleting.filedUnder.length > 1
+                  ? 'notebook.deleteBody'
+                  : 'bible.deleteNoteBody'
+            )}
+          </p>
         </ConfirmDialog>
       )}
     </section>

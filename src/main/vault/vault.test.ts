@@ -160,4 +160,28 @@ describe('VaultService', () => {
   it('refuses to import before the vault is read', () => {
     expect(() => vault.apply(project)).toThrow('Read the vault again')
   })
+
+  it('keeps a note whose only change in the app is formatting', async () => {
+    await load()
+    const id = named('Spark').id
+    notes.saveBody(id, {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'A lighthouse that lies.', marks: [{ type: 'bold' }] }]
+        }
+      ]
+    })
+    put('Spark.md', 'A lighthouse that tells the truth.')
+    expect(await load()).toMatchObject({ updated: 0, kept: 1 })
+    expect(bodyOf('Spark')).toContain('bold')
+  })
+
+  it('still updates a note whose link target was only renamed', async () => {
+    await load()
+    notes.rename(named('Mara').id, 'Mara Quill')
+    put('One.md', 'It was [[Mara]] who sang.')
+    expect(await load()).toMatchObject({ updated: 1, kept: 0 })
+  })
 })

@@ -1,8 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
+import type { Editor } from '@tiptap/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applyLanguage } from '../../i18n'
 import en from '../../i18n/en.json'
 import { resetSaves } from '../../state/autosave'
+import { flushPendingEdits } from '../../state/flush'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { fakeApi, fakeProject } from '../../testApi'
 import { openWorkspace } from '../../workspace/testWorkspace'
@@ -35,6 +37,21 @@ const list = () => screen.getByRole('list', { name: n.list })
 const row = (name: string) => within(list()).getByRole('button', { name })
 const add = (title: string, typeKey: 'note' | 'folder' = 'note', folderId: string | null = null) =>
   api.notes.createGeneral('p1', { typeKey, folderId, title })
+
+const editorBox = () =>
+  screen.findByRole('textbox', { name: en.bible.noteText.replace('{{name}}', 'Rumour') })
+const typeInto = (box: HTMLElement, value: string) =>
+  act(() => {
+    ;(box as HTMLElement & { editor: Editor }).editor
+      .chain()
+      .focus('end')
+      .insertContent(value)
+      .run()
+  })
+const paragraph = (text: string) => ({
+  type: 'doc' as const,
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }]
+})
 
 describe('the general notes', () => {
   it('creates a note and renames it', async () => {
@@ -121,5 +138,81 @@ describe('the general notes', () => {
     )
     await waitFor(async () => expect(await api.notes.list(mara)).toEqual([]))
     expect((await api.notes.general('p1')).map((note) => note.id)).toEqual([id])
+  })
+
+  it('keeps what was typed when the graph is opened and closed', async () => {
+    await add('Rumour')
+    const user = await open()
+    await user.click(row('Rumour'))
+    typeInto(await editorBox(), 'Saw a light')
+    await user.click(screen.getByRole('button', { name: n.graph }))
+    await user.click(screen.getByRole('button', { name: n.graph }))
+    expect(await editorBox()).toHaveTextContent('Saw a light')
+  })
+
+  it('shows the imported text in the open note after a re-import', async () => {
+    const { id } = await add('Rumour')
+    api.vault.scan.mockResolvedValue({
+      name: 'V',
+      skipped: 0,
+      notes: [{ key: 'Rumour.md', folder: '', title: 'Rumour', preview: '' }]
+    })
+    api.vault.apply.mockImplementation(async () => {
+      await api.notes.saveBody(id, paragraph('From the vault'))
+      return { added: 0, updated: 1, kept: 0, unchanged: 0 }
+    })
+    const user = await open()
+    await user.click(row('Rumour'))
+    typeInto(await editorBox(), 'Mine')
+    await user.click(screen.getByRole('button', { name: en.vault.open }))
+    await user.click(
+      await screen.findByRole('button', { name: fill(en.vault.run, { number: '1' }) })
+    )
+    await waitFor(async () => expect(await editorBox()).toHaveTextContent('From the vault'))
+    expect(api.notes.saveBody.mock.calls[0][1]).toMatchObject(paragraph('Mine'))
+  })
+
+  it('warns that deleting a filed note removes it everywhere', async () => {
+    const { id } = await add('Rumour')
+    await api.notes.file(id, mara)
+    const user = openWorkspace(api, `/project/p1/bible/${mara}?tab=notes`)
+    await user.click(await screen.findByRole('button', { name: 'Rumour' }))
+    await screen.findByRole('button', { name: en.bible.removeFromProfile })
+    const meta = document.querySelector('.bw-note-meta') as HTMLElement
+    await user.click(within(meta).getByRole('button', { name: en.common.delete }))
+    expect(await screen.findByText(n.deleteBody)).toBeInTheDocument()
+  })
+
+  it('saves typed text before a profile folder is deleted', async () => {
+    const inside = await api.notes.create(mara, {
+      typeKey: 'folder',
+      folderId: null,
+      title: 'Voice'
+    })
+    await api.notes.create(mara, { typeKey: 'note', folderId: inside.id, title: 'Rumour' })
+    const user = openWorkspace(api, `/project/p1/bible/${mara}?tab=notes`)
+    await user.click(await screen.findByRole('button', { name: 'Rumour' }))
+    typeInto(await editorBox(), 'Half a thought')
+    await user.click(
+      screen.getByRole('button', { name: fill(en.bible.deleteFolder, { name: 'Voice' }) })
+    )
+    const dialog = document.querySelector('dialog, [role$="dialog"]') as HTMLElement
+    await user.click(
+      within(dialog).getByRole('button', { name: en.bible.deleteNoteConfirm, hidden: true })
+    )
+    await waitFor(() => expect(api.notes.delete).toHaveBeenCalled())
+    expect(api.notes.saveBody).toHaveBeenCalled()
+    await flushPendingEdits()
+  })
+
+  it('only drags a note between folders of the profile it was written in', async () => {
+    const { id } = await add('Rumour')
+    await api.notes.file(id, mara)
+    await api.notes.create(mara, { typeKey: 'note', folderId: null, title: 'Born here' })
+    openWorkspace(api, `/project/p1/bible/${mara}?tab=notes`)
+    const item = async (name: string) =>
+      (await screen.findByRole('button', { name })).closest('li')!
+    expect(await item('Born here')).toHaveAttribute('draggable', 'true')
+    expect(await item('Rumour')).toHaveAttribute('draggable', 'false')
   })
 })

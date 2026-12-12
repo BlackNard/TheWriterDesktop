@@ -6,7 +6,7 @@ import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { Icon } from '../../components/Icon'
 import { errorKey } from '../../errors'
-import { trackSave } from '../../state/flush'
+import { flushPendingEdits, trackSave } from '../../state/flush'
 
 export function VaultImport({ projectId, onDone }: { projectId: string; onDone(): void }) {
   const { t } = useTranslation()
@@ -36,7 +36,10 @@ export function VaultImport({ projectId, onDone }: { projectId: string; onDone()
   }
 
   async function apply() {
-    const result = await run(() => trackSave(getApi().vault.apply(projectId)))
+    const result = await run(async () => {
+      await flushPendingEdits()
+      return trackSave(getApi().vault.apply(projectId))
+    })
     if (!result) return
     setDone(result)
     onDone()
