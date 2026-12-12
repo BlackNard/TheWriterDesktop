@@ -14,13 +14,15 @@ const KINDS: readonly Kind[] = ['pdf', 'docx', 'markdown', 'backup']
 
 export function ExportDialog(props: {
   projectId: string
-  items: ManuscriptItem[]
+  items?: ManuscriptItem[]
+  only?: ManuscriptItem
   onClose(): void
 }) {
   const { t } = useTranslation()
   const [kind, setKind] = useState<Kind>('pdf')
-  const [chapterId, setChapterId] = useState('')
-  const chapters = chaptersOf(props.items)
+  const [chapterId, setChapterId] = useState(props.only?.id ?? '')
+  const chapters = chaptersOf(props.items ?? [])
+  const kinds = props.only ? KINDS.filter((value) => value !== 'backup') : KINDS
 
   async function run() {
     await flushPendingEdits()
@@ -41,7 +43,7 @@ export function ExportDialog(props: {
 
   return (
     <ConfirmDialog
-      title={t('export.title')}
+      title={props.only ? t('export.chapterOf', { name: props.only.title }) : t('export.title')}
       confirmLabel={t('export.run')}
       tone="primary"
       onConfirm={run}
@@ -50,14 +52,14 @@ export function ExportDialog(props: {
       <label className="plot-row">
         {t('export.format')}
         <select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>
-          {KINDS.map((value) => (
+          {kinds.map((value) => (
             <option key={value} value={value}>
               {t(`export.kind.${value}`)}
             </option>
           ))}
         </select>
       </label>
-      {kind !== 'backup' && (
+      {kind !== 'backup' && !props.only && (
         <label className="plot-row">
           {t('export.what')}
           <select value={chapterId} onChange={(event) => setChapterId(event.target.value)}>

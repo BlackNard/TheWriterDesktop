@@ -1065,6 +1065,7 @@
     "done": "Saved",
     "format": "Format",
     "what": "Content",
+    "chapterOf": "Export {{name}}",
     "whole": "Whole book",
     "hint": "The title page carries the name set in Settings.",
     "backupHint": "One file with the whole novel, to keep or move to another computer.",
