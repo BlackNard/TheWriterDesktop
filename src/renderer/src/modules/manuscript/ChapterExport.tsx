@@ -1,5 +1,6 @@
 import type { ManuscriptItem } from '@shared/types'
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { ExportDialog } from './ExportDialog'
@@ -20,9 +21,11 @@ export function ChapterExport({ item }: { item: ManuscriptItem }) {
       >
         <Icon name="file-output" size={16} />
       </button>
-      {open && (
-        <ExportDialog projectId={item.projectId} only={item} onClose={() => setOpen(false)} />
-      )}
+      {open &&
+        createPortal(
+          <ExportDialog projectId={item.projectId} only={item} onClose={() => setOpen(false)} />,
+          document.body
+        )}
     </>
   )
 }

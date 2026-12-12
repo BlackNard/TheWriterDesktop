@@ -100,7 +100,8 @@ describe('export of one chapter', () => {
     const user = openWorkspace(api, '/project/p1/manuscript')
     expect(await screen.findByRole('button', { name: named('Storm') })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: named('Calm') }))
-    expect(screen.getByRole('dialog', { name: named('Calm') })).toBeInTheDocument()
+    const dialog = screen.getByRole('dialog', { name: named('Calm') })
+    expect(dialog.closest('.node-row, .outline')).toBeNull()
     await exportAs(user, calm.id)
   })
 

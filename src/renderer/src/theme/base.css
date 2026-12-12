@@ -2944,7 +2944,7 @@ button.novel-continue {
   margin-block-start: var(--space-1);
 }
 
-.plot-row > input[type='text'] {
+.plot-row > input[type='text']:not(.plot-moment) {
   flex: 1 1 12rem;
   min-inline-size: 0;
 }
