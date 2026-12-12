@@ -15,10 +15,11 @@ export const MODULES: ModuleManifest[] = deepFreeze([
   manifest('bible', 'book-marked', ['character', 'world', 'location', 'term']),
   manifest('plot', 'milestone', ['event']),
   manifest('ideas', 'lightbulb'),
+  manifest('notebook', 'notebook-pen'),
   manifest('goals', 'target')
 ])
 
-export const DEFAULT_MODULE_IDS: readonly ModuleId[] = ['manuscript', 'bible', 'plot', 'ideas']
+export const DEFAULT_MODULE_IDS: readonly ModuleId[] = ['manuscript', 'bible', 'plot', 'ideas', 'notebook']
 
 export function getModule(id: ModuleId): ModuleManifest {
   const found = MODULES.find((module) => module.id === id)

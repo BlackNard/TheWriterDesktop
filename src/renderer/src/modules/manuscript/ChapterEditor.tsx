@@ -15,6 +15,7 @@ import { restoreSettled } from './restore'
 import { useSavedField } from './useSavedField'
 import { bodyKey } from './useTextEditor'
 import { ChapterNumber } from './ChapterNumber'
+import { ChapterExport } from './ChapterExport'
 import { WritingSurface } from './WritingSurface'
 
 type Loaded = { body: DocNode | null } | { failure: string } | null
@@ -86,6 +87,7 @@ function Header(props: {
           </option>
         ))}
       </select>
+      <ChapterExport item={item} />
     </header>
   )
 }
@@ -119,12 +121,7 @@ export function ChapterEditor(props: {
   )
 
   const header = (
-    <Header
-      item={props.item}
-      number={props.number}
-      previous={props.previous}
-      next={props.next}
-    />
+    <Header item={props.item} number={props.number} previous={props.previous} next={props.next} />
   )
 
   if (opens && loaded && 'body' in loaded) {

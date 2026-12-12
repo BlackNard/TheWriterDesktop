@@ -3,6 +3,7 @@ import { isRecord, ValidationError } from '@shared/validation'
 import type { Db, SqlParam } from '../db/db'
 import { currentVersion } from '../db/migrate'
 import { NotFoundError } from '../services/errors'
+import { addNotesSection, NOTES_SECTION_VERSION } from '../db/migrations/017-general-notes'
 
 const FORMAT = 'thewriter-novel'
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
@@ -35,6 +36,8 @@ const TABLES: TableSpec[] = [
   table('items', 'project_id = ?', ['id'], ['project_id', 'parent_id']),
   table('item_tags', `item_id IN ${OWN_ITEMS}`, [], ['item_id']),
   table('item_links', `source_id IN ${OWN_ITEMS}`, [], ['source_id', 'target_id']),
+  table('note_filings', `note_id IN ${OWN_ITEMS}`, [], ['note_id', 'profile_id']),
+  table('note_sources', 'project_id = ?', [], ['note_id', 'project_id']),
   table('item_images', `item_id IN ${OWN_ITEMS}`, ['id'], ['item_id']),
   table('assets', 'project_id = ?', ['id'], ['project_id']),
   table('snapshots', `item_id IN ${OWN_ITEMS}`, ['id'], ['item_id']),
@@ -99,6 +102,11 @@ function parse(db: Db, text: string): Record<string, Row[]> {
     tables[name] = rows as Row[]
   }
   if (tables.projects.length !== 1) refuse()
+  if (file.version < NOTES_SECTION_VERSION) {
+    for (const row of tables.workspaces) {
+      if (typeof row.layout === 'string') row.layout = addNotesSection(row.layout) ?? row.layout
+    }
+  }
   return tables
 }
 

@@ -56,7 +56,9 @@ const TEXT: [Colour, Colour[]][] = [
   ['accent', ['paper', 'sheet', 'raised']],
   ['ochre', ['paper', 'sheet']],
   ['madder', ['paper', 'sheet']],
-  ['accent-ink', ['accent']]
+  ['accent-ink', ['accent']],
+  ['ink', ['accent-soft']],
+  ['accent', ['accent-soft']]
 ]
 
 describe.each(Object.entries(themes))('the %s palette', (_name, palette) => {
@@ -72,6 +74,15 @@ describe.each(Object.entries(themes))('the %s palette', (_name, palette) => {
 
   it('keeps the rule visible against the page', () => {
     expect(contrast(palette.rule, palette.paper)).toBeGreaterThan(1.15)
+  })
+})
+
+describe('the light palette', () => {
+  it('stays calm: no surface near pure white', () => {
+    for (const surface of ['paper', 'sheet', 'raised'] as const) {
+      expect(luminance(themes.light[surface]), surface).toBeLessThan(0.89)
+    }
+    expect(luminance(themes.light.paper)).toBeLessThan(0.77)
   })
 })
 

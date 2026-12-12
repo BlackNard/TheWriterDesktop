@@ -2,7 +2,6 @@ import type { DocNode } from '@shared/types'
 import type { Editor } from '@tiptap/core'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { WRITING_PROMPTS } from '@shared/prompts'
 import { applyLanguage } from '../../i18n'
 import ar from '../../i18n/ar.json'
 import en from '../../i18n/en.json'
@@ -103,7 +102,7 @@ describe('the story bible panel', () => {
     expect(within(panel).getByText(p.none)).toBeVisible()
   })
 
-  it('shows places, terms, ideas and prompts', async () => {
+  it('shows places, terms and ideas, and offers no prompts', async () => {
     await api.ideas.keep('i1', 'p1', 'A storm at the pier')
     await api.ideas.keep('i2', 'p2', 'Another novel idea')
     await api.ideas.keep('i3', null, 'A loose thought')
@@ -117,9 +116,12 @@ describe('the story bible panel', () => {
     expect(await within(panel).findByText('A storm at the pier')).toBeVisible()
     expect(within(panel).getByText('A loose thought')).toBeVisible()
     expect(within(panel).queryByText('Another novel idea')).not.toBeInTheDocument()
-    await user.selectOptions(show, 'prompts')
-    expect(within(panel).getAllByRole('listitem')).toHaveLength(WRITING_PROMPTS.length)
-    expect(within(panel).getByText(en.biblePanel.prompt.door)).toBeVisible()
+    expect(within(show).getAllByRole('option').map((option) => option.getAttribute('value'))).toEqual([
+      'character',
+      'location',
+      'term',
+      'ideas'
+    ])
   })
 
   it('says so when there are no ideas', async () => {
@@ -200,7 +202,8 @@ describe('in Arabic', () => {
     await screen.findByRole('textbox', { name: named(ar.editor.text, 'First') })
     await user.click(screen.getByRole('button', { name: ar.biblePanel.title }))
     const panel = await screen.findByRole('complementary', { name: ar.biblePanel.title })
-    await user.selectOptions(within(panel).getByRole('combobox', { name: ar.biblePanel.show }), 'prompts')
-    expect(within(panel).getByText(ar.biblePanel.prompt.door)).toBeVisible()
+    expect(
+      within(within(panel).getByRole('combobox', { name: ar.biblePanel.show })).getAllByRole('option')
+    ).toHaveLength(4)
   })
 })

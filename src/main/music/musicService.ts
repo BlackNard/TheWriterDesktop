@@ -5,9 +5,12 @@ import { basename, extname, join } from 'node:path'
 import {
   AUDIO_EXTENSIONS,
   embedUrl,
+  type LinkDetails,
   MUSIC_LIMITS,
   type MusicLibrary,
+  oembedUrl,
   type Playlist,
+  siteName,
   type Track
 } from '@shared/music'
 import { rejectNull, ValidationError } from '@shared/validation'
@@ -16,13 +19,20 @@ import { NotFoundError } from '../services/errors'
 import { requireId } from '../services/ids'
 
 const LARGEST_FILE = 500 * 1024 * 1024
+const LONGEST_REPLY = 64 * 1024
+const LOOKUP_TIMEOUT_MS = 5000
+const LONGEST_TRACK_SECONDS = 24 * 60 * 60
 
 interface TrackRow {
   id: string
   title: string
+  artist: string
+  duration: number | null
   file: string | null
   url: string | null
 }
+
+const TRACK_COLUMNS = 'id, title, artist, duration, file, url'
 
 function textOf(raw: unknown, limit: number, name: string): string {
   const text = typeof raw === 'string' ? rejectNull(raw).trim() : ''
@@ -32,19 +42,52 @@ function textOf(raw: unknown, limit: number, name: string): string {
   return text
 }
 
+function optionalText(raw: unknown, limit: number, name: string): string {
+  if (raw === undefined || raw === null) return ''
+  const text = typeof raw === 'string' ? rejectNull(raw).trim() : null
+  if (text === null || text.length > limit) {
+    throw new ValidationError(`${name} must be at most ${limit} characters`)
+  }
+  return text
+}
+
+function clipped(raw: unknown, limit: number): string {
+  return typeof raw === 'string' ? raw.replace(/\0/g, '').trim().slice(0, limit) : ''
+}
+
+async function readLimited(response: Response, limit: number): Promise<string | null> {
+  const reader = response.body?.getReader()
+  if (!reader) return null
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    size += value.byteLength
+    if (size > limit) {
+      await reader.cancel()
+      return null
+    }
+    text += decoder.decode(value, { stream: true })
+  }
+}
+
 export class MusicService {
   constructor(
     private readonly db: Db,
     private readonly folder: string,
-    private readonly choose: () => Promise<string[]>
+    private readonly choose: () => Promise<string[]>,
+    private readonly fetcher: typeof fetch = (input, init) => fetch(input, init)
   ) {}
 
   library(): MusicLibrary {
     const tracks = this.db
-      .all<TrackRow>('SELECT id, title, url FROM tracks ORDER BY rowid')
-      .map(({ id, title, url }): Track => ({ id, title, url }))
+      .all<TrackRow>(`SELECT ${TRACK_COLUMNS} FROM tracks ORDER BY rowid`)
+      .map(({ id, title, artist, duration, url }): Track => ({ id, title, artist, duration, url }))
     const members = this.db.all<{ playlistId: string; trackId: string }>(
-      'SELECT playlist_id AS playlistId, track_id AS trackId FROM playlist_tracks ORDER BY rowid'
+      `SELECT playlist_id AS playlistId, track_id AS trackId FROM playlist_tracks
+       ORDER BY playlist_id, position, rowid`
     )
     const playlists = this.db
       .all<{ id: string; name: string }>('SELECT id, name FROM playlists ORDER BY rowid')
@@ -83,11 +126,70 @@ export class MusicService {
     return this.library()
   }
 
-  addLink(link: unknown): MusicLibrary {
+  addLink(link: unknown, title?: unknown, artist?: unknown): MusicLibrary {
     const url = textOf(link, MUSIC_LIMITS.url, 'A link')
     if (!embedUrl(url)) throw new ValidationError('Only YouTube and SoundCloud links work')
+    const name = optionalText(title, MUSIC_LIMITS.title, 'A title') || siteName(url)
+    const by = optionalText(artist, MUSIC_LIMITS.artist, 'An artist')
     this.requireRoom('tracks', MUSIC_LIMITS.tracks)
-    this.db.run('INSERT INTO tracks (id, title, url) VALUES (?, ?, ?)', randomUUID(), url, url)
+    this.db.run(
+      'INSERT INTO tracks (id, title, artist, url) VALUES (?, ?, ?, ?)',
+      randomUUID(),
+      name,
+      by,
+      url
+    )
+    return this.library()
+  }
+
+  async lookupLink(link: unknown): Promise<LinkDetails | null> {
+    const address = typeof link === 'string' ? oembedUrl(link.trim()) : null
+    if (!address) return null
+    try {
+      const response = await this.fetcher(address, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        redirect: 'error',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS)
+      })
+      if (!response.ok) return null
+      const text = await readLimited(response, LONGEST_REPLY)
+      if (text === null) return null
+      const found: unknown = JSON.parse(text)
+      if (typeof found !== 'object' || found === null) return null
+      const { title, author_name: author } = found as Record<string, unknown>
+      const name = clipped(title, MUSIC_LIMITS.title)
+      return name ? { title: name, artist: clipped(author, MUSIC_LIMITS.artist) } : null
+    } catch {
+      return null
+    }
+  }
+
+  editTrack(id: string, title: unknown, artist: unknown): MusicLibrary {
+    const track = this.require(id)
+    this.db.run(
+      'UPDATE tracks SET title = ?, artist = ? WHERE id = ?',
+      textOf(title, MUSIC_LIMITS.title, 'A title'),
+      optionalText(artist, MUSIC_LIMITS.artist, 'An artist'),
+      track.id
+    )
+    return this.library()
+  }
+
+  setDuration(id: string, seconds: unknown): MusicLibrary {
+    const track = this.require(id)
+    if (
+      typeof seconds !== 'number' ||
+      !Number.isFinite(seconds) ||
+      seconds <= 0 ||
+      seconds > LONGEST_TRACK_SECONDS
+    ) {
+      throw new ValidationError('A length must be a positive number of seconds')
+    }
+    this.db.run('UPDATE tracks SET duration = ? WHERE id = ?', seconds, track.id)
     return this.library()
   }
 
@@ -115,6 +217,46 @@ export class MusicService {
     return this.library()
   }
 
+  renamePlaylist(id: string, name: unknown): MusicLibrary {
+    const playlist = requireId(id)
+    const text = textOf(name, MUSIC_LIMITS.name, 'A name')
+    if (!this.db.get('SELECT 1 FROM playlists WHERE id = ?', playlist)) {
+      throw new NotFoundError('Unknown playlist')
+    }
+    this.db.run('UPDATE playlists SET name = ? WHERE id = ?', text, playlist)
+    return this.library()
+  }
+
+  reorderPlaylist(id: string, trackIds: unknown): MusicLibrary {
+    const playlist = requireId(id)
+    if (!this.db.get('SELECT 1 FROM playlists WHERE id = ?', playlist)) {
+      throw new NotFoundError('Unknown playlist')
+    }
+    const current = this.db
+      .all<{ trackId: string }>(
+        'SELECT track_id AS trackId FROM playlist_tracks WHERE playlist_id = ?',
+        playlist
+      )
+      .map((row) => row.trackId)
+    if (
+      !Array.isArray(trackIds) ||
+      trackIds.length !== current.length ||
+      new Set(trackIds).size !== trackIds.length ||
+      !trackIds.every((track) => typeof track === 'string' && current.includes(track))
+    ) {
+      throw new ValidationError('The order must list each track of the playlist once')
+    }
+    trackIds.forEach((track, position) => {
+      this.db.run(
+        'UPDATE playlist_tracks SET position = ? WHERE playlist_id = ? AND track_id = ?',
+        position,
+        playlist,
+        track
+      )
+    })
+    return this.library()
+  }
+
   removePlaylist(id: string): MusicLibrary {
     this.db.run('DELETE FROM playlists WHERE id = ?', requireId(id))
     return this.library()
@@ -126,18 +268,27 @@ export class MusicService {
       throw new NotFoundError('Unknown playlist')
     }
     const track = this.require(typeof trackId === 'string' ? trackId : '')
-    this.db.run(
-      on
-        ? 'INSERT INTO playlist_tracks (playlist_id, track_id) VALUES (?, ?) ON CONFLICT DO NOTHING'
-        : 'DELETE FROM playlist_tracks WHERE playlist_id = ? AND track_id = ?',
-      playlistId,
-      track.id
-    )
+    if (on) {
+      this.db.run(
+        `INSERT INTO playlist_tracks (playlist_id, track_id, position)
+         VALUES (?, ?, (SELECT coalesce(max(position) + 1, 0) FROM playlist_tracks WHERE playlist_id = ?))
+         ON CONFLICT DO NOTHING`,
+        playlistId,
+        track.id,
+        playlistId
+      )
+    } else {
+      this.db.run(
+        'DELETE FROM playlist_tracks WHERE playlist_id = ? AND track_id = ?',
+        playlistId,
+        track.id
+      )
+    }
     return this.library()
   }
 
   fileOf(id: string): string | null {
-    const track = this.db.get<TrackRow>('SELECT id, title, file, url FROM tracks WHERE id = ?', id)
+    const track = this.db.get<TrackRow>(`SELECT ${TRACK_COLUMNS} FROM tracks WHERE id = ?`, id)
     return track ? this.pathOf(track) : null
   }
 
@@ -147,7 +298,7 @@ export class MusicService {
 
   private require(id: string): TrackRow {
     const track = this.db.get<TrackRow>(
-      'SELECT id, title, file, url FROM tracks WHERE id = ?',
+      `SELECT ${TRACK_COLUMNS} FROM tracks WHERE id = ?`,
       requireId(id)
     )
     if (!track) throw new NotFoundError(`Unknown track: ${id}`)

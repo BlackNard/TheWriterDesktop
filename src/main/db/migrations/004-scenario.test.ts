@@ -92,7 +92,7 @@ const modulesOf = (projectId: string) =>
     db.get<{ layout: string }>('SELECT layout FROM workspaces WHERE project_id = ?', projectId)!.layout
   ).modules
 
-const migrate = () => runMigrations(db, MIGRATIONS)
+const migrate = () => runMigrations(db, MIGRATIONS.slice(0, 4))
 
 describe('moving scene cards to the scenario', () => {
   it('puts each chapter’s cards under a label named after the chapter', async () => {

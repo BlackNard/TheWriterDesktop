@@ -11,7 +11,6 @@ import { Glossary } from './Glossary'
 import { rowsOf, sorted } from './order'
 import { useFound } from './useFound'
 import { useGlide } from './useGlide'
-import { VaultImport } from './VaultImport'
 
 const ICONS: Record<BibleType, string> = {
   character: 'user-round',
@@ -118,7 +117,6 @@ export function ListPage(props: {
           <span className="bw-count">{total}</span>
         </div>
         <div className="bw-head-actions">
-          <VaultImport projectId={projectId} entries={entries} onDone={props.onImported} />
           <Link className="wbtn wbtn-secondary wbtn-md" to={`/project/${projectId}/bible/map`}>
             <Icon name="users" size={16} />
             {t('bible.openMap')}

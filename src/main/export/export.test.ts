@@ -1,7 +1,9 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { bookToHtml, chapterToMarkdown, fileNameFrom, type Book } from '@shared/exportDoc'
+import { bookToHtml, bookPageCount, chapterToMarkdown, fileNameFrom, type Book } from '@shared/exportDoc'
+import type { BreakAddress } from '@shared/pageAddress'
+import { pageMetrics } from '@shared/pageSetup'
 import type { DocNode } from '@shared/types'
 import { ValidationError } from '@shared/validation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -49,16 +51,64 @@ const book: Book = {
   language: 'ar',
   cover: null,
   titlePage: true,
-  chapters: [{ title: 'One', direction: 'rtl', body }]
+  chapters: [{ id: 'c1', title: 'One', direction: 'rtl', body }]
 }
 
+const metrics = pageMetrics('a4')
+const NO_BREAKS = { c1: [] as BreakAddress[] }
+const SPLIT = { c1: [{ path: [0], offset: 4 }] }
+
 describe('book formats', () => {
-  it('writes escaped HTML with direction, title page and page breaks', () => {
-    const html = bookToHtml(book, '')
+  it('writes escaped HTML pages with direction, a title page and page numbers', () => {
+    const html = bookToHtml(book, '', '', metrics, NO_BREAKS)
     expect(html).toContain('<h1>Tides &amp; &lt;Salt&gt;</h1>')
-    expect(html).toContain('<section dir="rtl"><h2>One</h2>')
+    expect(html).toContain('<div class="page-body page-text" dir="rtl"><div class="page-chapter-title">One</div>')
     expect(html).toContain('The &lt;sea&gt; &amp; the <strong>boat</strong>')
-    expect(html).toContain('break-before: page')
+    expect(html.match(/<section class="page/g)).toHaveLength(2)
+    expect(html.match(/class="page-number"/g)).toHaveLength(1)
+    expect(html).toContain('size: 210.00mm 297.00mm')
+  })
+
+  it('prints one section per page and numbers the chapters, not the title page', () => {
+    const two: Book = {
+      ...book,
+      chapters: [
+        { id: 'a', title: 'A', direction: 'ltr', body },
+        { id: 'b', title: 'B', direction: 'ltr', body }
+      ]
+    }
+    const pages = {
+      a: [
+        { path: [0], offset: 8 },
+        { path: [1], offset: -1 }
+      ],
+      b: [{ path: [0], offset: 4 }]
+    }
+    const html = bookToHtml(two, '', '', metrics, pages)
+    expect(html.match(/<section class="page/g)).toHaveLength(6)
+    expect([...html.matchAll(/class="page-number">(\d+)</g)].map((match) => match[1])).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5'
+    ])
+    expect(bookPageCount(two, pages)).toBe(6)
+    expect(html.match(/page-chapter-title/g)).toHaveLength(2)
+  })
+
+  it('shows a split paragraph once across its pages', () => {
+    const html = bookToHtml(book, '', '', metrics, SPLIT)
+    expect(html).toContain('<p class="split-head">The </p>')
+    expect(html).toContain('class="split-tail"')
+    expect(html).toContain('<p class="split-tail">&lt;sea&gt; &amp; the <strong>boat</strong>')
+    expect(html.match(/&lt;sea/g)).toHaveLength(1)
+  })
+
+  it('numbers from one with no title page and counts a cover as a page', () => {
+    const plain = { ...book, titlePage: false, cover: 'data:image/png;base64,AA==' }
+    expect(bookPageCount(plain, NO_BREAKS)).toBe(2)
+    expect(bookToHtml(plain, '', '', metrics, NO_BREAKS)).toContain('class="page-number">1<')
   })
 
   it('writes Markdown that keeps formatting, links and direction', () => {
@@ -68,13 +118,15 @@ describe('book formats', () => {
   })
 
   it('writes a Word document that is a zip with the text, direction and links', () => {
-    const file = bookToDocx(book)
+    const file = bookToDocx(book, metrics, NO_BREAKS)
     expect(file.subarray(0, 2).toString()).toBe('PK')
     const text = file.toString('utf8')
     expect(text).toContain('<w:bidi/>')
     expect(text).toContain('<w:b/>')
     expect(text).toContain('Target="https://a.test"')
     expect(text).toContain('word/document.xml')
+    expect(text).toContain('w:pgSz w:w="11906" w:h="16838"')
+    expect(text).not.toContain('w:type="page"')
   })
 
   it('makes safe file names', () => {
@@ -121,9 +173,9 @@ describe('ExportService', () => {
 
   it('saves PDF, Word and a Markdown folder without overwriting a folder', async () => {
     for (const format of ['pdf', 'docx', 'markdown', 'markdown']) {
-      await expect(exports.book(project, { format, chapterId: null })).resolves.toEqual({
-        saved: true
-      })
+      await expect(
+        exports.book(project, { format, chapterId: null, pages: { [chapter]: [] } })
+      ).resolves.toEqual({ saved: true, pages: format === 'markdown' ? 0 : 2 })
     }
     expect(readFileSync(join(folder, 'Tides.pdf'), 'utf8')).toBe('%PDF')
     expect(readdirSync(join(folder, 'Tides'))).toEqual(['01 - One.md'])
@@ -132,13 +184,60 @@ describe('ExportService', () => {
 
   it('saves nothing when the dialog is cancelled and refuses an empty novel', async () => {
     vi.mocked(files.saveAs).mockResolvedValue(null)
-    await expect(exports.book(project, { format: 'pdf', chapterId: chapter })).resolves.toEqual({
-      saved: false
-    })
+    await expect(
+      exports.book(project, { format: 'pdf', chapterId: chapter, pages: { [chapter]: [] } })
+    ).resolves.toEqual({ saved: false, pages: 0 })
     manuscript.delete(chapter)
-    await expect(exports.book(project, { format: 'pdf', chapterId: null })).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      exports.book(project, { format: 'pdf', chapterId: null, pages: {} })
+    ).rejects.toThrow(ValidationError)
+  })
+
+  it('passes valid page breaks to the PDF and Word writers and counts the pages', async () => {
+    const pages = { [chapter]: [{ path: [0], offset: 8 }] }
+    await expect(
+      exports.book(project, { format: 'pdf', chapterId: chapter, pages })
+    ).resolves.toEqual({ saved: true, pages: 2 })
+    const html = vi.mocked(files.printPdf).mock.calls[0]
+    expect(html[1]).toBe('a4')
+    expect(html[0]).toContain('split-tail')
+    await expect(
+      exports.book(project, { format: 'docx', chapterId: chapter, pages })
+    ).resolves.toEqual({ saved: true, pages: 2 })
+    const word = readFileSync(join(folder, 'One.docx'), 'latin1')
+    expect(word.match(/w:type="page"/g)).toHaveLength(1)
+  })
+
+  it('prints Letter pages when the novel uses Letter', async () => {
+    library.update(project, { pageSize: 'letter' })
+    await exports.book(project, { format: 'pdf', chapterId: chapter, pages: { [chapter]: [] } })
+    expect(vi.mocked(files.printPdf).mock.calls[0][1]).toBe('letter')
+    expect(vi.mocked(files.printPdf).mock.calls[0][0]).toContain('size: 215.90mm 279.40mm')
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['not an object', 'x'],
+    ['without the chapter', {}],
+    ['not a list', { CHAPTER: 'x' }],
+    ['past the text', { CHAPTER: [{ path: [0], offset: 999 }] }],
+    ['out of order', { CHAPTER: [{ path: [1], offset: -1 }, { path: [0], offset: 2 }] }]
+  ])('refuses page breaks that are %s', async (_name, raw) => {
+    const pages =
+      raw && typeof raw === 'object'
+        ? Object.fromEntries(Object.entries(raw).map(([, value]) => [chapter, value]))
+        : raw
+    for (const format of ['pdf', 'docx']) {
+      await expect(
+        exports.book(project, { format, chapterId: chapter, pages })
+      ).rejects.toThrow(ValidationError)
+    }
+  })
+
+  it('ignores page breaks for Markdown', async () => {
+    await expect(
+      exports.book(project, { format: 'markdown', chapterId: chapter })
+    ).resolves.toEqual({ saved: true, pages: 0 })
   })
 
   it('imports a saved novel as a new one with everything linked to its own items', async () => {
@@ -177,6 +276,26 @@ describe('ExportService', () => {
 
     await exports.load()
     expect(db.all('SELECT id FROM projects')).toHaveLength(3)
+  })
+
+  it('keeps the page size through a saved novel file, and defaults old files to A4', async () => {
+    library.update(project, { pageSize: 'letter' })
+    await exports.save(project)
+    const file = join(folder, 'Tides.twnovel')
+    const copy = (await exports.load()).projectId!
+    expect(db.get('SELECT page_size AS pageSize FROM projects WHERE id = ?', copy)).toEqual({
+      pageSize: 'letter'
+    })
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    delete parsed.tables.projects[0].page_size
+    writeFileSync(file, JSON.stringify(parsed))
+    const older = (await exports.load()).projectId!
+    expect(db.get('SELECT page_size AS pageSize FROM projects WHERE id = ?', older)).toEqual({
+      pageSize: 'a4'
+    })
+    parsed.tables.projects[0].page_size = 'a5'
+    writeFileSync(file, JSON.stringify(parsed))
+    await expect(exports.load()).rejects.toThrow(ValidationError)
   })
 
   it('imports a novel whose last chapter is gone and whose idea moved away', async () => {

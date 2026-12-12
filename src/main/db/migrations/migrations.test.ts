@@ -87,7 +87,10 @@ describe('MIGRATIONS', () => {
       { version: 11, name: 'plot' },
       { version: 12, name: 'idea-board' },
       { version: 13, name: 'day-chapters' },
-      { version: 14, name: 'music' }
+      { version: 14, name: 'music' },
+      { version: 15, name: 'music-details' },
+      { version: 16, name: 'page-setup' },
+      { version: 17, name: 'general-notes' }
     ])
   })
 
@@ -107,7 +110,8 @@ describe('MIGRATIONS', () => {
         "period TEXT NOT NULL DEFAULT ''",
         'target_words INTEGER NOT NULL DEFAULT 0',
         "deadline TEXT NOT NULL DEFAULT ''",
-        'last_chapter_id TEXT'
+        'last_chapter_id TEXT',
+        "page_size TEXT NOT NULL DEFAULT 'a4'"
       ]
     ],
     [
@@ -251,7 +255,7 @@ describe('MIGRATIONS', () => {
 
   it('changes nothing when run again', async () => {
     addProject('kept')
-    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 14, to: 14 })
+    await expect(runMigrations(db, MIGRATIONS)).resolves.toEqual({ from: 17, to: 17 })
     expect(db.all('SELECT id FROM projects')).toEqual([{ id: 'kept' }])
   })
 })

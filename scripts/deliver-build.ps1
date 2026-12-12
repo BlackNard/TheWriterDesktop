@@ -28,6 +28,11 @@ foreach ($path in @($build, $archive, $setup)) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
 }
 
+$sample = Join-Path $root 'artifacts/sample-data'
+if (Test-Path -LiteralPath $sample) { Remove-Item -LiteralPath $sample -Recurse -Force }
+& node (Join-Path $PSScriptRoot 'seed-sample.mjs') $sample
+if ($LASTEXITCODE -ne 0) { throw 'The sample data could not be written.' }
+
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($source, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
 [IO.Compression.ZipFile]::ExtractToDirectory($archive, $build)
@@ -38,6 +43,14 @@ foreach ($file in @($archive, $setup)) {
 }
 
 Copy-Item -LiteralPath $guide -Destination (Join-Path $build 'HOW-TO-TEST.md')
+
+Move-Item -LiteralPath $sample -Destination (Join-Path $build 'sample-data')
+Set-Content -LiteralPath (Join-Path $build 'TheWriter with sample data.cmd') -Encoding ascii -Value @(
+    '@echo off'
+    'set "THEWRITER_USER_DATA=%~dp0sample-data"'
+    'start "" "%~dp0TheWriter.exe"'
+)
+
 Set-Content -LiteralPath (Join-Path $build 'BUILD-INFO.txt') -Value @(
     "Build: $Name"
     "Version: $($evidence.version)"

@@ -22,6 +22,7 @@ import { ProjectsRepo } from '../repos/projectsRepo'
 import { NotFoundError } from './errors'
 import { relabelMentions } from './mentions'
 import { requireId } from './ids'
+import { noteProfiles, rescueNotes } from './noteHomes'
 
 function requireType(raw: unknown): BibleType {
   if (!BIBLE_TYPES.includes(raw as BibleType)) throw new ValidationError('Unknown kind of profile')
@@ -195,6 +196,7 @@ export class BibleService {
         .childIds(row.projectId, 'entity', row.parentId)
         .filter((sibling) => sibling !== row.id)
       this.items.arrange(row.parentId, [...siblings, ...regions])
+      rescueNotes(this.db, row.projectId, row.id, this.items.list(row.projectId, 'note'))
       this.items.delete(row.id)
       this.projects.touch(row.projectId, this.timestamp())
       return this.entries(row.projectId)
@@ -215,28 +217,22 @@ export class BibleService {
     const project = this.requireProject(projectId)
     const entities = this.items.list(project.id, 'entity')
     const known = new Set(entities.map((row) => row.id))
-    const notes = this.items.list(project.id, 'note')
-    const ownerOf = (id: string): string | null => {
-      if (known.has(id)) return id
-      let current = notes.find((note) => note.id === id)
-      while (current && !known.has(current.parentId ?? '')) {
-        current = notes.find((note) => note.id === current?.parentId)
-      }
-      return current?.parentId ?? null
-    }
+    const profiles = noteProfiles(this.db, project.id, this.items.list(project.id, 'note'))
+    const ownersOf = (id: string): string[] => (known.has(id) ? [id] : (profiles.get(id) ?? []))
     const relations = this.linkRows
       .relations(project.id)
       .filter((link) => known.has(link.sourceId) && known.has(link.targetId))
     const seen = new Set<string>()
     const mentions: ItemLink[] = []
     for (const link of this.linkRows.mentionLinks(project.id)) {
-      const source = ownerOf(link.sourceId)
-      const target = ownerOf(link.targetId)
-      if (!source || !target || source === target) continue
-      const key = `${source}>${target}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      mentions.push({ sourceId: source, targetId: target, kind: 'mention', label: '' })
+      for (const source of ownersOf(link.sourceId)) {
+        for (const target of ownersOf(link.targetId)) {
+          const key = `${source}>${target}`
+          if (source === target || seen.has(key)) continue
+          seen.add(key)
+          mentions.push({ sourceId: source, targetId: target, kind: 'mention', label: '' })
+        }
+      }
     }
     return { relations, mentions }
   }
@@ -247,17 +243,11 @@ export class BibleService {
       throw new ValidationError(`A search must be text of at most ${SEARCH_LIMITS.query} characters`)
     }
     const known = new Set(this.items.list(project.id, 'entity').map((row) => row.id))
-    const notes = this.items.list(project.id, 'note')
-    const owners = new Map(
-      notes.map((note) => {
-        const parent = notes.find((candidate) => candidate.id === note.parentId)
-        return [note.id, parent ? parent.parentId : note.parentId] as const
-      })
-    )
+    const profiles = noteProfiles(this.db, project.id, this.items.list(project.id, 'note'))
     const found = this.items
       .search(project.id, query, ['entity', 'note'])
-      .map((id) => (known.has(id) ? id : owners.get(id)))
-    return [...new Set(found)].filter((id): id is string => id !== undefined && id !== null && known.has(id))
+      .flatMap((id) => (known.has(id) ? [id] : (profiles.get(id) ?? [])))
+    return [...new Set(found)].filter((id) => known.has(id))
   }
 
   private profile(row: ItemRow): BibleProfile {
@@ -272,15 +262,13 @@ export class BibleService {
 
   private entries(projectId: string): BibleEntry[] {
     const tags = this.tagRows.forProject(projectId)
-    const notes = this.items.list(projectId, 'note')
-    const heldBy = (row: ItemRow): string | null => {
-      const parent = notes.find((candidate) => candidate.id === row.parentId)
-      return parent ? parent.parentId : row.parentId
-    }
+    const profiles = noteProfiles(this.db, projectId, this.items.list(projectId, 'note'))
     return this.items.list(projectId, 'entity').map((row) => {
       const all = [
         ...(tags.get(row.id) ?? []),
-        ...notes.filter((note) => heldBy(note) === row.id).flatMap((note) => tags.get(note.id) ?? [])
+        ...[...profiles]
+          .filter(([, held]) => held.includes(row.id))
+          .flatMap(([note]) => tags.get(note) ?? [])
       ]
       const unique = all.filter(
         (tag, index) => all.findIndex((other) => other.toLowerCase() === tag.toLowerCase()) === index

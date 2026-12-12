@@ -51,6 +51,7 @@ describe('the library overview', () => {
       period: '',
       targetWords: 0,
       deadline: '',
+      pageSize: 'a4',
       words: 0,
       chapters: 0,
       continueAt: null,
@@ -174,11 +175,19 @@ describe('editing a novel', () => {
     ['a target as text', { targetWords: '5' }],
     ['a huge target', { targetWords: 10_000_001 }],
     ['an impossible day', { deadline: '2026-02-30' }],
+    ['an unknown page size', { pageSize: 'a5' }],
+    ['a page size as a number', { pageSize: 4 }],
     ['a null character', { period: 'a\u0000' }]
   ])('refuses %s and changes nothing', (_name, patch) => {
     const before = only()
     expect(() => library.update(novel, patch)).toThrow()
     expect(only()).toEqual(before)
+  })
+
+  it('switches between A4 and Letter', () => {
+    expect(library.update(novel, { pageSize: 'letter' }).pageSize).toBe('letter')
+    expect(only().pageSize).toBe('letter')
+    expect(library.update(novel, { pageSize: 'a4' }).pageSize).toBe('a4')
   })
 
   it('refuses an unknown novel', () => {

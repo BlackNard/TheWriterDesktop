@@ -12,12 +12,12 @@ const EMPTY: WorkspaceLayout = { version: 1, groups: [], modules: [] }
 const moduleIds = (layout: WorkspaceLayout) => layout.modules.map((entry) => entry.moduleId)
 
 describe('MODULES', () => {
-  it('lists the five sections in menu order', () => {
-    expect(MODULES.map((m) => m.id)).toEqual(['manuscript', 'bible', 'plot', 'ideas', 'goals'])
+  it('lists the six sections in menu order', () => {
+    expect(MODULES.map((m) => m.id)).toEqual(['manuscript', 'bible', 'plot', 'ideas', 'notebook', 'goals'])
   })
 
   it('opens with every section except the writing goals', () => {
-    expect(DEFAULT_MODULE_IDS).toEqual(['manuscript', 'bible', 'plot', 'ideas'])
+    expect(DEFAULT_MODULE_IDS).toEqual(['manuscript', 'bible', 'plot', 'ideas', 'notebook'])
   })
 
   it('has unique ids and translated titles', () => {
@@ -32,6 +32,7 @@ describe('MODULES', () => {
       bible: ['character', 'world', 'location', 'term'],
       plot: ['event'],
       ideas: [],
+      notebook: [],
       goals: []
     })
   })
@@ -134,7 +135,7 @@ describe('converting a layout from the first design', () => {
       entry('characters'),
       entry('dashboard')
     ])
-    expect(moduleIds(next)).toEqual(['manuscript', 'bible', 'plot', 'ideas'])
+    expect(moduleIds(next)).toEqual(['manuscript', 'bible', 'plot', 'ideas', 'notebook'])
   })
 
   it('keeps groups and the group of a surviving entry', () => {

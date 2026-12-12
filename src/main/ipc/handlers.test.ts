@@ -105,7 +105,12 @@ beforeEach(async () => {
       removeTrack: vi.fn(),
       createPlaylist: vi.fn(),
       removePlaylist: vi.fn(),
-      setInPlaylist: vi.fn()
+      setInPlaylist: vi.fn(),
+      lookupLink: vi.fn(),
+      editTrack: vi.fn(),
+      setDuration: vi.fn(),
+      renamePlaylist: vi.fn(),
+      reorderPlaylist: vi.fn()
     },
     exports: { book: vi.fn(), save: vi.fn(), load: vi.fn() },
     board,
@@ -330,7 +335,12 @@ describe('buildHandlers', () => {
         removeTrack: vi.fn(),
         createPlaylist: vi.fn(),
         removePlaylist: vi.fn(),
-        setInPlaylist: vi.fn()
+        setInPlaylist: vi.fn(),
+      lookupLink: vi.fn(),
+      editTrack: vi.fn(),
+      setDuration: vi.fn(),
+      renamePlaylist: vi.fn(),
+      reorderPlaylist: vi.fn()
       },
       exports: { book: vi.fn(), save: vi.fn(), load: vi.fn() },
       board,

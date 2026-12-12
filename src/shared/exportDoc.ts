@@ -1,6 +1,10 @@
+import { splitPages, type BreakAddress } from './pageAddress'
+import { pageHtml } from './pageHtml'
+import type { PageMetrics } from './pageSetup'
 import type { DocNode } from './types'
 
 export interface BookChapter {
+  id: string
   title: string
   direction: 'ltr' | 'rtl'
   body: DocNode | null
@@ -87,44 +91,71 @@ export function docToHtml(node: DocNode | null): string {
   }
 }
 
-const PRINT_STYLES = `
-  body { font-family: 'Book', 'Book Arabic', Georgia, serif; font-size: 12pt; line-height: 1.7; margin: 0; }
-  section { break-before: page; }
-  section:first-child { break-before: auto; }
-  h1, h2, h3, h4, h5, h6 { text-align: center; line-height: 1.3; }
-  p { margin: 0; text-indent: 1.5em; }
-  li p, blockquote p { text-indent: 0; }
-  .align-center { text-align: center; text-indent: 0; }
-  .align-right { text-align: right; }
-  .align-left { text-align: left; }
-  .align-justify { text-align: justify; }
-  .title-page { text-align: center; padding-top: 30vh; }
-  .title-page p { text-indent: 0; }
-  .cover { display: flex; height: 95vh; align-items: center; justify-content: center; }
-  .cover img { max-width: 100%; max-height: 95vh; }
-`
+const MM_PER_PX = 25.4 / 96
 
-export function bookToHtml(book: Book, fonts: string): string {
+function printStyles(metrics: PageMetrics): string {
+  const width = metrics.widthPx
+  const height = metrics.heightPx
+  const sheet = `${(width * MM_PER_PX).toFixed(2)}mm ${(height * MM_PER_PX).toFixed(2)}mm`
+  return `
+  @page { size: ${sheet}; margin: 0; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #fff; color: #000; }
+  .page { position: relative; box-sizing: border-box; inline-size: ${width}px; block-size: ${height - 1}px; overflow: hidden; break-after: page; page-break-after: always; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+  .page-body { box-sizing: border-box; inline-size: ${width}px; block-size: ${height - 1}px; padding: ${metrics.marginPx}px; }
+  .page-number { position: absolute; inset-inline: 0; inset-block-end: ${Math.round(metrics.marginPx / 2 - 6)}px; text-align: center; font: 12px/1 'Page', serif; }
+  .cover { display: flex; align-items: center; justify-content: center; }
+  .cover img { max-inline-size: 100%; max-block-size: ${height - 1}px; }
+  .title-page { text-align: center; padding-block-start: ${Math.round(height * 0.3)}px; }
+  .title-page h1 { font: 700 32px/40px 'Page', serif; margin: 0 0 16px; }
+  .title-page p { margin: 0; font: 16px/24px 'Page', serif; }
+`
+}
+
+function pagesOf(chapter: BookChapter, pages: Record<string, BreakAddress[]>): DocNode[][] {
+  return splitPages(chapter.body, pages[chapter.id] ?? [])
+}
+
+export function bookPageCount(book: Book, pages: Record<string, BreakAddress[]>): number {
+  const front = (book.cover ? 1 : 0) + (book.titlePage ? 1 : 0)
+  return front + book.chapters.reduce((total, chapter) => total + pagesOf(chapter, pages).length, 0)
+}
+
+export function bookToHtml(
+  book: Book,
+  fonts: string,
+  pageCss: string,
+  metrics: PageMetrics,
+  pages: Record<string, BreakAddress[]>
+): string {
   const direction = book.language === 'ar' ? 'rtl' : 'ltr'
   const cover = book.cover
-    ? `<section class="cover"><img src="${escapeMarkup(book.cover)}" alt=""></section>`
+    ? `<section class="page cover"><img src="${escapeMarkup(book.cover)}" alt=""></section>`
     : ''
   const title = book.titlePage
-    ? `<section class="title-page" dir="${direction}"><h1>${escapeMarkup(book.title)}</h1>${
-        book.author ? `<p class="align-center">${escapeMarkup(book.author)}</p>` : ''
+    ? `<section class="page title-page" dir="${direction}"><h1>${escapeMarkup(book.title)}</h1>${
+        book.author ? `<p>${escapeMarkup(book.author)}</p>` : ''
       }</section>`
     : ''
+  let number = 0
   const chapters = book.chapters
-    .map(
-      (chapter) =>
-        `<section dir="${chapter.direction}"><h2>${escapeMarkup(chapter.title)}</h2>${docToHtml(
-          chapter.body
-        )}</section>`
+    .map((chapter) =>
+      pagesOf(chapter, pages)
+        .map((nodes, index) => {
+          number += 1
+          const heading =
+            index === 0
+              ? `<div class="page-chapter-title">${escapeMarkup(chapter.title)}</div>`
+              : ''
+          return `<section class="page"><div class="page-body page-text" dir="${chapter.direction}">${heading}${pageHtml(nodes)}</div><div class="page-number">${number}</div></section>`
+        })
+        .join('')
     )
     .join('')
   return `<!doctype html><html lang="${direction === 'rtl' ? 'ar' : 'en'}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"><title>${escapeMarkup(
     book.title
-  )}</title><style>${fonts}${PRINT_STYLES}</style></head><body>${cover}${title}${chapters}</body></html>`
+  )}</title><style>${fonts}${pageCss}${printStyles(metrics)}</style></head><body>${cover}${title}${chapters}</body></html>`
 }
 
 const MARKDOWN_SPECIAL = /[\\`*_{}[\]<>#]/g

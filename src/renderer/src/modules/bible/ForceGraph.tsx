@@ -9,6 +9,7 @@ import {
   tickSim,
   type Sim
 } from '@shared/forceSim'
+import { fitView } from '@shared/fitView'
 import {
   useEffect,
   useImperativeHandle,
@@ -41,7 +42,8 @@ export interface GraphControls {
 
 const WIDTH = 800
 const HEIGHT = 520
-const MIN_ZOOM = 0.35
+const MIN_ZOOM = 0.15
+const FIT_MOST = 1.4
 const MAX_ZOOM = 3.2
 const LEAVE_MS = 360
 const EASE = 0.2
@@ -69,6 +71,7 @@ export function ForceGraph(props: {
   edges: GraphEdge[]
   label: string
   controls?: Ref<GraphControls>
+  fit?: boolean
   onOpen(id: string): void
 }) {
   const { nodes, edges, onOpen } = props
@@ -89,6 +92,7 @@ export function ForceGraph(props: {
   const accumulator = useRef(0)
   const leaveTimer = useRef(0)
   const lastMove = useRef(0)
+  const fitting = useRef(props.fit ?? false)
   const hover = useRef<string | null>(null)
   const drag = useRef<
     | { kind: 'node'; pointer: number; id: string; moved: number; startX: number; startY: number }
@@ -121,7 +125,8 @@ export function ForceGraph(props: {
       'transform',
       `translate(${WIDTH / 2 + current.x} ${HEIGHT / 2 + current.y}) scale(${current.k})`
     )
-    const fade = Math.min(1, Math.max(0, (current.k - 0.45) / 0.35))
+    const from = props.fit ? 0.15 : 0.45
+    const fade = Math.min(1, Math.max(0, (current.k - from) / 0.35))
     for (const [id, element] of nodeEls.current) {
       const node = state.nodes.get(id)
       const spot = node ?? ghost.current.get(id)
@@ -149,6 +154,15 @@ export function ForceGraph(props: {
       const element = edgeEls.current.get(edge.key)
       if (element) place(edge, element)
     }
+  }
+
+  function aim() {
+    if (!fitting.current) return
+    const next = fitView([...sim.current.nodes.values()], WIDTH, HEIGHT, MIN_ZOOM, FIT_MOST)
+    const current = view.current
+    current.tx = next.x
+    current.ty = next.y
+    current.tk = next.k
   }
 
   function easeView(): boolean {
@@ -194,6 +208,7 @@ export function ForceGraph(props: {
       accumulator.current -= 16
       steps += 1
     }
+    aim()
     const moving = easeView()
     for (let step = 0; step < steps && !isAsleep(sim.current); step += 1) tickSim(sim.current)
     paint()
@@ -269,6 +284,8 @@ export function ForceGraph(props: {
     }
     if (reduced()) {
       settle(sim.current, 500)
+      aim()
+      easeView()
       paint()
     } else {
       kick()
@@ -297,12 +314,20 @@ export function ForceGraph(props: {
     props.controls,
     () => ({
       zoomBy(factor) {
+        fitting.current = false
         const current = view.current
         current.tk = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, current.tk * factor))
         kick()
       },
       reset() {
         const current = view.current
+        if (props.fit) {
+          fitting.current = true
+          current.vx = 0
+          current.vy = 0
+          kick()
+          return
+        }
         current.tk = 1
         current.tx = 0
         current.ty = 0
@@ -345,6 +370,7 @@ export function ForceGraph(props: {
 
   function down(event: ReactPointerEvent<SVGSVGElement>) {
     if (event.button !== 0 || drag.current) return
+    fitting.current = false
     const target = (event.target as Element).closest<SVGGElement>('[data-node]')
     svg.current?.setPointerCapture?.(event.pointerId)
     if (target) {
@@ -412,6 +438,7 @@ export function ForceGraph(props: {
 
   function wheel(event: WheelEvent) {
     event.preventDefault()
+    fitting.current = false
     const current = view.current
     const spot = toWorld(event.clientX, event.clientY)
     const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, current.tk * Math.exp(-event.deltaY * 0.0016)))

@@ -122,7 +122,7 @@ export function fakeApi(projects: Project[] = []) {
     manuscript,
     snapshots: fakeSnapshots(manuscript),
     exports: {
-      book: vi.fn<WriterApi['exports']['book']>(async () => ({ saved: true })),
+      book: vi.fn<WriterApi['exports']['book']>(async () => ({ saved: true, pages: 0 })),
       save: vi.fn<WriterApi['exports']['save']>(async () => ({ saved: true })),
       load: vi.fn<WriterApi['exports']['load']>(async () => ({ projectId: null }))
     },
@@ -131,10 +131,10 @@ export function fakeApi(projects: Project[] = []) {
     vault: {
       scan: vi.fn<WriterApi['vault']['scan']>(async () => null),
       apply: vi.fn<WriterApi['vault']['apply']>(async () => ({
-        profiles: 0,
-        notes: 0,
-        ideas: 0,
-        chapters: 0
+        added: 0,
+        updated: 0,
+        kept: 0,
+        unchanged: 0
       }))
     },
     plot: fakePlot(),

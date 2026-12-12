@@ -9,9 +9,10 @@ import { useTranslation } from 'react-i18next'
 import { getApi } from '../../api'
 import { Icon } from '../../components/Icon'
 import { flushSave, queueSave } from '../../state/autosave'
-import { SaveIndicator } from '../manuscript/SaveIndicator'
 import { SizeLimit } from '../manuscript/sizeLimit'
+import { TextDirection } from './textDirection'
 import { suggestionsFor, WikiLinks, type Suggest } from './wikiLinks'
+import { loadedBody, savedBody } from './wikiSource'
 
 const TOOLS = [
   { id: 'bold', icon: 'bold', run: (editor: Editor) => editor.chain().focus().toggleBold().run(), active: (editor: Editor) => editor.isActive('bold') },
@@ -92,8 +93,16 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
       .chain()
       .focus()
       .insertContentAt({ from: range.from, to: range.to }, [
-        { type: 'wikiLink', attrs: { id: target.id, label: target.title } },
-        { type: 'text', text: ' ' }
+        {
+          type: 'wikiLink',
+          attrs: { id: target.id, label: target.title },
+          content: [{ type: 'text', text: target.title }]
+        },
+        ...(/^[\s\p{P}]/u.test(
+          editor.state.doc.textBetween(range.to, Math.min(range.to + 1, editor.state.doc.content.size))
+        )
+          ? []
+          : [{ type: 'text', text: ' ' }])
       ])
       .run()
     setSuggest(null)
@@ -104,6 +113,7 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
       StarterKit.configure({ link: false, heading: { levels: [2, 3] } }),
       Placeholder.configure({ placeholder: () => t('bible.notePlaceholder') }),
       SizeLimit.configure({ onLimit: setTooLarge }),
+      TextDirection,
       WikiLinks.configure({
         targets: () => latest.current.targets,
         onSuggest: (next) =>
@@ -139,7 +149,7 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
 
   const editor = useEditor({
     extensions,
-    content: note.body ?? '',
+    content: note.body ? loadedBody(note.body) : '',
     injectCSS: false,
     editorProps: {
       attributes: {
@@ -150,11 +160,15 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
         dir: direction
       }
     },
-    onUpdate: ({ editor: current }) => {
+    onUpdate: ({ editor: current, transaction }) => {
       if (!current.isEditable) return
-      queueSave(key, current.state.doc, (doc: DocumentNode) =>
+      const doc = current.state.doc
+      const stored = (node: DocumentNode) =>
+        savedBody(node.toJSON() as DocNode, latest.current.targets)
+      if (JSON.stringify(stored(transaction.before)) === JSON.stringify(stored(doc))) return
+      queueSave(key, { toJSON: () => stored(doc) }, (value) =>
         getApi()
-          .notes.saveBody(note.id, doc.toJSON() as DocNode)
+          .notes.saveBody(note.id, value.toJSON())
           .then(() => latest.current.onSaved())
       )
     }
@@ -226,7 +240,6 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
           ))}
         </ul>
       )}
-      <SaveIndicator saveKey={key} />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase, type Db } from '../db'
 import { currentVersion, runMigrations } from '../migrate'
 import { MIGRATIONS } from './index'
+import { rowsOf } from './rowsOf'
 
 const SCHEMA_6 = readFileSync(join(__dirname, '../fixtures/schema-6.sql'), 'utf8')
 const PROJECT = '11111111-1111-4111-8111-111111111111'
@@ -29,7 +30,7 @@ afterEach(() => {
 
 const everything = () =>
   ['projects', 'items', 'assets', 'writing_days', 'settings', 'workspaces', 'ideas'].map((table) =>
-    db.all(`SELECT * FROM ${table}`)
+    rowsOf(db, table)
   )
 
 const keep = (id: string, item: string, kind = 'manual') =>
@@ -45,8 +46,8 @@ const kept = () => db.all('SELECT id FROM snapshots')
 describe('migration 007', () => {
   it('adds an empty snapshot shelf without rewriting anything', async () => {
     const before = everything()
-    await runMigrations(db, MIGRATIONS)
-    expect(currentVersion(db)).toBe(MIGRATIONS.length)
+    await runMigrations(db, MIGRATIONS.slice(0, 16))
+    expect(currentVersion(db)).toBe(16)
     expect(everything()).toEqual(before)
     expect(kept()).toEqual([])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])

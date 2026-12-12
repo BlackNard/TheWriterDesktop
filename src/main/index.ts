@@ -3,7 +3,8 @@ import { MusicService } from './music/musicService'
 import { chooseAudioFiles, reserveMusicScheme, serveMusic } from './music/protocol'
 import { join } from 'node:path'
 import { ExportService } from './export/exportService'
-import { fileChoices, printFonts } from './export/fileChoices'
+import pageCss from '../renderer/src/theme/page.css?raw'
+import { embeddedFonts, fileChoices, printFonts } from './export/fileChoices'
 import { app, dialog, ipcMain, Menu, session, shell, BrowserWindow } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { inspect } from 'node:util'
@@ -200,7 +201,8 @@ async function start(): Promise<void> {
         result.db,
         result.services,
         files,
-        printFonts
+        printFonts,
+        { css: pageCss, fonts: embeddedFonts }
       ),
       backups: backupsIn(result.db, backupsDir),
       warnings: () => result.warnings,

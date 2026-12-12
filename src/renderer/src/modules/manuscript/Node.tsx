@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
+import { ChapterExport } from './ChapterExport'
 import { ChapterNumber } from './ChapterNumber'
 import { RowSynopsis } from './RowSynopsis'
 
@@ -52,10 +53,7 @@ function Node(props: { item: ManuscriptItem; number: number; actions: NodeAction
   }
 
   return (
-    <li
-      data-node={item.id}
-      className="node"
-    >
+    <li data-node={item.id} className="node">
       <div
         className="node-row"
         data-drop-target
@@ -113,6 +111,7 @@ function Node(props: { item: ManuscriptItem; number: number; actions: NodeAction
           >
             <Icon name="pencil" size={16} />
           </Link>
+          <ChapterExport item={item} />
         </span>
         <RowSynopsis item={item} editing={writing} onEditing={setWriting} />
       </div>

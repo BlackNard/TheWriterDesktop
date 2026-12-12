@@ -51,7 +51,9 @@ const rebuildProjects: Migration = {
         settings TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
         genre TEXT NOT NULL DEFAULT '', period TEXT NOT NULL DEFAULT '',
         target_words INTEGER NOT NULL DEFAULT 0, deadline TEXT NOT NULL DEFAULT '',
-        last_chapter_id TEXT, extra TEXT
+        last_chapter_id TEXT,
+        page_size TEXT NOT NULL DEFAULT 'a4' CHECK (page_size IN ('a4', 'letter')),
+        extra TEXT
       );
       INSERT INTO projects_new SELECT *, NULL FROM projects;
       DROP TABLE projects;
@@ -195,7 +197,7 @@ describe('upgrading a schema 1 library', () => {
     expect(result).toMatchObject({ ok: false, kind: 'migration-failed', detail: 'boom' })
     const { db } = await upgraded()
     expect(currentVersion(db)).toBe(MIGRATIONS.length)
-    expect(db.all('PRAGMA table_info(projects)')).toHaveLength(13)
+    expect(db.all('PRAGMA table_info(projects)')).toHaveLength(14)
     expectOriginalData(db)
   })
 
@@ -291,7 +293,8 @@ describe('the frozen schema 3 library', () => {
     expect(services.workspace.get(PROJECT).modules.map((entry) => entry.moduleId)).toEqual([
       'manuscript',
       'ideas',
-      'plot'
+      'plot',
+      'notebook'
     ])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])
     expect(premigrate()).toHaveLength(1)

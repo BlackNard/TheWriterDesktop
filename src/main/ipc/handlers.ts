@@ -55,6 +55,11 @@ export interface HandlerDeps {
     | 'createPlaylist'
     | 'removePlaylist'
     | 'setInPlaylist'
+    | 'lookupLink'
+    | 'editTrack'
+    | 'setDuration'
+    | 'renamePlaylist'
+    | 'reorderPlaylist'
   >
   exports: Pick<ExportService, 'book' | 'save' | 'load'>
   onInternalError?: (error: unknown) => void
@@ -192,18 +197,36 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.exportsLoad]: handler(() => deps.exports.load()),
     [CHANNELS.musicLibrary]: handler(() => deps.music.library()),
     [CHANNELS.musicAddFiles]: handler(() => deps.music.addFiles()),
-    [CHANNELS.musicAddLink]: handler((url) => deps.music.addLink(url)),
+    [CHANNELS.musicAddLink]: handler((url, title, artist) => deps.music.addLink(url, title, artist)),
     [CHANNELS.musicRemoveTrack]: handler((id) => deps.music.removeTrack(itemId(id))),
     [CHANNELS.musicCreatePlaylist]: handler((name) => deps.music.createPlaylist(name)),
     [CHANNELS.musicRemovePlaylist]: handler((id) => deps.music.removePlaylist(itemId(id))),
     [CHANNELS.musicSetInPlaylist]: handler((id, track, on) =>
       deps.music.setInPlaylist(itemId(id), track, on)
     ),
+    [CHANNELS.musicLookupLink]: handler((url) => deps.music.lookupLink(url)),
+    [CHANNELS.musicEditTrack]: handler((id, title, artist) =>
+      deps.music.editTrack(itemId(id), title, artist)
+    ),
+    [CHANNELS.musicSetDuration]: handler((id, seconds) => deps.music.setDuration(itemId(id), seconds)),
+    [CHANNELS.musicRenamePlaylist]: handler((id, name) => deps.music.renamePlaylist(itemId(id), name)),
+    [CHANNELS.musicReorderPlaylist]: handler((id, order) =>
+      deps.music.reorderPlaylist(itemId(id), order)
+    ),
     [CHANNELS.notesTransfer]: handler((id, owner) => deps.notes.transfer(itemId(id), owner)),
     [CHANNELS.vaultScan]: handler(() => deps.vault.scan()),
-    [CHANNELS.vaultApply]: handler((project, choices) =>
-      deps.vault.apply(projectId(project), choices)
+    [CHANNELS.vaultApply]: handler((project) => deps.vault.apply(projectId(project))),
+    [CHANNELS.notesGeneral]: handler((id) => deps.notes.general(projectId(id))),
+    [CHANNELS.notesCreateGeneral]: handler((id, input) =>
+      deps.notes.createGeneral(projectId(id), input)
     ),
+    [CHANNELS.notesFile]: handler((id, profile) => deps.notes.file(itemId(id), itemId(profile))),
+    [CHANNELS.notesUnfile]: handler((id, profile) =>
+      deps.notes.unfile(itemId(id), itemId(profile))
+    ),
+    [CHANNELS.notesPlace]: handler((id, folder) => deps.notes.place(itemId(id), folder)),
+    [CHANNELS.notesSearch]: handler((id, query) => deps.notes.search(projectId(id), query)),
+    [CHANNELS.notesGraph]: handler((id) => deps.notes.graph(projectId(id))),
     [CHANNELS.plotGet]: handler((id) => plot.get(projectId(id))),
     [CHANNELS.plotAdd]: handler((id, kind, titles) => plot.add(projectId(id), kind, titles)),
     [CHANNELS.plotUpdate]: handler((id, patch) => plot.update(markId(id), patch)),

@@ -58,6 +58,9 @@
     "period": "Time period",
     "target": "Target words",
     "deadline": "Deadline",
+    "pageSize": "Page size",
+    "pageA4": "A4",
+    "pageLetter": "Letter",
     "summary": "Summary",
     "chooseCover": "Cover picture",
     "removeCover": "Remove picture",
@@ -179,6 +182,9 @@
     },
     "goals": {
       "title": "Writing goals"
+    },
+    "notebook": {
+      "title": "Notes"
     }
   },
   "blueprint": {
@@ -579,6 +585,9 @@
       "veryDifficult": "very difficult"
     }
   },
+  "pages": {
+    "position": "Page {{page}} of {{count}}"
+  },
   "overused": {
     "title": "Overused words",
     "threshold": "Used more than",
@@ -900,7 +909,8 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "zoomReset": "Reset zoom",
-    "legend": "Legend"
+    "legend": "Legend",
+    "removeFromProfile": "Remove from this profile"
   },
   "biblePanel": {
     "title": "Story bible",
@@ -909,18 +919,7 @@
     "none": "Nothing here yet",
     "empty": "Nothing written in this profile yet",
     "ideas": "Ideas",
-    "noIdeas": "No ideas yet",
-    "prompts": "Prompts",
-    "prompt": {
-      "door": "A character stands at a door they have avoided for years. What is behind it?",
-      "letter": "Someone finds a letter that was never meant for them.",
-      "weather": "Let the weather change the mood of the scene without naming the mood.",
-      "secret": "A character almost tells their secret. What stops them?",
-      "meal": "Write a meal where two people say one thing and mean another.",
-      "argument": "An argument starts over something small. What is it really about?",
-      "journey": "Describe the first hour of a journey nobody wanted to take.",
-      "object": "Pick an object from your story and tell its history in one paragraph."
-    }
+    "noIdeas": "No ideas yet"
   },
   "plot": {
     "loadFailed": "The plan could not be loaded",
@@ -1017,7 +1016,7 @@
     "list": "List",
     "title": "Board",
     "loadFailed": "The board could not be loaded",
-    "hint": "Drag a card by its handle, or focus the handle and use the arrow keys.",
+    "hint": "Drag a card, or focus its handle and use the arrow keys. Drag the empty board to move around.",
     "move": "Move idea: {{name}}",
     "colourOf": "Colour of idea: {{name}}",
     "groupOf": "Group of idea: {{name}}",
@@ -1070,6 +1069,7 @@
     "done": "Saved",
     "format": "Format",
     "what": "Content",
+    "chapterOf": "Export {{name}}",
     "whole": "Whole book",
     "hint": "The title page carries the name set in Settings.",
     "backupHint": "One file with the whole novel, to keep or move to another computer.",
@@ -1124,39 +1124,50 @@
     "add": "Add music",
     "tracks": "Available tracks",
     "mini": "Now playing",
-    "open": "Open the music player"
+    "open": "Open the music player",
+    "titleField": "Title",
+    "artist": "Artist",
+    "edit": "Edit {{name}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "renamePlaylist": "Rename this playlist",
+    "playlistName": "Playlist name",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down"
   },
   "vault": {
     "open": "Import from Obsidian",
     "title": "Notes from {{name}}",
-    "hint": "Choose where each note goes. Your vault is not changed. Pictures and attachments are not imported.",
+    "hint": "Every note is added to Notes with its folders and links, ready to be filed. Importing again adds only what is new. Your vault is not changed. Pictures and attachments are not imported.",
     "skipped": "Files too large or over the limit: {{number}}",
     "none": "No Markdown notes were found in that folder.",
-    "folder": "Show folder",
-    "allFolders": "All folders",
-    "top": "Top of the vault",
-    "moveAll": "Move all shown to…",
-    "ownerAll": "Profile for all shown notes",
-    "placeFor": "Where {{name}} goes",
-    "profileFor": "Profile for {{name}}",
-    "chooseProfile": "Choose a profile…",
-    "newProfile": "{{name}} (new)",
-    "previous": "Previous",
-    "next": "Next",
-    "page": "Page {{page}} of {{pages}}",
-    "homeless": "Notes still needing a profile: {{number}}",
     "run": "Import notes: {{number}}",
-    "done": "Imported. New profiles: {{profiles}}. Notes: {{notes}}. Ideas: {{ideas}}. Chapters: {{chapters}}.",
-    "close": "Close",
-    "kind": {
-      "character": "Character",
-      "location": "Place",
-      "term": "Term",
-      "note": "Note on a profile",
-      "idea": "Idea",
-      "chapter": "Chapter",
-      "skip": "Do not import"
-    },
-    "crowded": "A profile can hold at most {{number}} notes."
+    "done": "Imported. New: {{added}}. Updated: {{updated}}. Unchanged: {{unchanged}}. Your edits kept: {{kept}}.",
+    "close": "Close"
+  },
+  "notebook": {
+    "list": "All notes",
+    "newNote": "New general note",
+    "search": "Search all notes",
+    "filter": "Show",
+    "all": "All notes",
+    "uncategorised": "Uncategorised",
+    "graph": "Notes graph",
+    "noMatch": "No notes match.",
+    "filedUnder": "Filed under",
+    "fileUnder": "File under…",
+    "unfile": "Remove from {{name}}",
+    "characters": "Characters",
+    "places": "Places",
+    "newCharacter": "Create new character",
+    "newPlace": "Create new place",
+    "newCharacterName": "Name of the new character",
+    "newPlaceName": "Name of the new place",
+    "generalNote": "General note",
+    "deleteBody": "This deletes the note everywhere it is filed.",
+    "deleteFolderBody": "The notes and folders inside move up. Nothing else is deleted.",
+    "showList": "Show the note list",
+    "hideList": "Hide the note list",
+    "back": "Back to the previous note"
   }
 }

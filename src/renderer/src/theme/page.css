@@ -1,0 +1,134 @@
+.page-text {
+  font: 16px/24px 'Page', serif;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0;
+  text-rendering: optimizeSpeed;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.page-text > *,
+.page-text li > * {
+  margin-block-start: 0;
+}
+
+.page-text p {
+  margin-block: 0;
+  text-indent: 24px;
+}
+
+.page-text [data-align='center'],
+.page-text p[data-align='center'],
+.page-text li p,
+.page-text blockquote p {
+  text-indent: 0;
+}
+
+.page-text [data-align='center'] {
+  text-align: center;
+}
+
+.page-text [data-align='end'] {
+  text-align: end;
+}
+
+.page-text [data-align='justify'] {
+  text-align: justify;
+}
+
+.page-text h1 {
+  margin-block: 0 24px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+}
+
+.page-text h2 {
+  margin-block: 0 16px;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+}
+
+.page-text h3 {
+  margin-block: 0 12px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.page-text ul,
+.page-text ol,
+.page-text blockquote,
+.page-text pre {
+  margin-block: 0 12px;
+}
+
+.page-text ul,
+.page-text ol {
+  padding-inline-start: 24px;
+}
+
+.page-text blockquote {
+  margin-inline: 0;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid currentColor;
+}
+
+.page-text pre {
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.page-text hr {
+  margin-block: 0 24px;
+  border: 0;
+  border-block-start: 1px solid currentColor;
+}
+
+.page-text strong {
+  font-weight: 700;
+}
+
+.page-text a {
+  color: inherit;
+}
+
+.page-chapter-title {
+  margin-block: 0 48px;
+  font: 700 24px/32px 'Page', serif;
+  text-align: center;
+}
+
+.page-mirror {
+  position: fixed;
+  inset-block-start: -100000px;
+  box-sizing: content-box;
+  inline-size: var(--page-content-width);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout style;
+}
+
+.page-text p.split-tail,
+.page-text li.split-tail > p:first-child {
+  text-indent: 0;
+}
+
+.page-text p.split-head[data-align='justify'] {
+  text-align-last: justify;
+}
+
+.page-text[data-title]::before {
+  content: attr(data-title);
+  display: block;
+  margin-block-end: 48px;
+  font: 700 24px/32px 'Page', serif;
+  text-align: center;
+  text-indent: 0;
+}

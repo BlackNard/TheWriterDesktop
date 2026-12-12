@@ -1,4 +1,5 @@
 import { NOVEL_LIMITS } from '@shared/novel'
+import type { PageSize } from '@shared/pageSetup'
 import type { Novel } from '@shared/types'
 import { useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -70,7 +71,8 @@ export function NovelEditor({ novel, onDone }: { novel: Novel; onDone(): void })
     period: novel.period,
     target: novel.targetWords ? String(novel.targetWords) : '',
     deadline: novel.deadline,
-    summary: novel.summary
+    summary: novel.summary,
+    pageSize: novel.pageSize
   })
   const [problem, setProblem] = useState<string | null>(null)
   const request = useSingleFlight()
@@ -104,7 +106,7 @@ export function NovelEditor({ novel, onDone }: { novel: Novel; onDone(): void })
       return
     }
     setProblem(null)
-    const { genre, period, deadline, summary } = form
+    const { genre, period, deadline, summary, pageSize } = form
     void request.run(async () => {
       if (cover !== undefined) {
         try {
@@ -115,7 +117,7 @@ export function NovelEditor({ novel, onDone }: { novel: Novel; onDone(): void })
           return
         }
       }
-      await update(novel.id, { title: title.title, genre, period, targetWords, deadline, summary })
+      await update(novel.id, { title: title.title, genre, period, targetWords, deadline, summary, pageSize })
       onDone()
     })
   }
@@ -154,6 +156,18 @@ export function NovelEditor({ novel, onDone }: { novel: Novel; onDone(): void })
         <div className="field">
           {label('deadline', 'deadline')}
           <input type="date" {...bind('deadline')} />
+        </div>
+        <div className="field">
+          <label htmlFor={`${prefix}-pageSize`}>{t('library.pageSize')}</label>
+          <select
+            id={`${prefix}-pageSize`}
+            value={form.pageSize}
+            disabled={request.busy}
+            onChange={(event) => setForm((now) => ({ ...now, pageSize: event.target.value as PageSize }))}
+          >
+            <option value="a4">{t('library.pageA4')}</option>
+            <option value="letter">{t('library.pageLetter')}</option>
+          </select>
         </div>
       </div>
       <div className="field">

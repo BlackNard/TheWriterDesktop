@@ -1,25 +1,25 @@
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --paper: #F2EFE6;
-  --sheet: #FFFDF8;
-  --raised: #FAF8F2;
+  --paper: #E6E2D7;
+  --sheet: #F2EFE6;
+  --raised: #ECE9DF;
   --ink: #1C2230;
-  --pencil: #565964;
-  --faint: #6A6C76;
-  --rule: #DAD5C8;
-  --accent: #2B6659;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #DCE9E4;
-  --ochre: #82580C;
+  --pencil: #4A4D58;
+  --faint: #585A64;
+  --rule: #CBC5B6;
+  --accent: #275C50;
+  --accent-ink: #F7F5EF;
+  --accent-soft: #D2E0DA;
+  --ochre: #755009;
   --madder: #9C3F33;
-  --madder-ink: #FFFFFF;
+  --madder-ink: #F7F5EF;
   --mark-green: #4E6B2F;
   --mark-blue: #2F5D8C;
   --mark-violet: #6B4A8A;
   --overlay: rgb(28 34 48 / 0.38);
-  --match: #F3E2A6;
-  --match-current: #E7C35C;
+  --match: #EBD797;
+  --match-current: #DDB650;
 }
 
 [data-theme='dark'] {

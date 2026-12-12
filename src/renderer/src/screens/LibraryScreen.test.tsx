@@ -386,6 +386,7 @@ describe('editing a novel', () => {
     await user.type(box(lib.genre), 'Fantasy')
     await user.type(box(lib.period), 'Spring')
     await user.type(box(lib.target), '90000')
+    await user.selectOptions(screen.getByLabelText(lib.pageSize), 'letter')
     fireEvent.change(screen.getByLabelText(lib.deadline), { target: { value: '2027-03-01' } })
     await user.type(box(lib.summary), 'A road.')
     await user.click(button(en.common.save))
@@ -395,11 +396,22 @@ describe('editing a novel', () => {
       period: 'Spring',
       targetWords: 90000,
       deadline: '2027-03-01',
-      summary: 'A road.'
+      summary: 'A road.',
+      pageSize: 'letter'
     })
     expect(await screen.findByText('Home')).toBeVisible()
     expect(screen.queryByRole('textbox', { name: lib.titleLabel })).not.toBeInTheDocument()
     expect(editButton('Home')).toHaveFocus()
+  })
+
+  it('offers A4 and Letter, with A4 chosen for a novel that never set one', async () => {
+    await startEdit()
+    const select = screen.getByLabelText(lib.pageSize)
+    expect(select).toHaveValue('a4')
+    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      lib.pageA4,
+      lib.pageLetter
+    ])
   })
 
   it('cancels on Escape without saving', async () => {

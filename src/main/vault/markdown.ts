@@ -3,6 +3,7 @@ import type { DocNode } from '@shared/types'
 export interface ParsedNote {
   type: string
   tags: string[]
+  aliases: string[]
   body: DocNode
 }
 
@@ -17,6 +18,20 @@ const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/
 const FENCE = /^\s*(```|~~~)/
 const QUOTE = /^\s*>\s?(.*)$/
 const MAX_QUOTE_DEPTH = 5
+const ATTACHMENT = /\.(?!md$)[a-z0-9]{1,5}$/i
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i
+const PROPERTY_LINK = /\[\[[^[\]\n]+\]\]/g
+
+function noteFile(url: string): string | null {
+  if (SCHEME.test(url)) return null
+  let path = url.split('#')[0]
+  try {
+    path = decodeURIComponent(path)
+  } catch {
+    return null
+  }
+  return /\.md$/i.test(path) ? path.slice(0, -3) : null
+}
 
 function text(value: string, marks: string[]): DocNode[] {
   if (!value) return []
@@ -35,11 +50,14 @@ function inline(source: string, marks: string[] = []): DocNode[] {
     from = match.index + match[0].length
     const [, bang, wiki, label, url, code, bold, bold2, strike, italic, italic2] = match
     if (wiki !== undefined) {
-      const [target, alias] = wiki.split('|')
+      const [target, alias] = wiki.split(/\\?\|/)
       const name = target.split('#')[0].trim()
-      const shown = alias?.trim() || target.trim()
-      if (bang || !name) nodes.push(...text(shown, marks))
+      const shown = alias?.trim() || target.trim().replace(/\.md(?=#|$)/i, '')
+      if (!name || (bang && ATTACHMENT.test(name))) nodes.push(...text(shown, marks))
       else nodes.push({ type: 'wikiLink', attrs: { target: name, label: shown } })
+    } else if (url !== undefined && noteFile(url) !== null) {
+      const target = noteFile(url)!
+      nodes.push({ type: 'wikiLink', attrs: { target, label: label || target, url } })
     } else if (url !== undefined) {
       nodes.push(...text(label && label !== url ? `${label} (${url})` : url, marks))
     } else if (code !== undefined) {
@@ -128,41 +146,55 @@ function unquoted(value: string): string {
   return value.trim().replace(/^["'#]+|(?<!["'])["']+$/g, '')
 }
 
-function properties(source: string): { type: string; tags: string[] } {
+function properties(source: string): { type: string; tags: string[]; aliases: string[] } {
   let type = ''
   const tags: string[] = []
-  let inTags = false
+  const aliases: string[] = []
+  let list: string[] | null = null
   for (const line of source.split(/\r?\n/)) {
     const item = /^\s*-\s+(.*)$/.exec(line)
-    if (inTags && item) {
-      tags.push(unquoted(item[1]))
+    if (list && item) {
+      list.push(unquoted(item[1]))
       continue
     }
     const pair = /^([\p{L}\p{N}_-]+):\s*(.*)$/u.exec(line)
-    inTags = false
+    list = null
     if (!pair) continue
     const key = pair[1].toLowerCase()
     if (key === 'type' || key === 'category') type = unquoted(pair[2])
-    if (key === 'tags' || key === 'tag') {
-      inTags = pair[2].trim() === ''
-      tags.push(...pair[2].replace(/^\[|\]$/g, '').split(',').map(unquoted))
+    const into =
+      key === 'tags' || key === 'tag'
+        ? tags
+        : key === 'aliases' || key === 'alias'
+          ? aliases
+          : null
+    if (into) {
+      if (pair[2].trim() === '') list = into
+      else into.push(...pair[2].replace(/^\[|\]$/g, '').split(',').map(unquoted))
     }
   }
-  return { type, tags: tags.filter((tag) => /^[\p{L}\p{N}_/-]+$/u.test(tag)) }
+  return {
+    type,
+    tags: tags.filter((tag) => /^[\p{L}\p{N}_/-]+$/u.test(tag)),
+    aliases: aliases.filter(Boolean)
+  }
 }
 
 export function parseNote(source: string): ParsedNote {
   const clean = source.replace(/^﻿/, '').replace(/\0/g, '')
   const found = FRONTMATTER.exec(clean)
   const front = found?.[1].split(/\r?\n/).every((line) => PROPERTY_LINE.test(line)) ? found : null
-  const { type, tags } = properties(front?.[1] ?? '')
+  const { type, tags, aliases } = properties(front?.[1] ?? '')
   const content = blocks((front ? clean.slice(front[0].length) : clean).split(/\r?\n/), 0)
+  const related = front?.[1].match(PROPERTY_LINK)
+  if (related) content.push(paragraph([related.join(' ')]))
   if (tags.length) {
     content.push(paragraph([tags.map((tag) => `#${tag.replace(/\//g, '-')}`).join(' ')]))
   }
   return {
     type,
     tags,
+    aliases,
     body: { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] }
   }
 }
@@ -171,7 +203,9 @@ export function resolveLinks(node: DocNode, idOf: (target: string) => string | n
   if (node.type === 'wikiLink') {
     const label = String(node.attrs?.label ?? '')
     const id = idOf(String(node.attrs?.target ?? ''))
-    return id ? { type: 'wikiLink', attrs: { id, label } } : { type: 'text', text: label }
+    if (id) return { type: 'wikiLink', attrs: { id, label } }
+    const url = String(node.attrs?.url ?? '')
+    return { type: 'text', text: url && url !== label ? `${label} (${url})` : url || label }
   }
   if (!node.content) return node
   const content = node.content

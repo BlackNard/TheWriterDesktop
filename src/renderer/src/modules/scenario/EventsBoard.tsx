@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { useManuscriptStore } from '../../state/manuscriptStore'
 import { boardSpots, CARD, isPlaced, NUDGE, onBoard, type Spot } from './boardLayout'
+import { EventArrows } from './EventArrows'
 import { isField } from './grab'
 import { PlanCard } from './PlanCard'
 import type { useCards } from './useCards'
@@ -172,6 +173,7 @@ export function EventsBoard(props: { events: ManuscriptItem[]; cards: ReturnType
             />
           )
         })}
+        <EventArrows />
       </ol>
     </div>
   )

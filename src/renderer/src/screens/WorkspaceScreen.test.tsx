@@ -21,7 +21,7 @@ import {
 
 const one = fakeProject('p1', 'One')
 const two = fakeProject('p2', 'Two')
-const { manuscript, bible, plot, ideas } = en.module
+const { manuscript, bible, plot, ideas, notebook } = en.module
 const builtInName = en.template['builtin-minimal-writing'].name
 
 let api: ReturnType<typeof fakeApi>
@@ -141,7 +141,13 @@ describe('WorkspaceScreen', () => {
     expect(await heading(manuscript.title)).toBeInTheDocument()
     await act(async () => slow.release(createLayout(['bible'])))
     await openMenu(user)
-    expect(sidebarLinks()).toEqual([manuscript.title, bible.title, plot.title, ideas.title])
+    expect(sidebarLinks()).toEqual([
+      manuscript.title,
+      bible.title,
+      plot.title,
+      ideas.title,
+      notebook.title
+    ])
     expect(currentPath()).toBe('/project/p2/manuscript')
   })
 
@@ -197,7 +203,7 @@ describe('templates', () => {
     expect(api.workspace.applyTemplate).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole('button', { name: en.common.cancel }))
     expect(api.workspace.applyTemplate).not.toHaveBeenCalled()
-    expect(sidebarLinks()).toHaveLength(4)
+    expect(sidebarLinks()).toHaveLength(5)
     await user.click(button(named(en.templates.apply, builtInName)))
     await user.click(button(en.templates.applyConfirm))
     await waitFor(() =>
@@ -214,7 +220,7 @@ describe('templates', () => {
     await user.click(button(en.templates.applyConfirm))
     expect(await screen.findByRole('alert')).toHaveTextContent(en.error.not_found)
     expect(screen.getByRole('dialog', { name: en.templates.applyHeading })).toBeInTheDocument()
-    expect(sidebarLinks()).toHaveLength(4)
+    expect(sidebarLinks()).toHaveLength(5)
   })
 
   it('reproduces order, names and hidden state after saving and applying a template', async () => {
@@ -226,7 +232,7 @@ describe('templates', () => {
       screen.getByRole('textbox', { name: named(en.customize.nameFor, ideas.title) }),
       'Home{Enter}'
     )
-    const arranged = [bible.title, manuscript.title, 'Home']
+    const arranged = [bible.title, manuscript.title, 'Home', en.module.notebook.title]
     await waitFor(() => expect(sidebarLinks()).toEqual(arranged))
 
     await user.click(button(en.workspace.templates))

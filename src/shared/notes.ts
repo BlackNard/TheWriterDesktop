@@ -1,6 +1,13 @@
 import type { BibleType, DocNode } from './types'
 
-export const NOTE_LIMITS = { folders: 50, notes: 500, folderDepth: 1 } as const
+export const NOTE_LIMITS = {
+  folders: 50,
+  notes: 500,
+  folderDepth: 1,
+  general: 5000,
+  generalFolders: 500,
+  generalDepth: 8
+} as const
 
 const TAG = /(^|[\s([{"'«])#([\p{L}\p{N}_][\p{L}\p{N}_-]{0,48})/gu
 

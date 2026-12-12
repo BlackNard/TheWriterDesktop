@@ -201,10 +201,27 @@ export function fakeNotes(bible: ReturnType<typeof fakeBible>) {
     return found
   }
   const owner = (id: string) => bible.state.entries().find((entry) => entry.id === id)
+  const filings = new Map<string, string[]>()
+  const filedUnder = (note: StoredNote) => [
+    ...(note.ownerId ? [note.ownerId] : []),
+    ...(filings.get(note.id) ?? [])
+  ]
+  const entryOf = ({ body: _body, projectId: _project, ...entry }: StoredNote): NoteEntry => ({
+    ...entry,
+    filedUnder: filedUnder({ ...entry, body: null, projectId: '' })
+  })
   const listOf = (ownerId: string): NoteEntry[] =>
+    stored.filter((note) => filedUnder(note).includes(ownerId)).map(entryOf)
+  const generalOf = (projectId: string): NoteEntry[] =>
     stored
-      .filter((note) => note.ownerId === ownerId)
-      .map(({ body: _body, projectId: _project, ...entry }) => ({ ...entry }))
+      .filter(
+        (note) => note.projectId === projectId && (note.typeKey === 'note' || note.ownerId === '')
+      )
+      .map((note) => (note.ownerId ? { ...entryOf(note), folderId: null } : entryOf(note)))
+  const refile = (note: StoredNote, home: string) => {
+    if (note.ownerId) filings.set(note.id, [...(filings.get(note.id) ?? []), note.ownerId])
+    note.ownerId = home
+  }
   const textOf = (note: DocNode | null): string => {
     if (!note) return ''
     if (note.type === 'text') return note.text ?? ''
@@ -245,17 +262,17 @@ export function fakeNotes(bible: ReturnType<typeof fakeBible>) {
         wordCount: 0,
         tags: hashTags(textOf(body)),
         updatedAt: '2026-12-06T10:00:00.000Z',
+        filedUnder: [],
         body
       })
       return { id: `note-${made}`, notes: listOf(ownerId) }
     }),
     get: vi.fn<NotesApi['get']>(async (id) => {
-      const { projectId: _project, ...note } = find(id)
-      return structuredClone(note)
+      const note = find(id)
+      return structuredClone({ ...entryOf(note), body: note.body })
     }),
     rename: vi.fn<NotesApi['rename']>(async (id, title) => {
-      const { body: _body, projectId: _project, ...entry } = rename(id, title)
-      return { ...entry }
+      return entryOf(rename(id, title))
     }),
     move: vi.fn<NotesApi['move']>(async (id, folderId) => {
       const note = find(id)
@@ -271,15 +288,91 @@ export function fakeNotes(bible: ReturnType<typeof fakeBible>) {
     }),
     delete: vi.fn<NotesApi['delete']>(async (id) => {
       const note = find(id)
-      const gone = new Set([id, ...stored.filter((other) => other.folderId === id).map((other) => other.id)])
+      const gone = new Set([id])
+      for (const child of stored.filter((other) => other.folderId === id)) {
+        if (note.ownerId) gone.add(child.id)
+        else child.folderId = note.folderId
+      }
       for (let at = stored.length - 1; at >= 0; at -= 1) if (gone.has(stored[at].id)) stored.splice(at, 1)
-      return listOf(note.ownerId)
+      return note.ownerId ? listOf(note.ownerId) : generalOf(note.projectId)
     }),
     saveBody: vi.fn<NotesApi['saveBody']>(async (id, body) => {
       const note = find(id)
       note.body = structuredClone(body)
       note.tags = hashTags(textOf(body))
       return { wordCount: textOf(body).split(/\s+/).filter(Boolean).length, updatedAt: '2026-12-06T10:05:00.000Z' }
+    }),
+    general: vi.fn<NotesApi['general']>(async (projectId) => generalOf(projectId)),
+    createGeneral: vi.fn<NotesApi['createGeneral']>(async (projectId, input) => {
+      made += 1
+      const body = input.body ?? null
+      stored.push({
+        id: `note-${made}`,
+        projectId,
+        ownerId: '',
+        folderId: input.folderId,
+        typeKey: input.typeKey,
+        position: stored.length,
+        title: input.title.trim(),
+        wordCount: 0,
+        tags: hashTags(textOf(body)),
+        updatedAt: '2026-12-06T10:00:00.000Z',
+        filedUnder: [],
+        body
+      })
+      return { id: `note-${made}`, notes: generalOf(projectId) }
+    }),
+    file: vi.fn<NotesApi['file']>(async (id, profileId) => {
+      const note = find(id)
+      if (!filedUnder(note).includes(profileId)) {
+        filings.set(id, [...(filings.get(id) ?? []), profileId])
+      }
+      return generalOf(note.projectId)
+    }),
+    unfile: vi.fn<NotesApi['unfile']>(async (id, profileId) => {
+      const note = find(id)
+      if (note.ownerId === profileId) {
+        note.ownerId = ''
+        note.folderId = null
+      }
+      filings.set(id, (filings.get(id) ?? []).filter((other) => other !== profileId))
+      return generalOf(note.projectId)
+    }),
+    place: vi.fn<NotesApi['place']>(async (id, folderId) => {
+      const note = find(id)
+      if (folderId && note.ownerId) refile(note, '')
+      if (!note.ownerId) note.folderId = folderId
+      return generalOf(note.projectId)
+    }),
+    search: vi.fn<NotesApi['search']>(async (projectId, query) =>
+      stored
+        .filter(
+          (note) =>
+            note.projectId === projectId &&
+            `${note.title} ${textOf(note.body)}`.toLowerCase().includes(query.trim().toLowerCase())
+        )
+        .map((note) => note.id)
+    ),
+    graph: vi.fn<NotesApi['graph']>(async (projectId) => {
+      const notes = stored.filter((note) => note.projectId === projectId && note.typeKey === 'note')
+      const edges = notes.flatMap((note) => [
+        ...filedUnder(note).map((target) => ({ source: note.id, target, filed: true })),
+        ...(note.body ? mentionIds(note.body) : []).map((target) => ({
+          source: note.id,
+          target,
+          filed: false
+        }))
+      ])
+      return {
+        nodes: [
+          ...notes.map((note) => ({ id: note.id, title: note.title, kind: 'note' as const })),
+          ...bible.state
+            .entries()
+            .filter((entry) => edges.some((edge) => edge.target === entry.id))
+            .map((entry) => ({ id: entry.id, title: entry.title, kind: entry.typeKey }))
+        ],
+        edges
+      }
     }),
     linkables: vi.fn<NotesApi['linkables']>(async (projectId) => {
       const profiles: LinkTarget[] = bible.state

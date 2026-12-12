@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase, type Db } from '../db'
 import { currentVersion, runMigrations } from '../migrate'
 import { MIGRATIONS } from './index'
+import { rowsOf } from './rowsOf'
 
 const SCHEMA_9 = readFileSync(join(__dirname, '../fixtures/schema-9.sql'), 'utf8')
 const PROJECT = '11111111-1111-4111-8111-111111111111'
@@ -41,7 +42,7 @@ const TABLES = [
   'sprints'
 ]
 
-const everything = () => TABLES.map((table) => db.all(`SELECT * FROM ${table}`))
+const everything = () => TABLES.map((table) => rowsOf(db, table))
 
 const entity = (id: string) =>
   db.run(
@@ -62,8 +63,8 @@ const picture = (id: string, item: string) =>
 describe('migration 010', () => {
   it('adds empty profile pictures without rewriting anything', async () => {
     const before = everything()
-    await runMigrations(db, MIGRATIONS)
-    expect(currentVersion(db)).toBe(MIGRATIONS.length)
+    await runMigrations(db, MIGRATIONS.slice(0, 16))
+    expect(currentVersion(db)).toBe(16)
     expect(everything()).toEqual(before)
     expect(db.all('SELECT * FROM item_images')).toEqual([])
     expect(db.all('PRAGMA foreign_key_check')).toEqual([])

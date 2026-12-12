@@ -19,6 +19,8 @@ import { OverusedPanel } from './OverusedPanel'
 import { ReadabilityPanel } from './ReadabilityPanel'
 import { rememberedPanel, rememberPanel, type SidePanel } from './readingChoices'
 import { restoreSnapshot } from './restore'
+import { PageCount } from './pages/PageCount'
+import { usePages } from './pages/usePages'
 import { SaveIndicator } from './SaveIndicator'
 import { SnapshotsPanel } from './SnapshotsPanel'
 import { SprintPanel } from './SprintPanel'
@@ -70,7 +72,10 @@ export function WritingSurface(props: Props) {
     editor.setEditable(false, false)
     try {
       const restored = await restoreSnapshot(id, snapshotId)
-      setVersion((now) => ({ revision: now.revision + 1, body: restored.body }))
+      setVersion((now) => ({
+        revision: now.revision + 1,
+        body: restored.body
+      }))
       return restored
     } catch (error) {
       if (!editor.isDestroyed) editor.setEditable(true, false)
@@ -115,7 +120,13 @@ function Surface(
   const { t } = useTranslation()
   const { id, title, direction } = props.item
   const update = useManuscriptStore((state) => state.update)
-  const { editor, key, words, characters, tooLarge } = useTextEditor(id, title, props.body)
+  const { controller, sheet } = usePages(props.item.projectId, direction, title)
+  const { editor, key, words, characters, tooLarge } = useTextEditor(
+    id,
+    title,
+    props.body,
+    controller
+  )
   const setDirection = props.onDirection ?? ((next: Direction) => update(id, { direction: next }))
   const { typewriter, focus, toggleTypewriter, setFocus } = useWritingModes()
   const [findRequest, setFindRequest] = useState(0)
@@ -147,7 +158,10 @@ function Surface(
     const applied = () =>
       void navigate(
         { pathname, search, hash },
-        { replace: true, state: { ...arrival, find: undefined } satisfies Arrival }
+        {
+          replace: true,
+          state: { ...arrival, find: undefined } satisfies Arrival
+        }
       )
     if (!selectFound(editor, sought)) {
       applied()
@@ -203,7 +217,12 @@ function Surface(
     editor.commands.focus()
   }
 
-  const toggle = (name: string, icon: string, pressed: boolean | undefined, onClick: () => void) => (
+  const toggle = (
+    name: string,
+    icon: string,
+    pressed: boolean | undefined,
+    onClick: () => void
+  ) => (
     <button
       type="button"
       aria-label={name}
@@ -257,11 +276,12 @@ function Surface(
             </p>
           )}
         </div>
-        <div className="writing-page" dir={direction}>
+        <div className="writing-page" dir={direction} ref={sheet}>
           <EditorContent editor={editor} />
         </div>
         <footer className="writing-footer">
           <WritingNumbers text={{ words, characters }} />
+          <PageCount editor={editor} />
           <SprintStatus />
           <SaveIndicator saveKey={key} />
         </footer>

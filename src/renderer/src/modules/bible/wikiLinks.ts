@@ -1,7 +1,10 @@
 import { foldForSearch } from '@shared/text'
 import type { LinkTarget } from '@shared/types'
 import { InputRule, mergeAttributes, Node } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { Slice } from '@tiptap/pm/model'
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
+import { linkBrackets, linkedId } from './wikiSource'
 
 export interface Suggest {
   from: number
@@ -19,6 +22,14 @@ export interface WikiOptions {
 const OPEN = /\[\[([^[\]\n]*)$/
 const key = new PluginKey('wikiSuggest')
 
+function linkAt(event: MouseEvent, targets: LinkTarget[]): string | null {
+  const element = (event.target as HTMLElement | null)?.closest?.('.wiki-link')
+  if (!element || element.closest('.ProseMirror-focused .wiki-open')) return null
+  const id = element.getAttribute('data-wiki') ?? ''
+  const label = element.getAttribute('data-label') ?? ''
+  return linkedId(element.textContent ?? '', id, label, targets)?.id || null
+}
+
 export function suggestionsFor(targets: LinkTarget[], query: string, limit = 8): LinkTarget[] {
   const wanted = foldForSearch(query.trim())
   const scored = targets
@@ -32,12 +43,29 @@ export function suggestionsFor(targets: LinkTarget[], query: string, limit = 8):
   return scored.slice(0, limit).map(({ target }) => target)
 }
 
+function leaveLink(view: EditorView): void {
+  const { $from } = view.state.selection
+  if ($from.parent.type.name !== 'wikiLink') return
+  const target = $from.parentOffset === 0 ? $from.before() : $from.after()
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, target)))
+}
+
+function isPlainLine(slice: Slice): boolean {
+  let blocks = 0
+  let plain = true
+  slice.content.descendants((node) => {
+    if (node.isTextblock && node.type.name !== 'wikiLink') blocks += 1
+    else if (!node.isText) plain = false
+  })
+  return plain && blocks <= 1
+}
+
 export const WikiLinks = Node.create<WikiOptions>({
   name: 'wikiLink',
   group: 'inline',
   inline: true,
-  atom: true,
-  selectable: true,
+  content: 'text*',
+  selectable: false,
 
   addOptions() {
     return {
@@ -57,8 +85,9 @@ export const WikiLinks = Node.create<WikiOptions>({
       },
       label: {
         default: '',
-        parseHTML: (element) => element.textContent ?? '',
-        renderHTML: () => ({})
+        parseHTML: (element) =>
+          element.getAttribute('data-label') ?? element.textContent ?? '',
+        renderHTML: (attributes) => ({ 'data-label': attributes.label as string })
       }
     }
   },
@@ -67,12 +96,8 @@ export const WikiLinks = Node.create<WikiOptions>({
     return [{ tag: 'span[data-wiki]' }]
   },
 
-  renderHTML({ node, HTMLAttributes }) {
-    return ['span', mergeAttributes({ class: 'wiki-link' }, HTMLAttributes), String(node.attrs.label)]
-  },
-
-  renderText({ node }) {
-    return String(node.attrs.label)
+  renderHTML({ HTMLAttributes }) {
+    return ['span', mergeAttributes({ class: 'wiki-link' }, HTMLAttributes), 0]
   },
 
   addInputRules() {
@@ -84,29 +109,45 @@ export const WikiLinks = Node.create<WikiOptions>({
         handler: ({ state, range, match }) => {
           const wanted = foldForSearch(match[1].trim())
           const found = targets().find((target) => foldForSearch(target.title) === wanted)
-          if (!found) return null
-          state.tr.replaceWith(range.from, range.to, type.create({ id: found.id, label: found.title }))
+          if (!found || state.selection.$from.parent.type === type) return null
+          const link = type.create({ id: found.id, label: found.title }, state.schema.text(found.title))
+          state.tr.replaceWith(range.from, range.to, link)
           return undefined
         }
       })
     ]
   },
 
+  priority: 1000,
+
   addProseMirrorPlugins() {
     const options = this.options
     return [
+      linkBrackets(() => options.targets()),
       new Plugin({
         key,
         view() {
+          let renaming: number | null = null
           return {
-            update(view) {
+            update(view, previous) {
               const { selection } = view.state
               if (!selection.empty || !view.hasFocus()) {
                 options.onSuggest(null)
                 return
               }
               const { $from } = selection
-              const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼')
+              if ($from.parent.type.name === 'wikiLink') {
+                const name = $from.parent.textContent
+                if (previous.doc !== view.state.doc) renaming = $from.before()
+                options.onSuggest(
+                  renaming === $from.before() && name && name !== $from.parent.attrs.label
+                    ? { from: $from.before(), to: $from.after(), query: name }
+                    : null
+                )
+                return
+              }
+              renaming = null
+              const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\uFFFC')
               const match = OPEN.exec(before)
               options.onSuggest(
                 match
@@ -120,15 +161,28 @@ export const WikiLinks = Node.create<WikiOptions>({
           }
         },
         props: {
-          handleKeyDown(_view, event) {
-            return options.onKey(event)
+          handleKeyDown(view, event) {
+            if (options.onKey(event)) return true
+            if (event.key === 'Enter') leaveLink(view)
+            return false
           },
-          handleClick(_view, _pos, event) {
-            const element = (event.target as HTMLElement | null)?.closest?.('.wiki-link')
-            const id = element?.getAttribute('data-wiki')
-            if (!id) return false
-            options.onOpen(id)
-            return true
+          handlePaste(view, _event, slice) {
+            if (!isPlainLine(slice)) leaveLink(view)
+            return false
+          },
+          handleDOMEvents: {
+            mousedown(_view, event) {
+              if (event.button !== 0 || !linkAt(event, options.targets())) return false
+              event.preventDefault()
+              return true
+            },
+            click(_view, event) {
+              const id = linkAt(event, options.targets())
+              if (!id) return false
+              event.preventDefault()
+              options.onOpen(id)
+              return true
+            }
           }
         }
       })

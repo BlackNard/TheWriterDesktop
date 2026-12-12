@@ -1003,24 +1003,22 @@ button[aria-pressed='true'] {
 }
 
 .writing-page {
-  padding: var(--space-8);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
-  background: var(--color-surface);
-  font-family: var(--font-page);
-  font-size: var(--font-size-reading);
-  line-height: var(--line-height-reading);
+  display: flex;
+  justify-content: safe center;
+  padding-block: var(--space-4);
+  overflow-x: auto;
+}
+
+.writing-page > div {
+  flex: 0 0 auto;
 }
 
 .writing:not(.book) {
   min-block-size: 100%;
 }
 
-.writing:not(.book) .writing-page,
-.writing:not(.book) .writing-page > div {
-  display: flex;
+.writing:not(.book) .writing-page {
   flex: 1 0 auto;
-  flex-direction: column;
 }
 
 .writing-numbers {
@@ -1046,17 +1044,85 @@ button[aria-pressed='true'] {
   overflow-wrap: break-word;
 }
 
-.writing:not(.book) .ProseMirror {
-  flex: 1 0 auto;
-  min-block-size: 12rem;
+.writing-page .ProseMirror {
+  box-sizing: border-box;
+  inline-size: var(--page-width, 794px);
+  min-block-size: var(--page-height, 1123px);
+  padding: var(--page-margin, 96px);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 12%);
+}
+
+.page-gap,
+.page-last {
+  position: relative;
+  display: block;
+  margin-inline: calc(-1 * var(--page-margin));
+  user-select: none;
+  pointer-events: none;
+}
+
+.page-gap {
+  block-size: calc(var(--page-fill) + 2 * var(--page-margin) + var(--page-gap));
+  background: linear-gradient(
+    to bottom,
+    transparent calc(var(--page-fill) + var(--page-margin)),
+    var(--color-background) 0,
+    var(--color-background) calc(var(--page-fill) + var(--page-margin) + var(--page-gap)),
+    transparent 0
+  );
+}
+
+span.page-gap {
+  display: inline-block;
+  inline-size: calc(100% + 2 * var(--page-margin));
+  vertical-align: top;
+  text-indent: 0;
+  white-space: normal;
+}
+
+.page-last {
+  block-size: var(--page-last-fill);
+}
+
+.page-gap::before,
+.page-last::before {
+  content: attr(data-page);
+  position: absolute;
+  inset-inline: 0;
+  color: var(--color-text-muted);
+  font: 12px/1 var(--font-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-indent: 0;
+}
+
+.page-gap::before {
+  inset-block-start: calc(var(--page-fill) + var(--page-margin) / 2 - 6px);
+}
+
+.page-last::before {
+  inset-block-start: calc(var(--page-last-fill) + var(--page-margin) / 2 - 6px);
+}
+
+.page-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.writing-page:focus-within .ProseMirror {
+  border-color: var(--color-accent);
+}
+
+.ProseMirror .page-break {
+  block-size: 0;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px dashed var(--color-border);
 }
 
 .ProseMirror:focus-visible {
   outline: none;
-}
-
-.writing-page:focus-within {
-  border-color: var(--color-accent);
 }
 
 .ProseMirror pre {
@@ -1172,7 +1238,7 @@ button[aria-pressed='true'] {
   align-self: flex-end;
 }
 
-.writing.typewriter .ProseMirror {
+.writing.typewriter .writing-page {
   padding-block: 45vh;
 }
 
@@ -1355,12 +1421,8 @@ button.quiet:hover {
   padding-block: var(--space-4);
 }
 
-.writing.book .ProseMirror {
-  min-block-size: 4rem;
-}
-
-.writing.book .writing-page:not(:focus-within) {
-  border-color: transparent;
+.writing.book .writing-page .ProseMirror {
+  min-block-size: 0;
 }
 
 .writing.book .writing-tools {
@@ -1624,6 +1686,11 @@ body.carrying * {
   margin-inline-start: var(--space-8);
 }
 
+.events-board .plan-card,
+.timeline .plan-card {
+  z-index: 1;
+}
+
 .timeline .plan-card::before {
   content: '';
   position: absolute;
@@ -1645,6 +1712,35 @@ body.carrying * {
 
 .timeline .plan-card:last-child::before {
   inset-block-end: 0;
+}
+
+.timeline .plan-card:not(:first-child)::after {
+  inset-inline-start: calc(-1 * var(--space-6) - 6px);
+  inline-size: 14px;
+  block-size: 12px;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.event-arrows {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.event-arrow {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+.event-arrow-head {
+  fill: var(--color-accent);
 }
 
 .events-board {
@@ -2225,6 +2321,11 @@ button.novel-continue {
   margin-inline: auto;
 }
 
+.module.ideas.wide {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
 .bible {
   display: flex;
   flex-direction: column;
@@ -2271,6 +2372,29 @@ button.novel-continue {
   color: var(--color-accent);
   text-decoration: underline;
   cursor: pointer;
+}
+
+.wiki-link {
+  unicode-bidi: isolate;
+}
+
+.ProseMirror-focused .wiki-open {
+  text-decoration: none;
+  cursor: text;
+}
+
+.wiki-bracket {
+  display: none;
+  color: var(--color-text-muted);
+}
+
+.ProseMirror-focused .wiki-bracket {
+  display: inline;
+}
+
+.wiki-link.wiki-missing {
+  text-decoration-style: dashed;
+  opacity: 0.7;
 }
 
 .wiki-suggestions {
@@ -2367,6 +2491,10 @@ button.novel-continue {
 
 .graph-node.location circle {
   fill: var(--color-text-muted);
+}
+
+.graph-node.note circle {
+  fill: var(--mark-blue);
 }
 
 .graph-node.term circle {
@@ -2476,7 +2604,9 @@ button.novel-continue {
 
 .board-scroll {
   overflow: auto;
-  max-height: 70vh;
+  block-size: calc(100vh - 17rem);
+  min-block-size: 32rem;
+  cursor: grab;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background-color: var(--raised);
@@ -2484,9 +2614,15 @@ button.novel-continue {
   background-size: 22px 22px;
 }
 
+.board-scroll.panning {
+  cursor: grabbing;
+  user-select: none;
+}
+
 .board-scroll > svg {
   display: block;
   min-inline-size: 100%;
+  min-block-size: 100%;
 }
 
 .board-slot {
@@ -2509,6 +2645,9 @@ button.novel-continue {
   background: color-mix(in srgb, var(--card-accent) 7%, var(--color-surface));
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.1);
   color: var(--color-text);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   pointer-events: auto;
   transition:
     box-shadow var(--dur) var(--ease-out),
@@ -2522,6 +2661,7 @@ button.novel-continue {
 }
 
 .board-card.dragging {
+  cursor: grabbing;
   box-shadow: 0 8px 18px rgb(0 0 0 / 0.26);
   transform: translateY(-4px) scale(1.02);
 }
@@ -2835,4 +2975,87 @@ button.novel-continue {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+
+.dialog form,
+.dialog > div:not(.actions) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.dialog .actions {
+  margin-block-start: var(--space-4);
+}
+
+.dialog label.plot-row {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.module.ideas,
+.module.goals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.module.goals h2,
+.module.goals h3,
+.module.goals ul {
+  margin-block: 0;
+}
+
+.goal-stats progress {
+  margin-block-start: var(--space-1);
+}
+
+.plot-row > input[type='text']:not(.plot-moment) {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.plot-list > li.plot-row + li.plot-row {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.plot-view > .plot-list {
+  margin-block-end: var(--space-2);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--color-border);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--color-text-muted);
+  background-clip: padding-box;
 }
