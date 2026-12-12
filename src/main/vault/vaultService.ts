@@ -13,6 +13,11 @@ import type { BibleService } from '../services/bibleService'
 import type { NotesService } from '../services/notesService'
 import { parseNote, resolveLinks, type ParsedNote } from './markdown'
 
+interface Placed {
+  file: Held
+  id: string
+}
+
 interface Held extends ParsedNote {
   key: string
   title: string
@@ -50,6 +55,35 @@ async function markdownFiles(root: string): Promise<{ files: string[]; skipped: 
     }
   }
   return { files, skipped }
+}
+
+const spelled = (value: string) =>
+  value.normalize('NFC').trim().toLocaleLowerCase().replace(/\.md$/, '')
+const pathOf = (file: Held) => spelled(file.key)
+const nameOf = (file: Held) => pathOf(file).slice(pathOf(file).lastIndexOf('/') + 1)
+
+function linkFinder(placed: Placed[], titles: Map<string, string>) {
+  const byName = new Map<string, Placed[]>()
+  const byAlias = new Map<string, string>()
+  for (const entry of placed) {
+    const name = nameOf(entry.file)
+    byName.set(name, [...(byName.get(name) ?? []), entry])
+    for (const alias of entry.file.aliases) byAlias.set(spelled(alias), entry.id)
+  }
+  return (source: Held, target: string): string | null => {
+    const wanted = spelled(target).replace(/^(\.?\/)+/, '')
+    const last = wanted.slice(wanted.lastIndexOf('/') + 1)
+    const near = (entry: Placed) => Number(entry.file.folder !== source.folder)
+    const [found] = (byName.get(last) ?? [])
+      .filter((entry) => `/${pathOf(entry.file)}`.endsWith(`/${wanted}`))
+      .sort(
+        (first, second) =>
+          near(first) - near(second) ||
+          pathOf(first.file).length - pathOf(second.file).length ||
+          pathOf(first.file).localeCompare(pathOf(second.file))
+      )
+    return found?.id ?? byAlias.get(wanted) ?? titles.get(last) ?? null
+  }
 }
 
 export class VaultService {
@@ -124,11 +158,13 @@ export class VaultService {
     const keys = new Set(files.map((file) => `${vault}/${file.key}`))
     const folders = this.folders(projectId)
 
-    const links = new Map<string, string>()
-    for (const entry of bible.list(projectId)) links.set(fold(entry.title), entry.id)
-    for (const entry of existing) links.set(fold(entry.title), entry.id)
+    const titles = new Map<string, string>()
+    for (const entry of bible.list(projectId)) titles.set(spelled(entry.title), entry.id)
+    for (const entry of existing) titles.set(spelled(entry.title), entry.id)
 
-    const writes: { file: Held; id: string; source: NoteSource; fresh: boolean }[] = []
+    const placed: Placed[] = []
+    const settled: (Placed & { source: NoteSource })[] = []
+    const writes: (Placed & { source: NoteSource; fresh: boolean })[] = []
     for (const file of files) {
       const key = `${vault}/${file.key}`
       const source =
@@ -137,18 +173,20 @@ export class VaultService {
         this.adopted(projectId, file, existing, taken, key)
       if (source) {
         if (source.key !== key) this.sources.rename(source.noteId, key)
-        links.set(fold(file.title), source.noteId)
-        if (source.sourceHash === file.hash) result.unchanged += 1
+        placed.push({ file, id: source.noteId })
+        if (source.sourceHash === file.hash) {
+          settled.push({ file, id: source.noteId, source: { ...source, key } })
+        }
         else if (this.bodyHash(source.noteId) !== source.bodyHash) result.kept += 1
         else writes.push({ file, id: source.noteId, source: { ...source, key }, fresh: false })
         continue
       }
       const id = notes.createGeneral(projectId, {
         typeKey: 'note',
-        folderId: folders(file.folder),
+        folderId: folders(file.folder ? `${vault}/${file.folder}` : vault),
         title: file.title
       }).id
-      links.set(fold(file.title), id)
+      placed.push({ file, id })
       writes.push({
         file,
         id,
@@ -157,13 +195,18 @@ export class VaultService {
       })
     }
 
+    const find = linkFinder(placed, titles)
+    const resolved = (file: Held) => resolveLinks(file.body, (target) => find(file, target))
+    for (const entry of settled) {
+      const { bodyHash } = entry.source
+      const stale =
+        this.bodyHash(entry.id) === bodyHash && this.hashed(resolved(entry.file)) !== bodyHash
+      if (stale) writes.push({ ...entry, fresh: false })
+      else result.unchanged += 1
+    }
+
     for (const { file, id, source, fresh } of writes) {
-      notes.saveBody(
-        id,
-        resolveLinks(file.body, (target) =>
-          links.get(fold(target.slice(target.lastIndexOf('/') + 1))) ?? null
-        )
-      )
+      notes.saveBody(id, resolved(file))
       this.sources.save(projectId, { ...source, sourceHash: file.hash, bodyHash: this.bodyHash(id) })
       if (fresh) result.added += 1
       else result.updated += 1
@@ -172,7 +215,10 @@ export class VaultService {
   }
 
   private bodyHash(noteId: string): string {
-    const { body } = this.services.notes.get(noteId)
+    return this.hashed(this.services.notes.get(noteId).body)
+  }
+
+  private hashed(body: DocNode | null): string {
     return digest(JSON.stringify(body ? shape(body) : null))
   }
 

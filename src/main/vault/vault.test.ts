@@ -184,4 +184,57 @@ describe('VaultService', () => {
     put('One.md', 'It was [[Mara]] who sang.')
     expect(await load()).toMatchObject({ updated: 1, kept: 0 })
   })
+
+  it('keeps the whole vault under one folder with its name', async () => {
+    await load()
+    const top = all().filter((entry) => entry.folderId === null)
+    expect(top.map((entry) => [entry.typeKey, entry.title])).toEqual([['folder', 'Vault']])
+    expect(named('Harbour').folderId).toBe(top[0].id)
+    expect(named('Characters').folderId).toBe(top[0].id)
+    put('Late.md', 'x')
+    await load()
+    expect(all().filter((entry) => entry.title === 'Vault')).toHaveLength(1)
+  })
+
+  it('follows every way Obsidian writes a link', async () => {
+    mkdirSync(join(folder, 'Vault', 'My Places'), { recursive: true })
+    put('My Places/Dock.md', '---\naliases: [The Wharf, رصيف]\n---\nPlanks.')
+    put('My Places/Twin.md', 'near')
+    put('Twin.md', 'far')
+    put('My Places/Near.md', '[[Twin]]')
+    put('Full.md', '[[My Places/Twin]]')
+    put('Embed.md', '![[Dock]] and ![[photo.png]]')
+    put('Markdown.md', '[go](My%20Places/Dock.md) and [site](https://a.test)')
+    put('Alias.md', '[[the wharf]] [[رصيف]]')
+    put('Table.md', '| a |\n| [[Dock\\|the dock]] |')
+    put('Suffix.md', '[[Dock.md]] [[Dock#Planks|part]]')
+    put('Property.md', '---\nrelated: "[[Dock]]"\n---\nText')
+    await load()
+    const under = (title: string, parent: string) =>
+      all().find((entry) => entry.title === title && entry.folderId === named(parent).id)!.id
+    const linked = (title: string) =>
+      [...bodyOf(title).matchAll(/"id":"([^"]+)"/g)].map((match) => match[1])
+    const dock = named('Dock').id
+    expect(linked('Near')).toEqual([under('Twin', 'My Places')])
+    expect(linked('Full')).toEqual([under('Twin', 'My Places')])
+    expect(linked('Embed')).toEqual([dock])
+    expect(bodyOf('Embed')).toContain('photo.png')
+    expect(linked('Markdown')).toEqual([dock])
+    expect(bodyOf('Markdown')).toContain('https://a.test')
+    expect(linked('Alias')).toEqual([dock, dock])
+    expect(linked('Table')).toEqual([dock])
+    expect(linked('Suffix')).toEqual([dock, dock])
+    expect(linked('Property')).toEqual([dock])
+    const graph = notes.graph(project)
+    expect(graph.edges.filter((edge) => edge.target === dock).length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('links a note to one that arrives in a later import', async () => {
+    put('Waiting.md', 'See [[Later]].')
+    await load()
+    put('Later.md', 'here')
+    expect(await load()).toMatchObject({ added: 1, updated: 1 })
+    expect(bodyOf('Waiting')).toContain(named('Later').id)
+    expect(await load()).toMatchObject({ added: 0, updated: 0 })
+  })
 })
