@@ -20,7 +20,10 @@ function decorate(doc: DocumentNode): DecorationSet {
     if (node.type.name === 'codeBlock') {
       found.push(Decoration.node(position, position + node.nodeSize, { dir: 'ltr' }))
     } else if (BLOCKS.includes(node.type.name)) {
-      const dir = directionOf(node.textContent)
+      const text = node.textBetween(0, node.content.size, ' ', (leaf) =>
+        String(leaf.attrs.label ?? '')
+      )
+      const dir = directionOf(text)
       if (dir) found.push(Decoration.node(position, position + node.nodeSize, { dir }))
     }
   })

@@ -276,8 +276,11 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
     else void navigate(`/project/${projectId}/bible/${id}`)
   }
 
+  const reachable = (id: string) =>
+    id !== selectedId && (notes?.some((note) => note.id === id) ?? false)
+
   function goBack() {
-    const at = trail.findLastIndex((id) => notes?.some((note) => note.id === id))
+    const at = trail.findLastIndex(reachable)
     if (at < 0) return
     returning.current = true
     setTrail(trail.slice(0, at))
@@ -285,7 +288,7 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
   }
 
   const all = notes ?? []
-  const canGoBack = trail.some((id) => all.some((note) => note.id === id))
+  const canGoBack = trail.some(reachable)
   const folders = all.filter((note) => note.typeKey === 'folder')
   const pages = all.filter((note) => note.typeKey === 'note')
   const allTags = [...new Set(pages.flatMap((note) => note.tags))].sort((a, b) => a.localeCompare(b))
@@ -431,7 +434,13 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
             <Icon name="network" size={14} />
             {t('notebook.graph')}
           </Button>
-          <Button size="sm" onClick={() => setFolderName('')}>
+          <Button
+            size="sm"
+            onClick={() => {
+              setListShown(true)
+              setFolderName('')
+            }}
+          >
             <Icon name="folder-plus" size={14} />
             {t('bible.newFolder')}
           </Button>
@@ -441,6 +450,11 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
           </Button>
         </div>
       </header>
+      {failure && (
+        <p className="bw-error" role="alert">
+          {t(failure)}
+        </p>
+      )}
       <div className={listShown ? 'bw-notes' : 'bw-notes focused'}>
         <aside className="bw-notes-side" aria-label={t('notebook.list')} hidden={!listShown}>
           {folderName !== null && (
@@ -506,11 +520,6 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
                 </button>
               ))}
             </div>
-          )}
-          {failure && (
-            <p className="bw-error" role="alert">
-              {t(failure)}
-            </p>
           )}
           {notes && pages.length === 0 && <p className="muted">{t('bible.noNotes')}</p>}
           {filtering && pages.length > 0 && shown.length === 0 && (

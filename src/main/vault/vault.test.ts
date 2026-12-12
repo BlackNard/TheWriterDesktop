@@ -237,4 +237,46 @@ describe('VaultService', () => {
     expect(bodyOf('Waiting')).toContain(named('Later').id)
     expect(await load()).toMatchObject({ added: 0, updated: 0 })
   })
+
+  it('never rewrites a note that was already in the app', async () => {
+    const id = notes.createGeneral(project, {
+      typeKey: 'note',
+      folderId: null,
+      title: 'Spark',
+      body: {
+        type: 'doc',
+        content: [
+          {
+            type: 'heading',
+            attrs: { level: 2 },
+            content: [{ type: 'text', text: 'A lighthouse that lies.' }]
+          }
+        ]
+      }
+    }).id
+    await load()
+    expect(await load()).toMatchObject({ updated: 0 })
+    expect(JSON.stringify(notes.get(id).body)).toContain('heading')
+    put('Spark.md', 'Changed in the vault.')
+    expect(await load()).toMatchObject({ updated: 0, kept: 1 })
+  })
+
+  it('never takes a link away when the vault is imported again', async () => {
+    const keeper = bible.create(project, { typeKey: 'character', title: 'Keeper', parentId: null }).id
+    put('Waiting.md', '[[Keeper]] and [[Later]].')
+    await load()
+    bible.rename(keeper, 'Keeper Vale')
+    expect(await load()).toMatchObject({ updated: 0 })
+    expect(bodyOf('Waiting')).toContain(keeper)
+    put('Later.md', 'here')
+    await load()
+    expect(bodyOf('Waiting')).toContain(named('Later').id)
+    expect(bodyOf('Waiting')).toContain(keeper)
+  })
+
+  it('keeps the address of a file link that leads nowhere', async () => {
+    put('Lost.md', '[see here](places/Missing.md)')
+    await load()
+    expect(bodyOf('Lost')).toContain('see here (places/Missing.md)')
+  })
 })

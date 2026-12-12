@@ -86,6 +86,23 @@ function linkFinder(placed: Placed[], titles: Map<string, string>) {
   }
 }
 
+function withNewLinks(
+  parsed: DocNode,
+  held: DocNode,
+  find: (target: string) => string | null
+): DocNode {
+  if (parsed.type === 'wikiLink') {
+    const id = held.type === 'text' ? find(String(parsed.attrs?.target ?? '')) : null
+    return id ? { type: 'wikiLink', attrs: { id, label: String(parsed.attrs?.label ?? '') } } : held
+  }
+  const content = parsed.content
+  if (!held.content || held.content.length !== content?.length) return held
+  return {
+    ...held,
+    content: held.content.map((child, index) => withNewLinks(content[index], child, find))
+  }
+}
+
 export class VaultService {
   private held: { name: string; notes: Held[] } | null = null
   private readonly sources: NoteSourcesRepo
@@ -164,21 +181,26 @@ export class VaultService {
 
     const placed: Placed[] = []
     const settled: (Placed & { source: NoteSource })[] = []
-    const writes: (Placed & { source: NoteSource; fresh: boolean })[] = []
+    const writes: (Placed & { linked?: DocNode; source: NoteSource; fresh: boolean })[] = []
+    const adopted: (Placed & { source: NoteSource })[] = []
     for (const file of files) {
       const key = `${vault}/${file.key}`
-      const source =
-        bySource.get(key) ??
-        this.moved(known, keys, file, existing) ??
-        this.adopted(projectId, file, existing, taken, key)
+      const stored = bySource.get(key) ?? this.moved(known, keys, file, existing)
+      const source = stored ?? this.adopted(projectId, file, existing, taken, key)
       if (source) {
         if (source.key !== key) this.sources.rename(source.noteId, key)
         placed.push({ file, id: source.noteId })
-        if (source.sourceHash === file.hash) {
+        if (!stored) {
+          adopted.push({ file, id: source.noteId, source })
+          result.unchanged += 1
+        } else if (source.sourceHash === file.hash) {
           settled.push({ file, id: source.noteId, source: { ...source, key } })
         }
         else if (this.bodyHash(source.noteId) !== source.bodyHash) result.kept += 1
-        else writes.push({ file, id: source.noteId, source: { ...source, key }, fresh: false })
+        else {
+          const entry = { file, id: source.noteId, source: { ...source, key } }
+          writes.push({ ...entry, fresh: false })
+        }
         continue
       }
       const id = notes.createGeneral(projectId, {
@@ -196,17 +218,29 @@ export class VaultService {
     }
 
     const find = linkFinder(placed, titles)
-    const resolved = (file: Held) => resolveLinks(file.body, (target) => find(file, target))
-    for (const entry of settled) {
-      const { bodyHash } = entry.source
-      const stale =
-        this.bodyHash(entry.id) === bodyHash && this.hashed(resolved(entry.file)) !== bodyHash
-      if (stale) writes.push({ ...entry, fresh: false })
-      else result.unchanged += 1
+    const resolved = (file: Held, body: DocNode) =>
+      resolveLinks(body, (target) => find(file, target))
+
+    for (const { file, id, source } of adopted) {
+      if (this.bodyHash(id) !== this.hashed(resolved(file, file.body))) {
+        this.sources.save(projectId, { ...source, bodyHash: '' })
+      }
     }
 
-    for (const { file, id, source, fresh } of writes) {
-      notes.saveBody(id, resolved(file))
+    for (const entry of settled) {
+      const { bodyHash } = entry.source
+      const held = notes.get(entry.id).body
+      const linked =
+        held && this.hashed(held) === bodyHash
+          ? withNewLinks(entry.file.body, held, (target) => find(entry.file, target))
+          : null
+      if (linked && this.hashed(linked) !== bodyHash) {
+        writes.push({ ...entry, linked, fresh: false })
+      } else result.unchanged += 1
+    }
+
+    for (const { file, id, linked, source, fresh } of writes) {
+      notes.saveBody(id, linked ?? resolved(file, file.body))
       this.sources.save(projectId, { ...source, sourceHash: file.hash, bodyHash: this.bodyHash(id) })
       if (fresh) result.added += 1
       else result.updated += 1

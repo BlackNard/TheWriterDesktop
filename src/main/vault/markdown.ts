@@ -57,7 +57,7 @@ function inline(source: string, marks: string[] = []): DocNode[] {
       else nodes.push({ type: 'wikiLink', attrs: { target: name, label: shown } })
     } else if (url !== undefined && noteFile(url) !== null) {
       const target = noteFile(url)!
-      nodes.push({ type: 'wikiLink', attrs: { target, label: label || target } })
+      nodes.push({ type: 'wikiLink', attrs: { target, label: label || target, url } })
     } else if (url !== undefined) {
       nodes.push(...text(label && label !== url ? `${label} (${url})` : url, marks))
     } else if (code !== undefined) {
@@ -203,7 +203,9 @@ export function resolveLinks(node: DocNode, idOf: (target: string) => string | n
   if (node.type === 'wikiLink') {
     const label = String(node.attrs?.label ?? '')
     const id = idOf(String(node.attrs?.target ?? ''))
-    return id ? { type: 'wikiLink', attrs: { id, label } } : { type: 'text', text: label }
+    if (id) return { type: 'wikiLink', attrs: { id, label } }
+    const url = String(node.attrs?.url ?? '')
+    return { type: 'text', text: url && url !== label ? `${label} (${url})` : url || label }
   }
   if (!node.content) return node
   const content = node.content

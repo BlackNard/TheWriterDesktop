@@ -278,4 +278,53 @@ describe('the general notes', () => {
       await user.click(await screen.findByRole('button', { name }))
     }
   })
+
+  it('takes the direction of a line from its links too', async () => {
+    const target = await add('Pier')
+    const { id } = await add('Rumour')
+    await api.notes.saveBody(id, {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'wikiLink', attrs: { id: target.id, label: 'الرصيف' } }] }
+      ]
+    })
+    const user = await open()
+    await user.click(row('Rumour'))
+    const box = await editorBox()
+    await waitFor(() => expect(box.querySelector('p')).toHaveAttribute('dir', 'rtl'))
+  })
+
+  it('brings the list back to name a new folder', async () => {
+    const user = await open()
+    await user.click(screen.getByRole('button', { name: n.showList }))
+    await user.click(screen.getByRole('button', { name: en.bible.newFolder }))
+    expect(screen.getByRole('textbox', { name: en.bible.folderName })).toBeInTheDocument()
+    expect(list()).toBeInTheDocument()
+  })
+
+  it('goes back past a deleted note without getting stuck', async () => {
+    await add('Alpha')
+    await add('Beta')
+    await add('Gamma')
+    const user = await open()
+    const back = () => screen.getByRole('button', { name: n.back })
+    const current = (name: string) =>
+      waitFor(() => expect(row(name)).toHaveAttribute('aria-current', 'true'))
+    await user.click(row('Alpha'))
+    await user.click(row('Beta'))
+    await current('Beta')
+    await user.click(await screen.findByRole('button', { name: en.common.delete }))
+    const dialog = document.querySelector('dialog, [role$="dialog"]') as HTMLElement
+    await user.click(
+      within(dialog).getByRole('button', { name: en.bible.deleteNoteConfirm, hidden: true })
+    )
+    await waitFor(() => expect(within(list()).queryByRole('button', { name: 'Beta' })).toBeNull())
+    await user.click(row('Alpha'))
+    await current('Alpha')
+    expect(back()).toBeDisabled()
+    await user.click(row('Gamma'))
+    await current('Gamma')
+    await user.click(back())
+    await current('Alpha')
+  })
 })
