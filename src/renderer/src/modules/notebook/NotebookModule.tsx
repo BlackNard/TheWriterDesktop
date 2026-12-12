@@ -7,7 +7,7 @@ import type {
   NotesGraph
 } from '@shared/types'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { getApi } from '../../api'
@@ -20,7 +20,7 @@ import { trackSave } from '../../state/flush'
 import { useProjectsStore } from '../../state/projectsStore'
 import { useWorkspaceStore } from '../../state/workspaceStore'
 import { Backlinks } from '../bible/Backlinks'
-import { ForceGraph } from '../bible/ForceGraph'
+import { ForceGraph, type GraphControls } from '../bible/ForceGraph'
 import { NoteEditor, noteKey } from '../bible/NoteEditor'
 import { moduleLabel } from '../label'
 import { FilingBar } from './FilingBar'
@@ -119,6 +119,31 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
   const [revision, setRevision] = useState(0)
   const found = useSearch(projectId, query, notes)
   const selectedId = itemId ?? null
+  const [listShown, setListShown] = useState(true)
+  const [trail, setTrail] = useState<string[]>([])
+  const controls = useRef<GraphControls>(null)
+  const previous = useRef(selectedId)
+  const returning = useRef(false)
+  const revealed = useRef<string | null>(null)
+
+  useEffect(() => {
+    const from = previous.current
+    previous.current = selectedId
+    if (from === selectedId) return
+    if (returning.current) returning.current = false
+    else if (from && selectedId) setTrail((now) => [...now.slice(-49), from])
+  }, [selectedId])
+
+  useEffect(() => {
+    if (!notes || !selectedId || revealed.current === selectedId) return
+    revealed.current = selectedId
+    const holds = new Map(notes.map((note) => [note.id, note.folderId]))
+    setClosed((now) => {
+      const next = new Set(now)
+      for (let at = holds.get(selectedId); at; at = holds.get(at)) next.delete(at)
+      return next
+    })
+  }, [notes, selectedId])
 
   const select = useCallback(
     (id: string | null) => {
@@ -251,7 +276,16 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
     else void navigate(`/project/${projectId}/bible/${id}`)
   }
 
+  function goBack() {
+    const at = trail.findLastIndex((id) => notes?.some((note) => note.id === id))
+    if (at < 0) return
+    returning.current = true
+    setTrail(trail.slice(0, at))
+    select(trail[at])
+  }
+
   const all = notes ?? []
+  const canGoBack = trail.some((id) => all.some((note) => note.id === id))
   const folders = all.filter((note) => note.typeKey === 'folder')
   const pages = all.filter((note) => note.typeKey === 'note')
   const allTags = [...new Set(pages.flatMap((note) => note.tags))].sort((a, b) => a.localeCompare(b))
@@ -349,6 +383,49 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
           <span className="bw-count">{pages.length}</span>
         </div>
         <div className="bw-head-actions">
+          <Button
+            icon
+            aria-label={t('notebook.showList')}
+            title={t('notebook.showList')}
+            aria-pressed={listShown}
+            onClick={() => setListShown(!listShown)}
+          >
+            <Icon name="list" size={16} />
+          </Button>
+          <Button
+            icon
+            aria-label={t('notebook.back')}
+            title={t('notebook.back')}
+            disabled={!canGoBack}
+            onClick={goBack}
+          >
+            <Icon name="arrow-left" size={16} />
+          </Button>
+          {graphShown && (
+            <>
+              <Button
+                icon
+                aria-label={t('bible.zoomOut')}
+                onClick={() => controls.current?.zoomBy(1 / 1.35)}
+              >
+                <Icon name="zoom-out" size={16} />
+              </Button>
+              <Button
+                icon
+                aria-label={t('bible.zoomReset')}
+                onClick={() => controls.current?.reset()}
+              >
+                <Icon name="maximize" size={16} />
+              </Button>
+              <Button
+                icon
+                aria-label={t('bible.zoomIn')}
+                onClick={() => controls.current?.zoomBy(1.35)}
+              >
+                <Icon name="zoom-in" size={16} />
+              </Button>
+            </>
+          )}
           <VaultImport projectId={projectId} onDone={() => void reload()} />
           <Button size="sm" aria-pressed={graphShown} onClick={() => setGraphShown(!graphShown)}>
             <Icon name="network" size={14} />
@@ -364,8 +441,8 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
           </Button>
         </div>
       </header>
-      <div className="bw-notes">
-        <aside className="bw-notes-side" aria-label={t('notebook.list')}>
+      <div className={listShown ? 'bw-notes' : 'bw-notes focused'}>
+        <aside className="bw-notes-side" aria-label={t('notebook.list')} hidden={!listShown}>
           {folderName !== null && (
             <form className="bw-folder-form" onSubmit={addFolder}>
               <input
@@ -457,6 +534,8 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
                     relation: edge.filed
                   }))}
                   label={t('notebook.graph')}
+                  controls={controls}
+                  fit
                   onOpen={open}
                 />
               )}
@@ -488,51 +567,53 @@ export function NotebookModule({ projectId, itemId }: { projectId: string; itemI
                   if (event.key === 'Escape') setTitle(document.title)
                 }}
               />
-              <FilingBar
-                note={document}
-                profiles={profiles}
-                onFile={(profileId) =>
-                  void act(() => getApi().notes.file(document.id, profileId))
-                }
-                onUnfile={(profileId) =>
-                  void act(() => getApi().notes.unfile(document.id, profileId))
-                }
-                onCreate={(typeKey, name) =>
-                  void act(async () => {
-                    const made = await getApi().bible.create(projectId, {
-                      typeKey,
-                      title: name,
-                      parentId: null
-                    })
-                    await getApi().notes.file(document.id, made.id)
-                  })
-                }
-              />
-              <div className="bw-note-meta">
-                <select
-                  aria-label={t('bible.folder')}
-                  value={all.find((note) => note.id === document.id)?.folderId ?? ''}
-                  onChange={(event) =>
-                    void act(() =>
-                      getApi().notes.place(document.id, event.target.value || null)
-                    )
+              <div className="nb-properties">
+                <FilingBar
+                  note={document}
+                  profiles={profiles}
+                  onFile={(profileId) =>
+                    void act(() => getApi().notes.file(document.id, profileId))
                   }
-                >
-                  <option value="">{t('bible.noFolder')}</option>
-                  {folderChoices(folders).map((folder) => (
-                    <option key={folder.id} value={folder.id}>
-                      {folder.label}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() => setDeleting(all.find((note) => note.id === document.id) ?? null)}
-                >
-                  <Icon name="trash-2" size={14} />
-                  {t('common.delete')}
-                </Button>
+                  onUnfile={(profileId) =>
+                    void act(() => getApi().notes.unfile(document.id, profileId))
+                  }
+                  onCreate={(typeKey, name) =>
+                    void act(async () => {
+                      const made = await getApi().bible.create(projectId, {
+                        typeKey,
+                        title: name,
+                        parentId: null
+                      })
+                      await getApi().notes.file(document.id, made.id)
+                    })
+                  }
+                />
+                <div className="bw-note-meta">
+                  <select
+                    aria-label={t('bible.folder')}
+                    value={all.find((note) => note.id === document.id)?.folderId ?? ''}
+                    onChange={(event) =>
+                      void act(() =>
+                        getApi().notes.place(document.id, event.target.value || null)
+                      )
+                    }
+                  >
+                    <option value="">{t('bible.noFolder')}</option>
+                    {folderChoices(folders).map((folder) => (
+                      <option key={folder.id} value={folder.id}>
+                        {folder.label}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => setDeleting(all.find((note) => note.id === document.id) ?? null)}
+                  >
+                    <Icon name="trash-2" size={14} />
+                    {t('common.delete')}
+                  </Button>
+                </div>
               </div>
               <NoteEditor
                 note={document}

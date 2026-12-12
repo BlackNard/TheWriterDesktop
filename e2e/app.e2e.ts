@@ -2252,6 +2252,7 @@ test('imports an Obsidian vault into Notes, then files and unfiles a note', asyn
   writeFileSync(join(vault, 'Characters', 'Mara.md'), 'Sails from [[Pier]].')
   writeFileSync(join(vault, 'Characters', 'Jonas.md'), '')
   writeFileSync(join(vault, 'Pier.md'), '## Grey\nA **cold** pier near [[Mara]].')
+  writeFileSync(join(vault, 'Sea.md'), 'ترمز إلى البحر. ![[Pier]]')
   await app.evaluate(({ dialog }, folder) => {
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [folder] })) as never
   }, vault)
@@ -2261,8 +2262,8 @@ test('imports an Obsidian vault into Notes, then files and unfiles a note', asyn
     await openMenu(page)
     await page.getByRole('link', { name: 'Notes', exact: true }).click()
     await page.getByRole('button', { name: 'Import from Obsidian' }).click()
-    await page.getByRole('button', { name: 'Import notes: 3' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'New: 3' })).toBeVisible()
+    await page.getByRole('button', { name: 'Import notes: 4' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'New: 4' })).toBeVisible()
     await page.getByRole('button', { name: 'Close', exact: true }).click()
     await page.getByRole('combobox', { name: 'Show' }).selectOption('none')
     await expect(page.getByRole('button', { name: 'Characters', exact: true })).toHaveCount(0)
@@ -2275,9 +2276,31 @@ test('imports an Obsidian vault into Notes, then files and unfiles a note', asyn
 
   await test.step('importing again adds nothing', async () => {
     await page.getByRole('button', { name: 'Import from Obsidian' }).click()
-    await page.getByRole('button', { name: 'Import notes: 3' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'Unchanged: 3' })).toBeVisible()
+    await page.getByRole('button', { name: 'Import notes: 4' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Unchanged: 4' })).toBeVisible()
     await page.getByRole('button', { name: 'Close', exact: true }).click()
+  })
+
+  await test.step('the vault is one folder, links open and Arabic reads right to left', async () => {
+    await page.getByRole('combobox', { name: 'Show' }).selectOption('all')
+    await expect(page.getByRole('button', { name: 'Vault', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Sea', exact: true }).click()
+    const editor = page.getByRole('textbox', { name: /Sea/ })
+    await expect(editor.locator('p').first()).toHaveAttribute('dir', 'rtl')
+    await editor.locator('.wiki-link').click()
+    await expect(page.getByRole('textbox', { name: /Pier/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Back to the previous note' }).click()
+    await expect(editor).toBeVisible()
+    await page.getByRole('button', { name: 'Note list' }).click()
+    const area = (await page.locator('.bw-notes-main').boundingBox())!
+    expect(area.width).toBeGreaterThan((await page.evaluate(() => innerWidth)) * 0.9)
+    await page.getByRole('button', { name: 'Note list' }).click()
+    await page.getByRole('button', { name: 'Notes graph' }).click()
+    await expect(page.getByRole('group', { name: 'Notes graph' })).toBeVisible()
+    await shot(page, 'vault-graph')
+    await page.getByRole('button', { name: 'Notes graph' }).click()
+    await page.getByRole('button', { name: 'Pier', exact: true }).click()
+    await shot(page, 'vault-note')
   })
 
   await test.step('filing shows the same note in the profile and unfiling keeps it', async () => {

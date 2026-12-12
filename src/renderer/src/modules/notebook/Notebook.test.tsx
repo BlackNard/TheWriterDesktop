@@ -215,4 +215,67 @@ describe('the general notes', () => {
     expect(await item('Born here')).toHaveAttribute('draggable', 'true')
     expect(await item('Rumour')).toHaveAttribute('draggable', 'false')
   })
+
+  it('shows Arabic writing right to left, block by block', async () => {
+    const { id } = await add('Rumour')
+    await api.notes.saveBody(id, {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'ترمز إلى البراءة.' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: 'Plain English.' }] },
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'العائلة.' }] }]
+            }
+          ]
+        }
+      ]
+    })
+    const user = await open()
+    await user.click(row('Rumour'))
+    const box = await editorBox()
+    const directions = () =>
+      [...box.querySelectorAll(':scope > p, :scope > ul')].map((block) => block.getAttribute('dir'))
+    await waitFor(() => expect(directions().slice(0, 3)).toEqual(['rtl', 'ltr', 'rtl']))
+  })
+
+  it('can hide the note list to give the writing the whole window', async () => {
+    await add('Rumour')
+    const user = await open()
+    const toggle = screen.getByRole('button', { name: n.showList })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await user.click(toggle)
+    expect(screen.queryByRole('list', { name: n.list })).toBeNull()
+    await user.click(toggle)
+    expect(list()).toBeInTheDocument()
+  })
+
+  it('goes back to the note a link was followed from and reveals its folder', async () => {
+    const shelf = await add('Shelf', 'folder')
+    await add('Deep', 'note', shelf.id)
+    await add('Rumour')
+    const user = await open()
+    await user.click(row('Rumour'))
+    await user.click(screen.getByRole('button', { name: /Shelf/, expanded: true }))
+    expect(within(list()).queryByRole('button', { name: 'Deep' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: n.graph }))
+    const graph = await screen.findByRole('group', { name: n.graph })
+    ;(await within(graph).findByRole('link', { name: 'Deep' })).focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(row('Deep')).toHaveAttribute('aria-current', 'true'))
+    await user.click(screen.getByRole('button', { name: n.back }))
+    await waitFor(() => expect(row('Rumour')).toHaveAttribute('aria-current', 'true'))
+  })
+
+  it('offers zoom and fit on the notes graph', async () => {
+    await add('Rumour')
+    const user = await open()
+    await user.click(screen.getByRole('button', { name: n.graph }))
+    for (const name of [en.bible.zoomIn, en.bible.zoomOut, en.bible.zoomReset]) {
+      await user.click(await screen.findByRole('button', { name }))
+    }
+  })
 })

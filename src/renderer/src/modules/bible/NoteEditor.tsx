@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon'
 import { flushSave, queueSave } from '../../state/autosave'
 import { SaveIndicator } from '../manuscript/SaveIndicator'
 import { SizeLimit } from '../manuscript/sizeLimit'
+import { TextDirection } from './textDirection'
 import { suggestionsFor, WikiLinks, type Suggest } from './wikiLinks'
 
 const TOOLS = [
@@ -104,6 +105,7 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
       StarterKit.configure({ link: false, heading: { levels: [2, 3] } }),
       Placeholder.configure({ placeholder: () => t('bible.notePlaceholder') }),
       SizeLimit.configure({ onLimit: setTooLarge }),
+      TextDirection,
       WikiLinks.configure({
         targets: () => latest.current.targets,
         onSuggest: (next) =>

@@ -32,3 +32,12 @@ describe('event arrows', () => {
     expect(rule('.events-board .plan-card,\n.timeline .plan-card')).toContain('z-index: 1')
   })
 })
+
+describe('scrollbars', () => {
+  it('follow the app theme everywhere', () => {
+    expect(rule('::-webkit-scrollbar-thumb')).toContain('var(--color-')
+    expect(rule('::-webkit-scrollbar-track,\n::-webkit-scrollbar-corner')).toContain('transparent')
+    expect(css).not.toContain('scrollbar-width')
+    expect(css).not.toContain('scrollbar-color')
+  })
+})

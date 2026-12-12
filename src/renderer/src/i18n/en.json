@@ -1165,6 +1165,8 @@
     "newPlaceName": "Name of the new place",
     "generalNote": "General note",
     "deleteBody": "This deletes the note everywhere it is filed.",
-    "deleteFolderBody": "The notes and folders inside move up. Nothing else is deleted."
+    "deleteFolderBody": "The notes and folders inside move up. Nothing else is deleted.",
+    "showList": "Note list",
+    "back": "Back to the previous note"
   }
 }
