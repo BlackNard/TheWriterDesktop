@@ -12,7 +12,7 @@ import { flushSave, queueSave } from '../../state/autosave'
 import { SizeLimit } from '../manuscript/sizeLimit'
 import { TextDirection } from './textDirection'
 import { suggestionsFor, WikiLinks, type Suggest } from './wikiLinks'
-import { savedBody, WikiSource } from './wikiSource'
+import { loadedBody, savedBody } from './wikiSource'
 
 const TOOLS = [
   { id: 'bold', icon: 'bold', run: (editor: Editor) => editor.chain().focus().toggleBold().run(), active: (editor: Editor) => editor.isActive('bold') },
@@ -93,8 +93,14 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
       .chain()
       .focus()
       .insertContentAt({ from: range.from, to: range.to }, [
-        { type: 'wikiLink', attrs: { id: target.id, label: target.title } },
-        { type: 'text', text: ' ' }
+        {
+          type: 'wikiLink',
+          attrs: { id: target.id, label: target.title },
+          content: [{ type: 'text', text: target.title }]
+        },
+        ...(editor.state.doc.textBetween(range.to, Math.min(range.to + 1, editor.state.doc.content.size)) === ' '
+          ? []
+          : [{ type: 'text', text: ' ' }])
       ])
       .run()
     setSuggest(null)
@@ -106,7 +112,6 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
       Placeholder.configure({ placeholder: () => t('bible.notePlaceholder') }),
       SizeLimit.configure({ onLimit: setTooLarge }),
       TextDirection,
-      WikiSource,
       WikiLinks.configure({
         targets: () => latest.current.targets,
         onSuggest: (next) =>
@@ -142,7 +147,7 @@ export function NoteEditor({ note, direction, targets, onSaved, onOpen }: Props)
 
   const editor = useEditor({
     extensions,
-    content: note.body ?? '',
+    content: note.body ? loadedBody(note.body) : '',
     injectCSS: false,
     editorProps: {
       attributes: {

@@ -256,9 +256,12 @@ describe('profile tags', () => {
     act(() => {
       editorOf(box).commands.setTextSelection(2)
     })
-    expect(box).toHaveTextContent('[[Harbour]]')
+    expect(within(box).getByText('Harbour')).toHaveClass('wiki-open')
     await flushPendingEdits()
     expect(api.notes.saveBody).not.toHaveBeenCalled()
+    act(() => {
+      editorOf(box).commands.setTextSelection(1)
+    })
     typeInto(box, ' by night')
     await flushPendingEdits()
     expect(JSON.stringify(api.notes.saveBody.mock.calls.at(-1)?.[1])).toContain(

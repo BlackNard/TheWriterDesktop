@@ -1,67 +1,61 @@
 import { foldForSearch } from '@shared/text'
 import type { DocNode, LinkTarget } from '@shared/types'
-import { Mark } from '@tiptap/core'
 import type { Node as DocumentNode } from '@tiptap/pm/model'
-import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state'
+import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
-const NAME = 'wikiSource'
 const LINK = 'wikiLink'
-const SOURCE = /^\[\[([^[\]\n]+)\]\]$/
-const key = new PluginKey('wikiSource')
 
 type JsonMark = NonNullable<DocNode['marks']>[number]
-
-export const WikiSource = Mark.create({
-  name: NAME,
-  inclusive: false,
-  excludes: '',
-
-  addAttributes() {
-    return { id: { default: '' }, label: { default: '' } }
-  },
-
-  parseHTML() {
-    return []
-  },
-
-  renderHTML() {
-    return ['span', { class: 'wiki-source' }, 0]
-  }
-})
 
 function withMarks(node: DocNode, marks: JsonMark[]): DocNode {
   const { marks: _dropped, ...rest } = node
   return marks.length > 0 ? { ...rest, marks } : rest
 }
 
-function resolved(
+export function linkedId(
   text: string,
-  source: Record<string, unknown>,
-  marks: JsonMark[],
+  id: string,
+  label: string,
   targets: LinkTarget[]
-): DocNode {
-  const name = SOURCE.exec(text)?.[1].trim()
-  if (name !== undefined) {
-    const wanted = foldForSearch(name)
-    const found =
-      wanted === foldForSearch(String(source.label))
-        ? { id: String(source.id), title: String(source.label) }
-        : targets.find((target) => foldForSearch(target.title) === wanted)
-    if (found) return withMarks({ type: LINK, attrs: { id: found.id, label: found.title } }, marks)
-  }
-  return withMarks({ type: 'text', text }, marks)
+): { id: string; label: string } | null {
+  if (text === label) return { id, label }
+  const wanted = foldForSearch(text.trim())
+  if (wanted === foldForSearch(label)) return { id, label }
+  const found = targets.find((target) => foldForSearch(target.title) === wanted)
+  return found ? { id: found.id, label: found.title } : null
 }
 
-const sourceOf = (marks: readonly JsonMark[] | undefined) =>
-  marks?.find((mark) => mark.type === NAME)
+export function loadedBody(node: DocNode): DocNode {
+  if (node.type === LINK) {
+    const { marks, ...rest } = node
+    const label = String(node.attrs?.label ?? '')
+    return {
+      ...rest,
+      content: label ? [withMarks({ type: 'text', text: label }, marks ?? [])] : []
+    }
+  }
+  return node.content ? { ...node, content: node.content.map(loadedBody) } : node
+}
 
-const plain = (marks: readonly JsonMark[] | undefined) =>
-  (marks ?? []).filter((mark) => mark.type !== NAME)
+function savedLink(node: DocNode, targets: LinkTarget[]): DocNode | null {
+  const parts = node.content ?? []
+  const text = parts.map((part) => part.text ?? '').join('')
+  if (!text) return null
+  const marks = new Map(
+    parts.flatMap((part) => part.marks ?? []).map((mark) => [mark.type, mark] as const)
+  )
+  const found = linkedId(text, String(node.attrs?.id), String(node.attrs?.label), targets)
+  const saved: DocNode = found ? { type: LINK, attrs: found } : { type: 'text', text: `[[${text}]]` }
+  return withMarks(saved, [...marks.values()])
+}
 
 export function savedBody(node: DocNode, targets: LinkTarget[] = []): DocNode {
   if (!node.content) return node
   const content: DocNode[] = []
-  const add = (next: DocNode) => {
+  for (const child of node.content) {
+    const next = child.type === LINK ? savedLink(child, targets) : savedBody(child, targets)
+    if (!next) continue
     const last = content.at(-1)
     if (
       last?.type === 'text' &&
@@ -71,101 +65,57 @@ export function savedBody(node: DocNode, targets: LinkTarget[] = []): DocNode {
       content[content.length - 1] = { ...last, text: `${last.text}${next.text}` }
     } else content.push(next)
   }
-  for (let at = 0; at < node.content.length; at += 1) {
-    const child = node.content[at]
-    const source = sourceOf(child.marks)
-    if (child.type !== 'text' || !source) {
-      add(savedBody(child, targets))
-      continue
-    }
-    let text = child.text ?? ''
-    while (sourceOf(node.content[at + 1]?.marks)?.attrs?.id === source.attrs?.id) {
-      at += 1
-      text += node.content[at].text ?? ''
-    }
-    add(resolved(text, source.attrs ?? {}, plain(child.marks), targets))
-  }
   return { ...node, content }
 }
 
-export interface Run {
-  from: number
-  to: number
-  text: string
-  source: Record<string, unknown>
-  marks: JsonMark[]
+export function linkAtCursor(state: EditorState): { node: DocumentNode; pos: number } | null {
+  const { selection } = state
+  if (!selection.empty) return null
+  const { $from } = selection
+  if ($from.parent.type.name === LINK) return { node: $from.parent, pos: $from.before() }
+  const { nodeBefore, nodeAfter } = $from
+  if (nodeBefore?.type.name === LINK) return { node: nodeBefore, pos: $from.pos - nodeBefore.nodeSize }
+  if (nodeAfter?.type.name === LINK) return { node: nodeAfter, pos: $from.pos }
+  return null
 }
 
-export function sourceRuns(doc: DocumentNode): Run[] {
-  const runs: Run[] = []
-  doc.descendants((node, pos) => {
-    const mark = node.marks.find((candidate) => candidate.type.name === NAME)
-    if (!node.isText || !mark) return
-    const last = runs.at(-1)
-    if (last && last.to === pos && last.source.id === mark.attrs.id) {
-      last.to += node.nodeSize
-      last.text += node.text
-      return
-    }
-    runs.push({
-      from: pos,
-      to: pos + node.nodeSize,
-      text: node.text ?? '',
-      source: mark.attrs,
-      marks: plain(node.marks.map((each) => each.toJSON() as JsonMark))
-    })
-  })
-  return runs
+function bracket(pos: number, text: string, side: number): Decoration {
+  return Decoration.widget(
+    pos,
+    () => {
+      const element = document.createElement('span')
+      element.className = 'wiki-bracket'
+      element.contentEditable = 'false'
+      element.textContent = text
+      return element
+    },
+    { side, key: text, ignoreSelection: true }
+  )
 }
 
-function linkCount(doc: DocumentNode): number {
-  let count = 0
-  doc.descendants((node) => {
-    if (node.type.name === LINK) count += 1
-  })
-  return count
-}
-
-export function linkSource(targets: () => LinkTarget[]): Plugin {
+export function linkBrackets(targets: () => LinkTarget[]): Plugin {
   return new Plugin({
-    key,
-    appendTransaction(transactions, before: EditorState, state: EditorState) {
-      const mark = state.schema.marks[NAME]
-      if (!mark || transactions.some((each) => each.getMeta(key))) return null
-      if (!transactions.some((each) => each.docChanged || each.selectionSet)) return null
-
-      const tr = state.tr
-      const { from, to, empty } = state.selection
-      let edited = false
-      let open = false
-      for (const run of sourceRuns(state.doc).reverse()) {
-        if (from >= run.from && to <= run.to) {
-          open = true
-          continue
-        }
-        const next = resolved(run.text, run.source, run.marks, targets())
-        edited ||= next.type !== LINK || next.attrs?.id !== run.source.id
-        tr.replaceWith(run.from, run.to, state.schema.nodeFromJSON(next))
+    key: new PluginKey('wikiBrackets'),
+    props: {
+      decorations(state) {
+        const current = linkAtCursor(state)
+        const found: Decoration[] = []
+        state.doc.descendants((node, pos) => {
+          if (node.type.name !== LINK) return
+          const { id, label } = node.attrs as { id: string; label: string }
+          const classes = [
+            current?.pos === pos ? 'wiki-open' : '',
+            linkedId(node.textContent, id, label, targets()) ? '' : 'wiki-missing'
+          ]
+            .filter(Boolean)
+            .join(' ')
+          if (classes) found.push(Decoration.node(pos, pos + node.nodeSize, { class: classes }))
+          if (current?.pos === pos) {
+            found.push(bracket(pos, '[[', 1), bracket(pos + node.nodeSize, ']]', -1))
+          }
+        })
+        return DecorationSet.create(state.doc, found)
       }
-
-      const inserted =
-        transactions.some((each) => each.docChanged) && linkCount(state.doc) > linkCount(before.doc)
-      if (empty && !open && !inserted) {
-        const cursor = tr.selection.$from
-        const behind = cursor.nodeBefore?.type.name === LINK
-        const node = behind ? cursor.nodeBefore : cursor.nodeAfter
-        if (node?.type.name === LINK) {
-          const start = behind ? cursor.pos - node.nodeSize : cursor.pos
-          const text = `[[${String(node.attrs.label)}]]`
-          const source = mark.create({ id: node.attrs.id, label: node.attrs.label })
-          tr.replaceWith(start, start + node.nodeSize, state.schema.text(text, [...node.marks, source]))
-          tr.setSelection(TextSelection.create(tr.doc, behind ? start + text.length : start))
-        }
-      }
-
-      if (!tr.docChanged) return null
-      if (!edited) tr.setMeta('addToHistory', false)
-      return tr.setMeta(key, true)
     }
   })
 }

@@ -2374,8 +2374,27 @@ button.novel-continue {
   cursor: pointer;
 }
 
-.wiki-source {
-  color: var(--color-accent);
+.wiki-link {
+  unicode-bidi: isolate;
+}
+
+.ProseMirror-focused .wiki-open {
+  text-decoration: none;
+  cursor: text;
+}
+
+.wiki-bracket {
+  display: none;
+  color: var(--color-text-muted);
+}
+
+.ProseMirror-focused .wiki-bracket {
+  display: inline;
+}
+
+.wiki-link.wiki-missing {
+  text-decoration-style: dashed;
+  opacity: 0.7;
 }
 
 .wiki-suggestions {
