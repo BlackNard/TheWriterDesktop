@@ -2300,6 +2300,7 @@ test('imports an Obsidian vault into Notes, then files and unfiles a note', asyn
     await shot(page, 'vault-graph')
     await page.getByRole('button', { name: 'Notes graph' }).click()
     await page.getByRole('button', { name: 'Pier', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: /Pier/ })).toContainText('A cold pier')
     await shot(page, 'vault-note')
   })
 
