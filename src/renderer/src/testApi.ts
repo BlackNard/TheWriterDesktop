@@ -69,6 +69,16 @@ function fakeWorkspace(projects: Project[]) {
   }
 }
 
+function idleUpdate() {
+  return {
+    current: '1.0.0',
+    status: 'idle' as const,
+    version: null,
+    percent: 0,
+    problem: null
+  }
+}
+
 export function fakeApi(projects: Project[] = []) {
   const ideas = fakeIdeas()
   let settings: AppSettings = { language: 'en', theme: 'system' }
@@ -119,6 +129,12 @@ export function fakeApi(projects: Project[] = []) {
       openFolder: vi.fn<WriterApi['backups']['openFolder']>(async () => {})
     },
     startup: { warnings: vi.fn<WriterApi['startup']['warnings']>(async () => []) },
+    updates: {
+      state: vi.fn<WriterApi['updates']['state']>(async () => idleUpdate()),
+      check: vi.fn<WriterApi['updates']['check']>(async () => idleUpdate()),
+      download: vi.fn<WriterApi['updates']['download']>(async () => idleUpdate()),
+      install: vi.fn<WriterApi['updates']['install']>(async () => idleUpdate())
+    },
     manuscript,
     snapshots: fakeSnapshots(manuscript),
     exports: {

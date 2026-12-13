@@ -1,4 +1,5 @@
 import type { VaultResult, VaultScan } from './vault'
+import type { UpdateState } from './updates'
 import type { LinkDetails, MusicLibrary } from './music'
 import type { CardPatch, IdeaBoard, TurnKind } from './ideaBoard'
 import type { MarkKind, MarkPatch, PlotBoard } from './plot'
@@ -103,6 +104,10 @@ export const CHANNELS = {
   backupsList: 'backups:list',
   backupsOpenFolder: 'backups:openFolder',
   startupWarnings: 'startup:warnings',
+  updatesState: 'updates:state',
+  updatesCheck: 'updates:check',
+  updatesDownload: 'updates:download',
+  updatesInstall: 'updates:install',
   manuscriptList: 'manuscript:list',
   manuscriptGet: 'manuscript:get',
   manuscriptCreate: 'manuscript:create',
@@ -249,6 +254,12 @@ export interface WriterApi {
   }
   startup: {
     warnings(): Promise<string[]>
+  }
+  updates: {
+    state(): Promise<UpdateState>
+    check(): Promise<UpdateState>
+    download(): Promise<UpdateState>
+    install(): Promise<UpdateState>
   }
   manuscript: {
     list(projectId: string): Promise<ManuscriptItem[]>
@@ -399,7 +410,7 @@ function unwrapping<A extends unknown[], R>(
 
 export function createApi(bridge: Bridge<WriterApi>): WriterApi {
   const { projects, ideas, library, writing, workspace } = bridge
-  const { settings, backups, startup, manuscript, snapshots, connections, tasks, sprints, plot, board, exports: files, music, vault } = bridge
+  const { settings, backups, startup, updates, manuscript, snapshots, connections, tasks, sprints, plot, board, exports: files, music, vault } = bridge
   const { bible, images, notes } = bridge
   return {
     projects: {
@@ -445,6 +456,12 @@ export function createApi(bridge: Bridge<WriterApi>): WriterApi {
     },
     startup: {
       warnings: unwrapping(startup.warnings)
+    },
+    updates: {
+      state: unwrapping(updates.state),
+      check: unwrapping(updates.check),
+      download: unwrapping(updates.download),
+      install: unwrapping(updates.install)
     },
     manuscript: {
       list: unwrapping(manuscript.list),

@@ -30,11 +30,11 @@ try {
 
     $dist = Join-Path $root 'dist'
     if (Test-Path -LiteralPath $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
-    Invoke-Step 'Package' { npm run package -- --publish never }
+    Invoke-Step 'Package' { npm run package }
 
     $version = (Get-Content -Raw -LiteralPath (Join-Path $root 'package.json') | ConvertFrom-Json).version
     $installer = Join-Path $dist "TheWriter-Setup-$version.exe"
-    foreach ($file in @($installer, (Join-Path $dist 'win-unpacked/TheWriter.exe'))) {
+    foreach ($file in @($installer, (Join-Path $dist 'win-unpacked/TheWriter.exe'), (Join-Path $dist 'latest.yml'))) {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "The package is missing $file." }
     }
     $personal = @(Get-ChildItem -LiteralPath (Join-Path $dist 'win-unpacked') -Recurse -File -Include '*.db', '*.db-wal', '*.db-shm', '.env')

@@ -1,3 +1,4 @@
+import type { UpdateService } from '../updates/updateService'
 import { CHANNELS, INTERNAL_ERROR_MESSAGE, type Channel, type IpcResult } from '@shared/ipc'
 import type { AppSettings, BackupInfo, BackupResult } from '@shared/types'
 import { isRecord, ValidationError } from '@shared/validation'
@@ -45,6 +46,7 @@ export interface HandlerDeps {
     openFolder(): Promise<void>
   }
   warnings: () => string[]
+  updates: Pick<UpdateService, 'state' | 'check' | 'download' | 'install'>
   vault: Pick<VaultService, 'scan' | 'apply'>
   music: Pick<
     MusicService,
@@ -168,6 +170,10 @@ export function buildHandlers(deps: HandlerDeps): Record<Channel, IpcHandler> {
     [CHANNELS.backupsList]: handler(() => backups.list()),
     [CHANNELS.backupsOpenFolder]: handler(() => backups.openFolder()),
     [CHANNELS.startupWarnings]: handler(() => warnings()),
+    [CHANNELS.updatesState]: handler(() => deps.updates.state()),
+    [CHANNELS.updatesCheck]: handler(() => deps.updates.check()),
+    [CHANNELS.updatesDownload]: handler(() => deps.updates.download()),
+    [CHANNELS.updatesInstall]: handler(() => deps.updates.install()),
     [CHANNELS.manuscriptList]: handler((id) => manuscript.list(projectId(id))),
     [CHANNELS.manuscriptGet]: handler((id) => manuscript.get(itemId(id))),
     [CHANNELS.manuscriptCreate]: handler((id, input) => manuscript.create(projectId(id), input)),

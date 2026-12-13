@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => {
     show: vi.fn(),
     focus: vi.fn(),
     restore: vi.fn(),
-    isMinimized: vi.fn(() => true)
+    isMinimized: vi.fn(() => true),
+    hide: vi.fn()
   }
   const guardClose = vi.fn()
   const requestFlush = vi.fn()
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => {
     app: {
       isPackaged: true,
       setPath: vi.fn(),
+      getVersion: vi.fn(() => '1.0.0'),
       getPath: vi.fn((_name: string) => 'C:\\data'),
       getLocale: vi.fn(() => 'ar-EG'),
       getPreferredSystemLanguages: vi.fn(() => ['en-US']),
@@ -39,6 +41,8 @@ const mocks = vi.hoisted(() => {
     ipcMain: { handle: vi.fn() },
     setDictionaryUrl: vi.fn(),
     mkdirSync: vi.fn(),
+    existsSync: vi.fn(() => false),
+    autoUpdater: { on: vi.fn() },
     createMainWindow: vi.fn(),
     bootstrap: vi.fn(),
     buildHandlers: vi.fn(),
@@ -49,6 +53,9 @@ const mocks = vi.hoisted(() => {
   }
 })
 
+vi.mock('./updates/pendingUpdate', () => ({
+  pendingUpdate: () => ({ read: () => null, write: vi.fn() })
+}))
 vi.mock('./logFile', () => ({ appendLog: vi.fn() }))
 
 vi.mock('electron', () => ({
@@ -70,7 +77,8 @@ vi.mock('electron', () => ({
     }
   }
 }))
-vi.mock('node:fs', () => ({ mkdirSync: mocks.mkdirSync }))
+vi.mock('node:fs', () => ({ mkdirSync: mocks.mkdirSync, existsSync: mocks.existsSync }))
+vi.mock('electron-updater', () => ({ autoUpdater: mocks.autoUpdater }))
 vi.mock('./window', () => ({
   createMainWindow: mocks.createMainWindow,
   getAppUrl: () => 'file:///app/index.html'
@@ -157,6 +165,8 @@ describe('main process startup', () => {
     mocks.appHandlers.clear()
     mocks.app.isPackaged = true
     mocks.app.getPath.mockReturnValue('C:\\data')
+    mocks.app.getVersion.mockReturnValue('1.0.0')
+    mocks.existsSync.mockReturnValue(false)
     mocks.app.getLocale.mockReturnValue('ar-EG')
     mocks.app.getPreferredSystemLanguages.mockReturnValue(['en-US'])
     mocks.app.requestSingleInstanceLock.mockReturnValue(true)
@@ -180,6 +190,47 @@ describe('main process startup', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['an installed copy', true, '', 'idle'],
+    ['a copy without an uninstaller', false, '', 'unsupported'],
+    ['a headless run', true, '1', 'unsupported']
+  ] as const)('offers updates to %s as %s', async (_name, installed, headless, status) => {
+    mocks.existsSync.mockReturnValue(installed)
+    vi.stubEnv('THEWRITER_HEADLESS', headless)
+    await startReady()
+    expect(handlerDeps().updates.state()).toMatchObject({ current: '1.0.0', status })
+  })
+
+  it('takes the window away to install and gives it back when saving fails', async () => {
+    const release = { allow: vi.fn(), rearm: vi.fn() }
+    mocks.guardClose.mockReturnValue(release)
+    mocks.existsSync.mockReturnValue(true)
+    const handlers: Record<string, (value?: unknown) => void> = {}
+    mocks.autoUpdater.on.mockImplementation((event: string, handler: () => void) => {
+      handlers[event] = handler
+    })
+    Object.assign(mocks.autoUpdater, {
+      checkForUpdates: vi.fn(async () => ({
+        isUpdateAvailable: true,
+        updateInfo: { version: '1.1.0' }
+      })),
+      downloadUpdate: vi.fn(async () => []),
+      removeListener: vi.fn(),
+      quitAndInstall: vi.fn()
+    })
+    mocks.requestFlush.mockResolvedValue('failed')
+    await startReady()
+    const { updates } = handlerDeps()
+    await updates.check()
+    updates.download()
+    await settle()
+    await expect(updates.install()).resolves.toMatchObject({ status: 'ready', problem: 'save' })
+    expect(mocks.window.hide).toHaveBeenCalledOnce()
+    expect(mocks.window.show).toHaveBeenCalledOnce()
+    expect(release.rearm).toHaveBeenCalledOnce()
+    expect(release.allow).not.toHaveBeenCalled()
   })
 
   it('moves user data to the override folder before taking the instance lock', async () => {

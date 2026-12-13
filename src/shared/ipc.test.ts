@@ -25,6 +25,10 @@ const SAMPLE_ARGS: Record<Channel, unknown[]> = {
   'projects:create': [{ title: 'Title', blueprintId: 'novel' }],
   'projects:rename': ['p1', 'New title'],
   'projects:delete': ['p1'],
+  'updates:state': [],
+  'updates:check': [],
+  'updates:download': [],
+  'updates:install': [],
   'library:overview': [],
   'ideas:list': [],
   'ideas:keep': ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null, 'An idea'],
@@ -203,6 +207,12 @@ function fakeBridge(answer: (channel: Channel) => Promise<IpcResult<never>>) {
       place: method('board:place'),
       link: method('board:link'),
       turn: method('board:turn')
+    },
+    updates: {
+      state: method('updates:state'),
+      check: method('updates:check'),
+      download: method('updates:download'),
+      install: method('updates:install')
     },
     exports: {
       book: method('exports:book'),

@@ -1,8 +1,12 @@
 # TheWriter
 
-An offline Windows desktop writing app for authors. Create a Novel or Blank project, arrange its workspace, and work in English or Arabic. Your data stays on your computer.
+An offline Windows desktop writing app for authors: manuscript and editor, story bible, plot planner, idea board, writing goals, export and music, in English or Arabic. Your data stays on your computer.
 
-Status: early. Projects, workspaces, themes and backups work; the writing modules are placeholders.
+## Install
+
+Download the setup file from the [latest release](https://github.com/BlackNard/TheWriterDesktop/releases/latest) and run it. It is not signed, so Windows may warn: choose **More info**, then **Run anyway**. Later versions install from **Settings**, **Check for updates**.
+
+The code is public to read. No licence to reuse it is given.
 
 ## Develop
 

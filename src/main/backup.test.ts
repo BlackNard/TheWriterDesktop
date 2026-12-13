@@ -133,7 +133,8 @@ describe('createBackup', () => {
     ['daily', undefined, 'daily-2026-11-24.db'],
     ['manual', undefined, 'manual-20261124-090507-042.db'],
     ['manual', 'ignored', 'manual-20261124-090507-042.db'],
-    ['premigrate', 'v3-to-v12', 'premigrate-v3-to-v12-20261124-090507-042.db']
+    ['premigrate', 'v3-to-v12', 'premigrate-v3-to-v12-20261124-090507-042.db'],
+    ['preupdate', undefined, 'preupdate-20261124-090507-042.db']
   ])('names a %s backup with label %s from the local time', async (kind, label, name) => {
     await expect(createBackup(db, backups, kind, MORNING, label)).resolves.toEqual({
       ok: true,
@@ -582,6 +583,16 @@ describe('pruneBackups', () => {
     pruneBackups(backups, new Date(2026, 10, 24, 10, 0, 11, 0))
 
     expect(names()).toEqual([...past.slice(1), later])
+  })
+
+  it('keeps five copies taken before updates and leaves manual ones alone', () => {
+    const updates = range(7).map((index) => stamped('preupdate', index))
+    const manual = range(10).map((index) => stamped('manual', index))
+    for (const entry of [...updates, ...manual]) put(entry)
+
+    pruneBackups(backups, EVENING)
+
+    expect(names()).toEqual([...manual, ...updates.slice(2)])
   })
 
   it('compares with the current time by default', () => {

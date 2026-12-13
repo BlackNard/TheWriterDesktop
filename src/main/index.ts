@@ -1,6 +1,12 @@
 import { VaultService } from './vault/vaultService'
 import { MusicService } from './music/musicService'
 import { chooseAudioFiles, reserveMusicScheme, serveMusic } from './music/protocol'
+import { existsSync } from 'node:fs'
+import { autoUpdater } from 'electron-updater'
+import { createUpdater, type AutoUpdaterLike } from './updates/electronUpdater'
+import { isInstalledCopy, prepareForInstall } from './updates/install'
+import { pendingUpdate } from './updates/pendingUpdate'
+import { UpdateService } from './updates/updateService'
 import { join } from 'node:path'
 import { ExportService } from './export/exportService'
 import pageCss from '../renderer/src/theme/page.css?raw'
@@ -9,10 +15,16 @@ import { app, dialog, ipcMain, Menu, session, shell, BrowserWindow } from 'elect
 import { mkdirSync } from 'node:fs'
 import { inspect } from 'node:util'
 import { detectLanguage } from '@shared/language'
-import type { Language } from '@shared/types'
+import type { BackupResult, Language } from '@shared/types'
 import { createBackup, listBackups, pruneBackups } from './backup'
 import { bootstrap } from './bootstrap'
-import { createBackupTracker, guardClose, requestFlush, type CloseProblem } from './closeGuard'
+import {
+  createBackupTracker,
+  guardClose,
+  requestFlush,
+  type CloseControl,
+  type CloseProblem
+} from './closeGuard'
 import { closeQuestion } from './closeMessages'
 import type { Db } from './db/db'
 import type { SprintService } from './services/sprintService'
@@ -29,6 +41,7 @@ let mainWindow: BrowserWindow | null = null
 let database: Db | null = null
 let sprints: SprintService | null = null
 let quitting = false
+let closeControl: CloseControl | null = null
 
 const FLUSH_TIMEOUT_MS = 5000
 const BACKUP_TIMEOUT_MS = 15000
@@ -63,7 +76,7 @@ async function confirmClose(
 function openMainWindow(language: () => Language): void {
   const window = createMainWindow()
   mainWindow = window
-  guardClose(window, {
+  closeControl = guardClose(window, {
     flush: () => requestFlush(ipcMain, window, getAppUrl(), FLUSH_TIMEOUT_MS),
     backupsBusy: () => backupTracker.busy(),
     backupsIdle: () => backupTracker.idle(),
@@ -161,6 +174,45 @@ function backupsIn(db: Db, dir: string): HandlerDeps['backups'] {
   }
 }
 
+function updateService(db: Db, backupsDir: string): UpdateService {
+  const supported =
+    app.isPackaged && !isHeadless(process.env) && isInstalledCopy(app.getPath('exe'), existsSync)
+  return new UpdateService({
+    current: app.getVersion(),
+    updater: supported
+      ? createUpdater(autoUpdater as unknown as AutoUpdaterLike, (line) =>
+          record(`update: ${line}`)
+        )
+      : null,
+    prepare: () =>
+      prepareForInstall({
+        hide: () => mainWindow?.hide(),
+        allowClose: () => closeControl?.allow(),
+        flush: async () =>
+          mainWindow
+            ? requestFlush(ipcMain, mainWindow, getAppUrl(), FLUSH_TIMEOUT_MS)
+            : 'failed',
+        backup: () => backupBeforeUpdate(db, backupsDir)
+      }),
+    restore: () => {
+      closeControl?.rearm()
+      if (!isHeadless(process.env)) mainWindow?.show()
+    },
+    pending: pendingUpdate(app.getPath('userData')),
+    report: logError
+  })
+}
+
+function backupBeforeUpdate(db: Db, dir: string): Promise<BackupResult> {
+  const now = new Date()
+  return backupTracker.track(
+    createBackup(db, dir, 'preupdate', now).then((result) => {
+      pruneBackups(dir, now)
+      return result
+    })
+  )
+}
+
 async function start(): Promise<void> {
   let backupsDir: string | undefined
   try {
@@ -193,7 +245,9 @@ async function start(): Promise<void> {
     const files = fileChoices(
       () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     )
+    const backups = backupsIn(result.db, backupsDir)
     const handlers = buildHandlers({
+      updates: updateService(result.db, result.paths.backupsDir),
       music,
       vault: new VaultService(result.db, result.services, () => files.folder()),
       ...result.services,
@@ -204,7 +258,7 @@ async function start(): Promise<void> {
         printFonts,
         { css: pageCss, fonts: embeddedFonts }
       ),
-      backups: backupsIn(result.db, backupsDir),
+      backups,
       warnings: () => result.warnings,
       onInternalError: (error) => logError('internal error', error)
     })

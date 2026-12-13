@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-TheWriter is a Windows desktop writing app for novelists (Electron, React, TypeScript, `node:sqlite`): library of novels, manuscript and editor, story bible, plot planner, idea board, writing goals, export, music, English and Arabic, local backups. No accounts and no paid services of any kind; free network use only where a feature needs it (music links). The repository is private; the owner approves and merges pull requests and owns release publication. The product is defined in `docs/superpowers/specs/2026-12-01-product-rebuild-design.md`; the older web app repositories are a reference for features only.
+TheWriter is a Windows desktop writing app for novelists (Electron, React, TypeScript, `node:sqlite`): library of novels, manuscript and editor, story bible, plot planner, idea board, writing goals, export, music, English and Arabic, local backups. No accounts and no paid services of any kind; free network use only where a feature needs it (music links, update checks). The repository is public, so never commit anything personal; the owner approves and merges pull requests and owns release publication. The product is defined in `docs/superpowers/specs/2026-12-01-product-rebuild-design.md`; the older web app repositories are a reference for features only.
 
 ## Commands
 
@@ -45,7 +45,7 @@ Data lives in the Electron user-data folder (`%APPDATA%\TheWriter`, and `TheWrit
 
 ## Security
 
-`contextIsolation` on, no `nodeIntegration`, sandboxed renderer, strict CSP (no injected styles or inline style attributes in production), locked navigation, single instance, no network traffic except the music players for saved links. IPC arguments are untrusted. The UI shows translated messages chosen by error code, never raw main-process text.
+`contextIsolation` on, no `nodeIntegration`, sandboxed renderer, strict CSP (no injected styles or inline style attributes in production), locked navigation, single instance, no network traffic except the music players for saved links, and GitHub releases when the writer asks to check for or download an update. IPC arguments are untrusted. The UI shows translated messages chosen by error code, never raw main-process text.
 
 ## Testing
 
@@ -72,7 +72,7 @@ Every launch by an agent is headless: `THEWRITER_HEADLESS=1` with `THEWRITER_USE
 - Tell the owner in chat the full path of the exe, the checklist with expected results, what automation covered, what is not covered and how to report. The owner replies with a pass or the failing step; fix, deliver a new build, and merge the stage into `main` only when the owner agrees. The next stage starts after that.
 - Never push to `main` directly. Any pull request into `main` is merged only when the owner agrees. Say in every pull request what was not verified, and whether it touches the installer, packaging, migrations or backups. Delete merged branches (`gh pr merge --delete-branch`).
 - For a reported bug: record build, steps, expected and actual; find the failing boundary; add a regression test; fix narrowly; run focused tests, then one full `verify.ps1`.
-- Releases: only the owner publishes. Do not tag, publish or change the version scheme without being asked. Installers are unsigned.
+- Releases: publish only when the owner asks. Each fix or feature is an issue and ships in a new release: raise the version in `package.json`, merge, run `verify.ps1` on `main`, then `pwsh -NoProfile -File ./scripts/release.ps1 -Notes docs/releases/<version>.md -Publish`. A published release reaches installed copies. Installers are unsigned.
 - Never commit real writing, databases, credentials, installers or built binaries. Never print or store tokens.
 - Interface direction: show only what is needed by default and reveal the rest on demand; keep on-screen text short.
 - Resolve routine implementation choices yourself; ask only when a decision is load-bearing.

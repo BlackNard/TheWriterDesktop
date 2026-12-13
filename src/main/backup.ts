@@ -12,14 +12,15 @@ type BackupKind = BackupInfo['kind']
 const NAME_PATTERNS: Record<BackupKind, RegExp> = {
   daily: /^daily-(\d{4})-(\d{2})-(\d{2})\.db$/,
   premigrate: /^premigrate-v\d+-to-v\d+-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(\d{3})\.db$/,
-  manual: /^manual-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(\d{3})\.db$/
+  manual: /^manual-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(\d{3})\.db$/,
+  preupdate: /^preupdate-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(\d{3})\.db$/
 }
 const KINDS = Object.keys(NAME_PATTERNS) as BackupKind[]
-const KEPT: Record<BackupKind, number> = { daily: 7, premigrate: 5, manual: 10 }
+const KEPT: Record<BackupKind, number> = { daily: 7, premigrate: 5, manual: 10, preupdate: 5 }
 const STARTING_VERSION = /^premigrate-v(\d+)-/
 const SIDECAR_SUFFIXES = ['-journal', '-wal', '-shm']
 const NO_FOLDER_CODES = ['ENOENT', 'ENOTDIR']
-const LEFTOVER = /^(daily|premigrate|manual)-.+\.db\.[0-9a-f-]{36}\.tmp(-journal|-wal|-shm)?$/
+const LEFTOVER = /^(daily|premigrate|manual|preupdate)-.+\.db\.[0-9a-f-]{36}\.tmp(-journal|-wal|-shm)?$/
 const LEFTOVER_AGE_MS = 6 * 60 * 60 * 1000
 
 export async function createBackup(
@@ -133,7 +134,7 @@ function backupName(kind: BackupKind, now: Date, label?: string): string {
 
 function unvalidatedName(kind: BackupKind, now: Date, label?: string): string {
   if (kind === 'daily') return dailyName(now)
-  if (kind === 'manual') return `manual-${timestamp(now)}.db`
+  if (kind === 'manual' || kind === 'preupdate') return `${kind}-${timestamp(now)}.db`
   return `premigrate-${label}-${timestamp(now)}.db`
 }
 

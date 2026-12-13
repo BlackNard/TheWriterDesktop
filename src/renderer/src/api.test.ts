@@ -13,6 +13,7 @@ describe('getApi', () => {
       settings: {},
       backups: {},
       startup: {},
+      updates: {},
       manuscript: {},
       snapshots: {},
       tasks: {},
