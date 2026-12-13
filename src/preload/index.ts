@@ -59,6 +59,12 @@ const bridge: Bridge<WriterApi> = {
   startup: {
     warnings: invoking(CHANNELS.startupWarnings)
   },
+  updates: {
+    state: invoking(CHANNELS.updatesState),
+    check: invoking(CHANNELS.updatesCheck),
+    download: invoking(CHANNELS.updatesDownload),
+    install: invoking(CHANNELS.updatesInstall)
+  },
   manuscript: {
     list: invoking(CHANNELS.manuscriptList),
     get: invoking(CHANNELS.manuscriptGet),

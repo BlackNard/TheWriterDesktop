@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => {
     app: {
       isPackaged: true,
       setPath: vi.fn(),
+      getVersion: vi.fn(() => '1.0.0'),
       getPath: vi.fn((_name: string) => 'C:\\data'),
       getLocale: vi.fn(() => 'ar-EG'),
       getPreferredSystemLanguages: vi.fn(() => ['en-US']),
@@ -39,6 +40,8 @@ const mocks = vi.hoisted(() => {
     ipcMain: { handle: vi.fn() },
     setDictionaryUrl: vi.fn(),
     mkdirSync: vi.fn(),
+    existsSync: vi.fn(() => false),
+    autoUpdater: { on: vi.fn() },
     createMainWindow: vi.fn(),
     bootstrap: vi.fn(),
     buildHandlers: vi.fn(),
@@ -70,7 +73,8 @@ vi.mock('electron', () => ({
     }
   }
 }))
-vi.mock('node:fs', () => ({ mkdirSync: mocks.mkdirSync }))
+vi.mock('node:fs', () => ({ mkdirSync: mocks.mkdirSync, existsSync: mocks.existsSync }))
+vi.mock('electron-updater', () => ({ autoUpdater: mocks.autoUpdater }))
 vi.mock('./window', () => ({
   createMainWindow: mocks.createMainWindow,
   getAppUrl: () => 'file:///app/index.html'
@@ -157,6 +161,8 @@ describe('main process startup', () => {
     mocks.appHandlers.clear()
     mocks.app.isPackaged = true
     mocks.app.getPath.mockReturnValue('C:\\data')
+    mocks.app.getVersion.mockReturnValue('1.0.0')
+    mocks.existsSync.mockReturnValue(false)
     mocks.app.getLocale.mockReturnValue('ar-EG')
     mocks.app.getPreferredSystemLanguages.mockReturnValue(['en-US'])
     mocks.app.requestSingleInstanceLock.mockReturnValue(true)
@@ -180,6 +186,17 @@ describe('main process startup', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['an installed copy', true, '', 'idle'],
+    ['a copy without an uninstaller', false, '', 'unsupported'],
+    ['a headless run', true, '1', 'unsupported']
+  ] as const)('offers updates to %s as %s', async (_name, installed, headless, status) => {
+    mocks.existsSync.mockReturnValue(installed)
+    vi.stubEnv('THEWRITER_HEADLESS', headless)
+    await startReady()
+    expect(handlerDeps().updates.state()).toMatchObject({ current: '1.0.0', status })
   })
 
   it('moves user data to the override folder before taking the instance lock', async () => {

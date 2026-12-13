@@ -121,6 +121,7 @@ beforeEach(async () => {
     notes,
     backups,
     warnings: () => ['Backup failed'],
+    updates: { state: vi.fn(), check: vi.fn(), download: vi.fn(), install: vi.fn() },
     onInternalError
   })
 })
@@ -327,6 +328,7 @@ describe('buildHandlers', () => {
       snapshots,
       tasks,
       plot,
+      updates: { state: vi.fn(), check: vi.fn(), download: vi.fn(), install: vi.fn() },
       vault: { scan: vi.fn(), apply: vi.fn() },
       music: {
         library: vi.fn(),

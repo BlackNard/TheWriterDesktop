@@ -1,0 +1,20 @@
+import { dirname, join } from 'node:path'
+import type { BackupResult } from '../../shared/types'
+import type { FlushOutcome } from '../closeGuard'
+import { UpdateBlocked } from './updateService'
+
+export interface PrepareOptions {
+  flush(): Promise<FlushOutcome>
+  backup(): Promise<BackupResult>
+}
+
+export async function prepareForInstall(options: PrepareOptions): Promise<void> {
+  const saved = await options.flush().catch((): FlushOutcome => 'failed')
+  if (saved !== 'saved') throw new UpdateBlocked('save')
+  const backup = await options.backup().catch(() => null)
+  if (!backup?.ok) throw new UpdateBlocked('backup')
+}
+
+export function isInstalledCopy(exe: string, exists: (path: string) => boolean): boolean {
+  return exists(join(dirname(exe), 'Uninstall TheWriter.exe'))
+}

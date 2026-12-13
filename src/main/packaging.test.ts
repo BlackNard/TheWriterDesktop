@@ -15,6 +15,16 @@ describe('packaging', () => {
     expect(config).toContain(fuse)
   })
 
+  it('reads updates from the releases of this repository', () => {
+    expect(config).toMatch(/publish:\s+provider: github\s+owner: BlackNard\s+repo: TheWriterDesktop/)
+  })
+
+  it('never publishes while packaging, and ships the updater at an exact version', () => {
+    const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    expect(manifest.scripts.package).toContain('--publish never')
+    expect(manifest.dependencies['electron-updater']).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+
   it('ships an icon', () => {
     expect(config).toContain('icon: build/icon.ico')
     expect(statSync(join(root, 'build/icon.ico')).size).toBeGreaterThan(1000)

@@ -1,6 +1,11 @@
 import { VaultService } from './vault/vaultService'
 import { MusicService } from './music/musicService'
 import { chooseAudioFiles, reserveMusicScheme, serveMusic } from './music/protocol'
+import { existsSync } from 'node:fs'
+import { autoUpdater } from 'electron-updater'
+import { createUpdater, type AutoUpdaterLike } from './updates/electronUpdater'
+import { isInstalledCopy, prepareForInstall } from './updates/install'
+import { UpdateService } from './updates/updateService'
 import { join } from 'node:path'
 import { ExportService } from './export/exportService'
 import pageCss from '../renderer/src/theme/page.css?raw'
@@ -161,6 +166,24 @@ function backupsIn(db: Db, dir: string): HandlerDeps['backups'] {
   }
 }
 
+function updateService(backups: HandlerDeps['backups']): UpdateService {
+  const supported =
+    app.isPackaged && !isHeadless(process.env) && isInstalledCopy(app.getPath('exe'), existsSync)
+  return new UpdateService({
+    current: app.getVersion(),
+    updater: supported ? createUpdater(autoUpdater as unknown as AutoUpdaterLike) : null,
+    prepare: () =>
+      prepareForInstall({
+        flush: async () =>
+          mainWindow
+            ? requestFlush(ipcMain, mainWindow, getAppUrl(), FLUSH_TIMEOUT_MS)
+            : 'failed',
+        backup: () => backups.runNow()
+      }),
+    report: logError
+  })
+}
+
 async function start(): Promise<void> {
   let backupsDir: string | undefined
   try {
@@ -193,7 +216,9 @@ async function start(): Promise<void> {
     const files = fileChoices(
       () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     )
+    const backups = backupsIn(result.db, backupsDir)
     const handlers = buildHandlers({
+      updates: updateService(backups),
       music,
       vault: new VaultService(result.db, result.services, () => files.folder()),
       ...result.services,
@@ -204,7 +229,7 @@ async function start(): Promise<void> {
         printFonts,
         { css: pageCss, fonts: embeddedFonts }
       ),
-      backups: backupsIn(result.db, backupsDir),
+      backups,
       warnings: () => result.warnings,
       onInternalError: (error) => logError('internal error', error)
     })
