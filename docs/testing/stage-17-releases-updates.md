@@ -12,3 +12,4 @@ When the next release is out:
 
 6. **Check for updates** offers it. Press **Download update**, then **Restart and install**.
 7. TheWriter disappears for a moment, installs and opens again on the new version, with your novel unchanged.
+8. If the window was maximised before, check that it still looks right afterwards.
