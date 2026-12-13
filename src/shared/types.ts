@@ -115,7 +115,7 @@ export type BackupResult = { ok: true; file: string } | { ok: false; error: stri
 
 export interface BackupInfo {
   file: string
-  kind: 'daily' | 'premigrate' | 'manual'
+  kind: 'daily' | 'premigrate' | 'manual' | 'preupdate'
   createdAt: string
   sizeBytes: number
 }

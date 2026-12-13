@@ -62,7 +62,12 @@ function settlesWithin(task: Promise<void>, timeoutMs: number): Promise<boolean>
   })
 }
 
-export function guardClose(window: BrowserWindow, options: CloseOptions): void {
+export interface CloseControl {
+  allow(): void
+  rearm(): void
+}
+
+export function guardClose(window: BrowserWindow, options: CloseOptions): CloseControl {
   let allowed = false
   let busy = false
 
@@ -99,6 +104,15 @@ export function guardClose(window: BrowserWindow, options: CloseOptions): void {
       busy = false
     })
   })
+
+  return {
+    allow: () => {
+      allowed = true
+    },
+    rearm: () => {
+      allowed = false
+    }
+  }
 }
 
 export function createBackupTracker() {

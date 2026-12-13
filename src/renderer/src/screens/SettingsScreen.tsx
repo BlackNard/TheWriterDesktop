@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { useRefocus } from '../components/useRefocus'
 import { useSingleFlight } from '../components/useSingleFlight'
 import { BackupSettings } from '../settings/BackupSettings'
+import { UpdateSettings } from '../settings/UpdateSettings'
 import { WriterSettings } from '../settings/WriterSettings'
 import { useSettingsStore } from '../state/settingsStore'
 
@@ -100,6 +101,7 @@ export function SettingsScreen() {
         onSelect={(value) => update({ theme: value as ThemeSetting })}
       />
       <BackupSettings />
+      <UpdateSettings />
     </div>
     </Frame>
   )
