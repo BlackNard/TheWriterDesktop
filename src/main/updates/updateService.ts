@@ -1,4 +1,5 @@
 import type { UpdateProblem, UpdateState } from '../../shared/updates'
+import type { PendingUpdate } from './pendingUpdate'
 
 export interface Updater {
   check(): Promise<string | null>
@@ -17,6 +18,8 @@ export interface UpdateOptions {
   current: string
   updater: Updater | null
   prepare(): Promise<void>
+  restore(): void
+  pending: PendingUpdate
   report(context: string, error: unknown): void
 }
 
@@ -31,6 +34,7 @@ export class UpdateService {
       percent: 0,
       problem: null
     }
+    if (options.updater) this.recallInstall()
   }
 
   state(): UpdateState {
@@ -66,11 +70,29 @@ export class UpdateService {
     this.change({ status: 'installing', problem: null })
     try {
       await prepare()
+      this.note(this.value.version)
       updater.install()
     } catch (error) {
+      this.note(null)
+      this.options.restore()
       this.fail('ready', error instanceof UpdateBlocked ? error.problem : 'install', error)
     }
     return this.state()
+  }
+
+  private recallInstall(): void {
+    const noted = this.options.pending.read()
+    if (noted === null) return
+    if (noted !== this.options.current) this.value.problem = 'install'
+    this.note(null)
+  }
+
+  private note(version: string | null): void {
+    try {
+      this.options.pending.write(version)
+    } catch (error) {
+      this.options.report('could not note the pending update', error)
+    }
   }
 
   private async fetch(updater: Updater): Promise<void> {

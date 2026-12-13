@@ -4,6 +4,8 @@ import { UpdateBlocked } from './updateService'
 
 function options(patch: Partial<PrepareOptions> = {}) {
   const defaults = {
+    hide: vi.fn<PrepareOptions['hide']>(),
+    allowClose: vi.fn<PrepareOptions['allowClose']>(),
     flush: vi.fn<PrepareOptions['flush']>(async () => 'saved'),
     backup: vi.fn<PrepareOptions['backup']>(async () => ({ ok: true, file: 'backup.db' }))
   }
@@ -11,12 +13,25 @@ function options(patch: Partial<PrepareOptions> = {}) {
 }
 
 describe('preparing an install', () => {
-  it('saves first and then backs up', async () => {
+  it('takes the window away, saves, backs up, saves again and only then lets it close', async () => {
     const made = options()
     await prepareForInstall(made)
-    expect(made.flush.mock.invocationCallOrder[0]).toBeLessThan(
-      made.backup.mock.invocationCallOrder[0]!
-    )
+    const order = [
+      made.hide.mock.invocationCallOrder[0],
+      made.flush.mock.invocationCallOrder[0],
+      made.backup.mock.invocationCallOrder[0],
+      made.flush.mock.invocationCallOrder[1],
+      made.allowClose.mock.invocationCallOrder[0]
+    ]
+    expect(order).toEqual([...order].sort((a, b) => a! - b!))
+    expect(made.flush).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not let the window close when the second save fails', async () => {
+    const made = options()
+    made.flush.mockResolvedValueOnce('saved').mockResolvedValueOnce('timeout')
+    await expect(prepareForInstall(made)).rejects.toEqual(new UpdateBlocked('save'))
+    expect(made.allowClose).not.toHaveBeenCalled()
   })
 
   it.each(['failed', 'timeout'] as const)('stops without a backup when saving %s', async (bad) => {

@@ -25,7 +25,7 @@ export function UpdateSettings() {
   }, [])
 
   useEffect(() => {
-    if (status !== 'downloading' && status !== 'installing') return
+    if (status !== 'checking' && status !== 'downloading' && status !== 'installing') return
     let live = true
     const timer = setInterval(() => {
       getApi()

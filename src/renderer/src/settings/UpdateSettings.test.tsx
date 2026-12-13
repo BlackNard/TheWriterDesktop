@@ -49,6 +49,15 @@ describe('UpdateSettings', () => {
     expect(api.updates.check).not.toHaveBeenCalled()
   })
 
+  it('follows a check that was already running when the screen opened', async () => {
+    open(state({ status: 'checking' }))
+    expect(await screen.findByText(en.settings.updatesChecking)).toBeInTheDocument()
+    api.updates.state.mockResolvedValue(state({ status: 'current' }))
+    expect(
+      await screen.findByText(en.settings.updatesCurrent, {}, { timeout: 2000 })
+    ).toBeInTheDocument()
+  })
+
   it('says when the app is current', async () => {
     const user = open()
     api.updates.check.mockResolvedValueOnce(state({ status: 'current' }))

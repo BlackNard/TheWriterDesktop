@@ -5,6 +5,12 @@ export interface AutoUpdaterLike {
   autoInstallOnAppQuit: boolean
   allowDowngrade: boolean
   allowPrerelease: boolean
+  requestHeaders: Record<string, string> | null
+  logger: {
+    info(message?: unknown): void
+    warn(message?: unknown): void
+    error(message?: unknown): void
+  } | null
   checkForUpdates(): Promise<{
     isUpdateAvailable: boolean
     updateInfo: { version: string }
@@ -15,11 +21,19 @@ export interface AutoUpdaterLike {
   removeListener(event: string, listener: (value: never) => void): unknown
 }
 
-export function createUpdater(auto: AutoUpdaterLike): Updater {
+const NO_INSTALLATION_ID = '00000000-0000-0000-0000-000000000000'
+
+export function createUpdater(auto: AutoUpdaterLike, log: (line: string) => void): Updater {
   auto.autoDownload = false
   auto.autoInstallOnAppQuit = false
   auto.allowDowngrade = false
   auto.allowPrerelease = false
+  auto.requestHeaders = { 'x-user-staging-id': NO_INSTALLATION_ID }
+  auto.logger = {
+    info: () => {},
+    warn: (message) => log(String(message)),
+    error: (message) => log(String(message))
+  }
   let lastError: Error | null = null
   auto.on('error', (error: Error) => {
     lastError = error

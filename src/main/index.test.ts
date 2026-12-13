@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => {
     show: vi.fn(),
     focus: vi.fn(),
     restore: vi.fn(),
-    isMinimized: vi.fn(() => true)
+    isMinimized: vi.fn(() => true),
+    hide: vi.fn()
   }
   const guardClose = vi.fn()
   const requestFlush = vi.fn()
@@ -52,6 +53,9 @@ const mocks = vi.hoisted(() => {
   }
 })
 
+vi.mock('./updates/pendingUpdate', () => ({
+  pendingUpdate: () => ({ read: () => null, write: vi.fn() })
+}))
 vi.mock('./logFile', () => ({ appendLog: vi.fn() }))
 
 vi.mock('electron', () => ({
@@ -197,6 +201,36 @@ describe('main process startup', () => {
     vi.stubEnv('THEWRITER_HEADLESS', headless)
     await startReady()
     expect(handlerDeps().updates.state()).toMatchObject({ current: '1.0.0', status })
+  })
+
+  it('takes the window away to install and gives it back when saving fails', async () => {
+    const release = { allow: vi.fn(), rearm: vi.fn() }
+    mocks.guardClose.mockReturnValue(release)
+    mocks.existsSync.mockReturnValue(true)
+    const handlers: Record<string, (value?: unknown) => void> = {}
+    mocks.autoUpdater.on.mockImplementation((event: string, handler: () => void) => {
+      handlers[event] = handler
+    })
+    Object.assign(mocks.autoUpdater, {
+      checkForUpdates: vi.fn(async () => ({
+        isUpdateAvailable: true,
+        updateInfo: { version: '1.1.0' }
+      })),
+      downloadUpdate: vi.fn(async () => []),
+      removeListener: vi.fn(),
+      quitAndInstall: vi.fn()
+    })
+    mocks.requestFlush.mockResolvedValue('failed')
+    await startReady()
+    const { updates } = handlerDeps()
+    await updates.check()
+    updates.download()
+    await settle()
+    await expect(updates.install()).resolves.toMatchObject({ status: 'ready', problem: 'save' })
+    expect(mocks.window.hide).toHaveBeenCalledOnce()
+    expect(mocks.window.show).toHaveBeenCalledOnce()
+    expect(release.rearm).toHaveBeenCalledOnce()
+    expect(release.allow).not.toHaveBeenCalled()
   })
 
   it('moves user data to the override folder before taking the instance lock', async () => {

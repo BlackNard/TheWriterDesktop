@@ -109,9 +109,19 @@ describe('guardClose', () => {
       confirmClose: vi.fn(async () => false),
       ...overrides
     }
-    guardClose(target.window, options)
-    return { target, options }
+    const control = guardClose(target.window, options)
+    return { target, options, control }
   }
+
+  it('lets the window close at once when told to, and guards again when told that', async () => {
+    const { target, options, control } = guard()
+    const held = () => target.attempt().preventDefault.mock.calls.length > 0
+    control.allow()
+    expect(held()).toBe(false)
+    expect(options.flush).not.toHaveBeenCalled()
+    control.rearm()
+    expect(held()).toBe(true)
+  })
 
   it('holds the close until the flush succeeds, then closes', async () => {
     let finish: (value: 'saved') => void = () => {}

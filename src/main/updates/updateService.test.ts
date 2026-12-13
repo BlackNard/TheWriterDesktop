@@ -12,8 +12,19 @@ function fakeUpdater() {
 function setup(updater: ReturnType<typeof fakeUpdater> | null = fakeUpdater()) {
   const prepare = vi.fn(async () => {})
   const report = vi.fn<(context: string, error: unknown) => void>()
-  const service = new UpdateService({ current: '1.0.0', updater, prepare, report })
-  return { service, updater: updater as ReturnType<typeof fakeUpdater>, prepare, report }
+  const restore = vi.fn()
+  const pending = { read: vi.fn((): string | null => null), write: vi.fn() }
+  const make = () =>
+    new UpdateService({ current: '1.0.0', updater, prepare, restore, pending, report })
+  return {
+    service: make(),
+    make,
+    updater: updater as ReturnType<typeof fakeUpdater>,
+    prepare,
+    restore,
+    pending,
+    report
+  }
 }
 
 const settled = () => new Promise((done) => setTimeout(done, 0))
@@ -139,6 +150,47 @@ describe('update service', () => {
       status: 'ready',
       problem: 'install'
     })
+  })
+
+  it('gives the window back when preparing or installing fails', async () => {
+    const { service, updater, prepare, restore } = await ready()
+    prepare.mockRejectedValueOnce(new UpdateBlocked('save'))
+    await service.install()
+    updater.install.mockImplementationOnce(() => {
+      throw new Error('blocked')
+    })
+    await service.install()
+    expect(restore).toHaveBeenCalledTimes(2)
+    await service.install()
+    expect(restore).toHaveBeenCalledTimes(2)
+  })
+
+  it('notes the version it is installing, and forgets it when that fails at once', async () => {
+    const { service, updater, pending } = await ready()
+    updater.install.mockImplementationOnce(() => {
+      throw new Error('blocked')
+    })
+    await service.install()
+    expect(pending.write.mock.calls).toEqual([['1.1.0'], [null]])
+  })
+
+  it.each([
+    ['1.1.0', 'install'],
+    ['1.0.0', null]
+  ] as const)('after installing %s reports the problem %s', (noted, problem) => {
+    const { pending, make } = setup()
+    pending.read.mockReturnValue(noted)
+    expect(make().state()).toMatchObject({ status: 'idle', problem })
+    expect(pending.write).toHaveBeenCalledWith(null)
+  })
+
+  it('installs even when the note cannot be written', async () => {
+    const { service, updater, pending } = await ready()
+    pending.write.mockImplementation(() => {
+      throw new Error('disk full')
+    })
+    await service.install()
+    expect(updater.install).toHaveBeenCalledOnce()
   })
 
   it('installs once however often it is asked', async () => {

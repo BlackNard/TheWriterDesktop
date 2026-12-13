@@ -179,6 +179,7 @@
   "backupKind": {
     "daily": "Daily",
     "premigrate": "Before upgrade",
+    "preupdate": "Before update",
     "manual": "Manual"
   },
   "startup": {
